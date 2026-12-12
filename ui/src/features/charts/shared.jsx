@@ -56,7 +56,7 @@ export function DataTable({ summary = "Show as table", columns, rows }) {
   return (
     <details className="viz-details">
       <summary>{summary}</summary>
-      <div className="viz-table-wrap" style={{ marginTop: 8 }}>
+      <div className="viz-table-wrap" tabIndex={0} role="region" aria-label="Chart data table" style={{ marginTop: 8 }}>
         <table className="viz-table">
           <thead><tr>{columns.map((c, i) => <th key={c} className={i ? "num" : ""} scope="col">{c}</th>)}</tr></thead>
           <tbody>{rows.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j} className={j ? "num" : ""}>{v}</td>)}</tr>)}</tbody>

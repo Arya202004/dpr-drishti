@@ -45,7 +45,7 @@ export const Skeleton = ({ w = "100%", h = 14, className = "", style }) => <span
 
 /** Empty / error / first-run state with optional action. */
 export function EmptyState({ icon = "inbox", title, children, action }) {
-  return <div className="empty"><Icon name={icon} size={36} className="empty-icon" /><h3>{title}</h3>{children && <p>{children}</p>}{action}</div>;
+  return <div className="empty"><Icon name={icon} size={36} className="empty-icon" /><h2 className="h-card">{title}</h2>{children && <p>{children}</p>}{action}</div>;
 }
 
 /** Inline message. `tone`: info|warn|error. */

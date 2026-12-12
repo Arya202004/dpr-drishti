@@ -31,7 +31,7 @@ export function CrossSection({ report, onOpenLibrary }) {
           <Figure n={X.inside_documents} label="anomalies inside documents" color="var(--sev-major-text)" />
           <Figure n={X.parameter_mismatches} label={`of ${X.parameter_comparisons} parameter comparisons differ`} />
         </div>
-        {X.classes.length > 0 && <div className="scroll-x" style={{ marginTop: 16 }}><table className="t">
+        {X.classes.length > 0 && <div className="scroll-x" tabIndex={0} role="region" aria-label="Structure counts by type (scrolls sideways when wide)" style={{ marginTop: 16 }}><table className="t">
           <thead><tr><th scope="col">Structure type</th><th scope="col">Technical schedule</th><th scope="col">Other documents</th></tr></thead>
           <tbody>{X.classes.map(c => <tr key={c.cls}><td>{c.cls}</td><td className="tnum"><strong>{c.schedule}</strong></td>
             <td>{Object.keys(c.docs).length === 0 ? <span className="muted">—</span> : Object.entries(c.docs).map(([k, n]) =>
@@ -48,7 +48,7 @@ export function ClassesSection({ report }) {
   const workflow = final.workflow === "in_progress" ? `in progress at ${final.stage}` : final.workflow;
   return <section className="rp-sec">
     <SectionHead n="4" title="Final severity classes" sub="by the level of inconsistency" />
-    <div className="card scroll-x"><table className="t">
+    <div className="card scroll-x" tabIndex={0} role="region" aria-label="Cross-document observations (scrolls sideways when wide)"><table className="t">
       <thead><tr><th scope="col">Class</th><th scope="col">Meaning</th><th scope="col">Total</th>{report.scopes.map(k => <th key={k} scope="col">{k}</th>)}</tr></thead>
       <tbody>{report.classes.map(c => <tr key={c.severity}>
         <td><strong style={{ color: SEV_TEXT[c.severity] }}>{c.severity}</strong></td><td className="small">{c.definition}</td>

@@ -5,14 +5,41 @@
 @stability stable
 
 Levels: PIU, Regional Office, DPR Cell / HQ, Apex. The officer decides; the tool only records. Every
-action is appended to a hash-chained log (each entry hashes its content and the previous hash).
+action is appended to a hash-chained log. Since the security release each entry is keyed with an HMAC of the server
+secret (so a person who edits the stored JSON cannot recompute it) and the chain head is also anchored outside the run
+file (``store/audit_anchor.json``, itself signed) so truncating or rewriting the log is detected. Logs written by older
+releases stay readable and are reported as ``legacy-unsigned`` rather than ``tampered``.
+
+Approval rules enforced here: undecided Criticals block any forward; the *final* approval is refused while a confirmed
+Critical is open or the verdict is "Not valid as submitted", unless it is an approval with conditions carrying a written
+rationale that is logged.
 """
 
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
 
-import time, collections, hashlib, json
+import collections
+import hashlib
+import hmac
+import json
+import os
+import threading
+import time
+
+from . import auth, config
+
+CHAIN_ALG = "hmac-sha256"
+MIN_RATIONALE = 15  # characters; a one-word override is not a rationale
+
+
+class RuleError(ValueError):
+    """A workflow rule refused an action (HTTP 400). ``code`` is machine readable, ``blockers`` explains why."""
+
+    def __init__(self, message: str, code: str = "rule_violation", blockers: Optional[List[str]] = None) -> None:
+        super().__init__(message)
+        self.code = code
+        self.blockers = blockers or []
 
 STAGES = [
     {
@@ -97,6 +124,11 @@ def summary(run: Dict[str, Any]) -> Dict[str, Any]:
         d = next((e for e in f["evidence"] if e.get("role") in ("target", "dpr", "support")), None)
         if d:
             bydoc[(d["doc"], d.get("doc_category", "dpr"))][f["severity"]] += 1
+    second_look = [
+        {"id": f["id"], "severity": f["severity"], "title": f["title"], "note": f.get("note", ""), "decided_name": f.get("decided_name", "")}
+        for f in fs
+        if f["severity"] in ("Critical", "Major") and f.get("decision") == "dismiss"
+    ]
     cats = collections.Counter(f["category"] for f in fs)
     scope = collections.Counter(f.get("scope", "dpr") for f in fs)
     top = [
@@ -144,10 +176,35 @@ def summary(run: Dict[str, Any]) -> Dict[str, Any]:
         "total": len(fs),
         "undecided_critical": len(und_crit),
         "undecided_major": len(und_major),
+        "second_look": second_look,
         "documents": [
             {"doc": k[0], "category": k[1], **dict(v), "total": sum(v.values())} for k, v in bydoc.items()
         ],
         "top": top,
+    }
+
+
+def final_gate(run: Dict[str, Any]) -> Dict[str, Any]:
+    """Describe whether a plain final approval is allowed for ``run``.
+
+    Returns:
+        ``{blocked, reasons:[str], needs_rationale, confirmed_critical, verdict}``. ``blocked`` is True while an
+        accepted (confirmed) Critical observation exists or the verdict is "Not valid as submitted"; the only way
+        through is an approval with conditions and a written rationale.
+    """
+    v = verdict(run)
+    confirmed = [f["id"] for f in run["findings"] if f["severity"] == "Critical" and f.get("decision") == "accept"]
+    reasons = []
+    if confirmed:
+        reasons.append(f"{len(confirmed)} confirmed Critical observation(s) are still open: " + ", ".join(confirmed[:6]))
+    if v["state"] == "not_valid":
+        reasons.append(f"The indicative verdict is \"{v['label']}\".")
+    return {
+        "blocked": bool(reasons),
+        "reasons": reasons,
+        "needs_rationale": bool(reasons),
+        "confirmed_critical": confirmed,
+        "verdict": v["state"],
     }
 
 
@@ -178,36 +235,56 @@ def act(
         The updated approval record.
 
     Raises:
-        ValueError: If the action breaks a workflow rule (closed workflow, wrong stage or role,
-            undecided Criticals, missing comment, misplaced conditions).
+        RuleError: (a ``ValueError``) if the action breaks a workflow rule: closed workflow, wrong stage or role,
+            undecided Criticals, missing comment, misplaced conditions, or a blocked final approval.
     """
     a = init(run)
     st = a["stages"]
     if a["state"] in ("approved", "rejected"):
-        raise ValueError("Workflow already closed")
+        raise RuleError("Workflow already closed", "workflow_closed")
     if stage_idx != a["current"]:
-        raise ValueError("Only the current stage can act")
+        raise RuleError("Only the current stage can act", "wrong_stage")
     S = STAGES[stage_idx]
     if role not in S["roles"]:
-        raise ValueError(f"{role} is not an authorised role at this stage")
+        raise RuleError(f"{role} is not an authorised role at this stage", "wrong_role")
     if not name.strip():
-        raise ValueError("Enter the officer's name")
+        raise RuleError("Enter the officer's name", "bad_request")
     now = time.strftime("%Y-%m-%d %H:%M:%S")
     sm = summary(run)
     if action == "approve":
         if role != S["final_role"] and stage_idx != 0:
-            raise ValueError(
-                f"Only {S['final_role']} can approve this stage; others may recommend (add a note)"
+            raise RuleError(
+                f"Only {S['final_role']} can approve this stage; others may recommend (add a note)", "wrong_role"
             )
         if sm["undecided_critical"]:
-            raise ValueError(
-                f"{sm['undecided_critical']} Critical observation(s) still need an officer decision (confirm or dismiss) before approval"
+            raise RuleError(
+                f"{sm['undecided_critical']} Critical observation(s) still need an officer decision (confirm or dismiss) before approval",
+                "undecided_critical",
             )
     conditions = [c.strip() for c in (conditions or []) if str(c).strip()]
     if conditions and (action != "approve" or stage_idx != len(STAGES) - 1):
-        raise ValueError("Conditions can only be attached to the final approval")
+        raise RuleError("Conditions can only be attached to the final approval", "rule_violation")
     if action in ("return", "reject") and not comment.strip():
-        raise ValueError("A comment is required to return or reject")
+        raise RuleError("A comment is required to return or reject", "note_required")
+    override = None
+    if action == "approve" and stage_idx == len(STAGES) - 1:
+        gate = final_gate(run)
+        if gate["blocked"]:
+            if not conditions:
+                raise RuleError(
+                    "Final approval is blocked: " + " ".join(gate["reasons"])
+                    + " Use 'Approve with conditions' and write your rationale, or return / reject.",
+                    "final_blocked",
+                    gate["reasons"],
+                )
+            if len(comment.strip()) < MIN_RATIONALE:
+                raise RuleError(
+                    f"Approving with open Criticals needs a written rationale of at least {MIN_RATIONALE} characters "
+                    "(it is recorded in the audit log).",
+                    "rationale_required",
+                    gate["reasons"],
+                )
+            override = {"reason": comment.strip(), "blockers": gate["reasons"]}
     entry = {
         "at": now,
         "stage": S["id"],
@@ -227,14 +304,13 @@ def act(
         entry["conditions"] = conditions
     if officer:
         entry["officer"] = officer  # inside the hashed body, so the chain stays verifiable
+    if override:
+        entry["override"] = override
+    entry["alg"] = CHAIN_ALG
     entry["prev"] = a["log"][-1].get("hash", "") if a["log"] else ""
-    entry["hash"] = hashlib.sha256(
-        (
-            entry["prev"]
-            + json.dumps({k: v for k, v in entry.items() if k not in ("hash",)}, sort_keys=True, default=str)
-        ).encode()
-    ).hexdigest()[:16]
+    entry["hash"] = _sign(entry["prev"], {k: v for k, v in entry.items() if k != "hash"})
     a["log"].append(entry)
+    _anchor_put(run.get("id", ""), len(a["log"]), entry["hash"])
     if action == "recommend":
         return a
     st[stage_idx].update(
@@ -268,36 +344,139 @@ def act(
     return a
 
 
-def _entry_hash(prev, body):
-    """Hash of one log entry body chained to the previous entry's hash (first 16 hex chars of SHA-256)."""
+def _entry_hash(prev: str, body: Dict[str, Any]) -> str:
+    """Legacy (unkeyed) hash of a log entry: first 16 hex chars of SHA-256 over ``prev`` and the body."""
     return hashlib.sha256((prev + json.dumps(body, sort_keys=True, default=str)).encode()).hexdigest()[:16]
 
 
-def verify_log(run):
+def _sign(prev: str, body: Dict[str, Any]) -> str:
+    """Keyed hash of one entry: full HMAC-SHA256 over ``prev`` and the canonical body, using the audit key."""
+    msg = (prev + json.dumps(body, sort_keys=True, default=str)).encode()
+    return hmac.new(auth.derive_key("audit"), msg, hashlib.sha256).hexdigest()
+
+
+_ANCHOR_LOCK = threading.Lock()
+
+
+def _anchor_path():
+    return config.STORE / "audit_anchor.json"
+
+
+def _anchor_sig(rid: str, n: int, head: str) -> str:
+    return hmac.new(auth.derive_key("anchor"), f"{rid}|{n}|{head}".encode(), hashlib.sha256).hexdigest()
+
+
+def _anchor_put(rid: str, n: int, head: str) -> None:
+    """Persist the chain head of run ``rid`` outside the run file (signed, so editing it needs the secret)."""
+    if not rid:
+        return
+    with _ANCHOR_LOCK:
+        try:
+            data = json.loads(_anchor_path().read_text())
+        except Exception:
+            data = {}
+        data[rid] = {"n": n, "head": head, "sig": _anchor_sig(rid, n, head)}
+        config.write_atomic(_anchor_path(), json.dumps(data))
+
+
+def _anchor_get(rid: str) -> Optional[Dict[str, Any]]:
+    try:
+        return json.loads(_anchor_path().read_text()).get(rid)
+    except Exception:
+        return None
+
+
+def verify_log(run: Dict[str, Any]) -> Dict[str, Any]:
     """Check the tamper-evident chain of the approval log.
 
-    Each entry carries a hash of its own content and of the previous entry, so editing or removing an entry breaks
-    the chain. Entries written by an earlier release added the ``officer`` field after hashing; those are accepted
-    by also trying the body without it.
+    Detects edited entries, removed or stripped hashes, reordering, truncation (via the signed head anchor) and
+    rewritten-and-rehashed entries (they cannot carry a valid HMAC without the server secret). Entries written by
+    earlier releases carry only an unkeyed 16-character hash; they are still chain-checked but reported as
+    ``legacy-unsigned`` because their integrity cannot be proven against someone who can edit the file.
 
     Args:
         run: Stored run.
 
     Returns:
-        ``{"ok": True, "entries": n}`` or ``{"ok": False, "broken_at": index_1_based}``.
+        ``{ok, status, entries, legacy_unsigned, mode}`` where ``status`` is ``verified`` (all keyed),
+        ``legacy-unsigned`` (only old entries), ``mixed`` (old entries followed by keyed ones) or ``tampered``;
+        on failure ``{ok: False, status: "tampered", broken_at, reason, ...}``.
     """
-    prev = ""
     log = run.get("approval", {}).get("log", [])
+    prev = ""
+    legacy = 0
+    keyed = 0
     for i, e in enumerate(log):
-        if "hash" not in e:
-            prev = ""
-            continue  # entries written before hashing was introduced
         body = {k: v for k, v in e.items() if k != "hash"}
-        legacy = {k: v for k, v in body.items() if k != "officer"}
-        if e.get("prev", "") != prev or e["hash"] not in (_entry_hash(prev, body), _entry_hash(prev, legacy)):
-            return {"ok": False, "broken_at": i + 1}
+        if e.get("alg") == CHAIN_ALG:
+            if "hash" not in e or e.get("prev", "") != prev or not hmac.compare_digest(str(e["hash"]), _sign(prev, body)):
+                return _broken(i, "entry was altered, removed or re-ordered", len(log))
+            keyed += 1
+        else:
+            if keyed:
+                return _broken(i, "an unsigned entry follows signed entries", len(log))  # downgrade / forgery
+            if "hash" not in e:
+                prev = ""
+                legacy += 1
+                continue  # written before hashing existed
+            no_officer = {k: v for k, v in body.items() if k != "officer"}
+            if e.get("prev", "") != prev or e["hash"] not in (_entry_hash(prev, body), _entry_hash(prev, no_officer)):
+                return _broken(i, "entry was altered or removed", len(log))
+            legacy += 1
         prev = e["hash"]
-    return {"ok": True, "entries": len(log)}
+    anchor = _anchor_get(run.get("id", ""))
+    if anchor:
+        if not hmac.compare_digest(anchor.get("sig", ""), _anchor_sig(run.get("id", ""), anchor.get("n", 0), anchor.get("head", ""))):
+            return _broken(0, "the stored chain anchor was modified", len(log))
+        n = anchor["n"]
+        if len(log) < n:
+            return _broken(len(log), f"the log was truncated ({len(log)} of {n} entries remain)", len(log))
+        if log[n - 1].get("hash") != anchor["head"]:
+            return _broken(n - 1, "an entry before the anchored head was rewritten", len(log))
+    status = "verified" if keyed and not legacy else "legacy-unsigned" if legacy and not keyed else "mixed" if legacy else "verified"
+    return {
+        "ok": True,
+        "status": status,
+        "entries": len(log),
+        "legacy_unsigned": legacy,
+        "mode": CHAIN_ALG if keyed else "legacy-sha256",
+    }
+
+
+def _broken(index0: int, reason: str, n: int) -> Dict[str, Any]:
+    """Failure record of :func:`verify_log` (``broken_at`` is 1-based like the old API)."""
+    return {"ok": False, "status": "tampered", "broken_at": index0 + 1, "reason": reason, "entries": n}
+
+
+def outcome(run: Dict[str, Any]) -> Dict[str, str]:
+    """Describe the most recent approval action precisely, for toasts and notifications.
+
+    Returns:
+        ``{outcome, message}``; ``outcome`` is forwarded | returned | approved | approved_with_conditions |
+        rejected | recommended. A forward is never described as an approval.
+    """
+    a = run["approval"]
+    e = a["log"][-1] if a["log"] else None
+    if not e:
+        return {"outcome": "none", "message": ""}
+    nxt = STAGES[a["current"]]["name"] if a["state"] == "in_progress" else ""
+    lvl = a["current"] + 1
+    if e["action"] == "recommend":
+        return {"outcome": "recommended", "message": "Your recommendation was recorded; the stage has not moved."}
+    if e["action"] == "reject":
+        return {"outcome": "rejected", "message": "Rejection recorded. The workflow is closed."}
+    if e["action"] == "return":
+        return {"outcome": "returned", "message": f"Returned to Level {lvl} - {nxt} with your reason."}
+    if a["state"] == "approved":
+        if e.get("override"):
+            return {
+                "outcome": "approved_with_conditions",
+                "message": "Final sanction recorded WITH CONDITIONS; your override rationale is in the audit log.",
+            }
+        if e.get("conditions"):
+            return {"outcome": "approved_with_conditions", "message": "Final sanction recorded with conditions."}
+        return {"outcome": "approved", "message": "Final sanction recorded."}
+    return {"outcome": "forwarded", "message": f"Forwarded to Level {lvl} - {nxt}. This is a hand-off, not an approval."}
 
 
 def verdict(run: Dict[str, Any]) -> Dict[str, Any]:

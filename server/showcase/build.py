@@ -23,7 +23,7 @@ import tempfile
 import time
 
 HERE = pathlib.Path(__file__).resolve().parent
-VERSION = 1
+VERSION = 2
 
 
 def _wait(c, job: str) -> dict:
@@ -37,9 +37,18 @@ def _wait(c, job: str) -> dict:
 
 def main() -> None:
     """Build ``sample_full.json`` and ``sample_workflow.json`` next to this file."""
-    os.environ["DRISHTI_STORE"] = tempfile.mkdtemp(prefix="drishti_showcase_")
+    if "DRISHTI_BUILD_CHILD" not in os.environ:
+        # ``python -m`` imports the server.showcase package (and so server.config) before main() runs, which would
+        # bind the real store; re-run in a clean child process that starts with the throw-away store.
+        import subprocess
+
+        env = dict(os.environ, DRISHTI_BUILD_CHILD="1", DRISHTI_STORE=tempfile.mkdtemp(prefix="drishti_showcase_"))
+        sys.exit(subprocess.call([sys.executable, "-m", "server.showcase.build"], env=env, cwd=str(HERE.parent.parent)))
+    os.environ.setdefault("DRISHTI_STORE", tempfile.mkdtemp(prefix="drishti_showcase_"))
     os.environ.pop("DRISHTI_MOCK_LLM", None)
+    os.environ["DRISHTI_ALLOW_HEADER_AUTH"] = "1"  # the simulated officers below sign in by header (build tool only)
     sys.path.insert(0, str(HERE.parent.parent))
+    from server.api.demo import SUPPORT_FILES
     from server.app import create_app
 
     app = create_app()
@@ -75,7 +84,7 @@ def main() -> None:
         )
         for s in r.get("support", []):
             # the API no longer exposes server paths, so map the bundled demo files by category
-            s["path"] = "demo:" + {"schedules": "demo_schedule.xlsx", "alignment": "demo_alignment.kmz"}.get(s.get("category"), "")
+            s["path"] = "demo:" + {cat: fn for cat, _label, fn in SUPPORT_FILES}.get(s.get("category"), "")
         (HERE / ("sample_full.json" if rid_.endswith("01") else "sample_workflow.json")).write_text(
             json.dumps(r, indent=1), encoding="utf-8"
         )

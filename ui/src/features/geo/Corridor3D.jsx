@@ -144,7 +144,7 @@ export default function Corridor3D({ run, onOpenFinding }) {
         <button type="button" className="viz-btn" onClick={toggle} disabled={!tour} aria-label={hud?.playing ? "Pause" : "Play"}>
           {hud?.playing ? <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1" fill="currentColor" /><rect x="9.5" y="2" width="3.5" height="12" rx="1" fill="currentColor" /></svg> : <Icon name="play" size={16} />}{hud?.playing ? "Pause" : "Play"}
         </button>
-        <button type="button" className="viz-btn" onClick={() => step(-1)} aria-label="Previous observation"><Icon name="back" size={16} /> Prev</button>
+        <button type="button" className="viz-btn" onClick={() => step(-1)} aria-label="Previous observation"><Icon name="back" size={16} /> Previous</button>
         <button type="button" className="viz-btn" onClick={() => step(1)} aria-label="Next observation">Next <Icon name="next" size={16} /></button>
         <label className="c3-range">Speed
           <select disabled={!tour} defaultValue="60" onChange={e => api.current?.setSpeed(+e.target.value)}>{SPEEDS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>

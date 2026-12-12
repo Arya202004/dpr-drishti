@@ -1,5 +1,5 @@
 {
- "ai_state_at_run": "ok",
+ "ai_state_at_run": "off",
  "approval": {
   "current": 0,
   "log": [],
@@ -39,7 +39,7 @@
   ],
   "state": "in_progress"
  },
- "created": "2026-12-12 20:41",
+ "created": "2026-12-13 03:40",
  "cross": {
   "categories": [
    {
@@ -57,13 +57,17 @@
     "label": "Technical schedules"
    },
    {
-    "files": [],
+    "files": [
+     "Demo drawing set (plan-profile and GAD).pdf"
+    ],
     "hint": "Plan & profile, typical cross-sections, road furniture, structure drawings, General Arrangement Drawings (PDF / DXF)",
     "id": "drawings",
     "label": "Drawings & GADs"
    },
    {
-    "files": [],
+    "files": [
+     "Demo bill of quantities.xlsx"
+    ],
     "hint": "Bill of quantities, rate analysis, cost estimate (XLSX/PDF)",
     "id": "boq",
     "label": "BOQ & cost estimates"
@@ -84,8 +88,8 @@
    }
   ],
   "matrix": [],
-  "n_cross": 2,
-  "n_supporting": 0,
+  "n_cross": 7,
+  "n_supporting": 7,
   "schedule": {
    "anchor": [
     "Demo technical schedule.xlsx"
@@ -93,37 +97,70 @@
    "classes": [
     {
      "cls": "box culvert",
-     "docs": {},
-     "schedule": 1
+     "docs": {
+      "Demo DPR - Four-laning of Demo Corridor (sample).pdf": 2,
+      "Demo bill of quantities.xlsx": 3
+     },
+     "schedule": 3
     },
     {
      "cls": "major bridge",
      "docs": {
-      "Demo DPR - Four-laning of Demo Corridor (sample).pdf": 1
+      "Demo DPR - Four-laning of Demo Corridor (sample).pdf": 1,
+      "Demo bill of quantities.xlsx": 1,
+      "Demo drawing set (plan-profile and GAD).pdf": 1
      },
      "schedule": 1
     },
     {
      "cls": "minor bridge",
      "docs": {
-      "Demo DPR - Four-laning of Demo Corridor (sample).pdf": 1
+      "Demo DPR - Four-laning of Demo Corridor (sample).pdf": 1,
+      "Demo bill of quantities.xlsx": 1
      },
      "schedule": 1
     },
     {
      "cls": "pipe culvert",
      "docs": {
-      "Demo DPR - Four-laning of Demo Corridor (sample).pdf": 4
+      "Demo DPR - Four-laning of Demo Corridor (sample).pdf": 7,
+      "Demo bill of quantities.xlsx": 7
      },
-     "schedule": 4
+     "schedule": 7
+    },
+    {
+     "cls": "pup",
+     "docs": {
+      "Demo DPR - Four-laning of Demo Corridor (sample).pdf": 1,
+      "Demo bill of quantities.xlsx": 1
+     },
+     "schedule": 1
+    },
+    {
+     "cls": "vup",
+     "docs": {
+      "Demo DPR - Four-laning of Demo Corridor (sample).pdf": 1,
+      "Demo bill of quantities.xlsx": 1
+     },
+     "schedule": 1
     }
    ],
-   "completeness": 0,
+   "completeness": 5,
    "docs": [
     {
      "category": "dpr",
      "name": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
-     "structures": 6
+     "structures": 13
+    },
+    {
+     "category": "boq",
+     "name": "Demo bill of quantities.xlsx",
+     "structures": 14
+    },
+    {
+     "category": "drawings",
+     "name": "Demo drawing set (plan-profile and GAD).pdf",
+     "structures": 1
     },
     {
      "category": "alignment",
@@ -131,51 +168,69 @@
      "structures": 0
     }
    ],
-   "observations": 0
+   "observations": 5
   },
-  "updated": "2026-12-12 20:41"
+  "updated": "2026-12-13 03:40"
  },
  "cross_stale": false,
  "disclaimer": "All machine-generated observations are for review by the NHAI officer and do not constitute approval or rejection.",
  "docs": [
   {
    "category": "dpr",
-   "id": "096bf13d7dfd3771",
+   "id": "8761378e8880d5ae",
    "kind": "pdf",
    "mix": {
-    "table": 3,
+    "table": 9,
     "text": 7
    },
    "name": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
-   "npages": 10
+   "npages": 16
   },
   {
    "category": "schedules",
-   "id": "b402033863fe4d90",
+   "id": "d025c3d8e5527e04",
    "kind": "xlsx",
    "mix": {
-    "table": 2
+    "table": 4
    },
    "name": "Demo technical schedule.xlsx",
-   "npages": 2
+   "npages": 4
+  },
+  {
+   "category": "boq",
+   "id": "d0199a39c416fd2c",
+   "kind": "xlsx",
+   "mix": {
+    "table": 5
+   },
+   "name": "Demo bill of quantities.xlsx",
+   "npages": 5
+  },
+  {
+   "category": "drawings",
+   "id": "6c1ab5699915d038",
+   "kind": "pdf",
+   "mix": {
+    "drawing": 3
+   },
+   "name": "Demo drawing set (plan-profile and GAD).pdf",
+   "npages": 3
   },
   {
    "category": "alignment",
-   "id": "f9f2f0e308675a58",
+   "id": "322a0aab32a76d5c",
    "kind": "geo",
    "mix": {
-    "table": 2,
+    "table": 3,
     "text": 1
    },
    "name": "Demo alignment.kmz",
-   "npages": 3
+   "npages": 4
   }
  ],
  "findings": [
   {
    "action": "Recompute the flagged lines from their quantity and rate and correct the amount (or the quantity / rate if the amount is right); then refresh every abstract that sums these lines.",
-   "ai_action": "Revise the priced lines to ensure all stated amounts accurately reflect the product of quantity and rate.",
-   "ai_observation": "1 of 6 priced lines do not equal quantity &times; rate. The worst discrepancy is a stated amount of 85,000,000.00 against a recomputed amount of 81,000,000.00, resulting in a difference of +4,000,000.00 and a total absolute difference of 4,000,000.00.",
    "category": "Arithmetic",
    "check": "estimate.line_amount",
    "confidence": 0.9,
@@ -185,32 +240,33 @@
      "chapter": "6 Cost Estimate",
      "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
      "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
+     "docid": "8761378e8880d5ae",
      "loc": {
       "box": [
-       31.2,
-       130.7,
-       508.4,
-       140.2
+       65.2,
+       185.8,
+       530.1,
+       195.3
       ],
       "page_h": 841.9,
       "page_w": 595.3
      },
-     "page": 9,
+     "page": 10,
      "plabel": null,
-     "quote": "2 | Granular sub-base | cum | 45000 | 1800 | 85000000",
+     "quote": "2 | Granular sub-base, Km 14+200 to 18+600 | cum | 45000 | 1800 | 85000000",
      "role": "target",
      "table": "",
      "value": 85000000.0,
+     "value_in_quote": true,
      "verified": true
     },
     {
      "chapter": "6 Cost Estimate",
      "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
      "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
+     "docid": "8761378e8880d5ae",
      "loc": null,
-     "page": 9,
+     "page": 10,
      "plabel": null,
      "quote": "Recomputed worst line: 45,000.00 \u00d7 1,800.00 = 81,000,000.00",
      "role": "other",
@@ -231,52 +287,51 @@
    "severity_reason": "Affects approval: a figure or fact that changes the project's financial or technical basis (e.g. a stated total, cost, length or lane configuration that disagrees with its source).",
    "status": "For officer review",
    "tags": [],
-   "title": "1 line amount(s) differ from quantity \u00d7 rate (p. 9)"
+   "title": "1 line amount(s) differ from quantity \u00d7 rate (p. 10)"
   },
   {
    "action": "Correct the total or the line items and re-issue the table; check that dependent summaries use the corrected figure.",
-   "ai_action": "Reconcile the stated total civil cost with the correct sum of the itemized rows in the report.",
-   "ai_observation": "The stated total civil cost of 340,000,000.00 does not equal the recomputed sum of 330,500,000.00 for the 6 listed rows, resulting in a difference of +9,500,000.00.",
    "category": "Arithmetic",
    "check": "arith.column_total",
    "confidence": 0.85,
-   "description": "Total: stated 340,000,000.00; recomputed sum of 6 rows = 330,500,000.00 (difference +9,500,000.00).",
+   "description": "Total: stated 340,000,000.00; recomputed sum of 6 rows = 331,850,000.00 (difference +8,150,000.00).",
    "evidence": [
     {
      "chapter": "6 Cost Estimate",
      "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
      "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
+     "docid": "8761378e8880d5ae",
      "loc": {
       "box": [
-       79.5,
-       225.7,
-       513.7,
-       235.2
+       96.4,
+       308.8,
+       530.1,
+       318.3
       ],
       "page_h": 841.9,
       "page_w": 595.3
      },
-     "page": 9,
+     "page": 10,
      "plabel": null,
      "quote": " | Total civil cost |  |  |  | 340000000",
      "role": "target",
      "table": "",
      "value": 340000000.0,
+     "value_in_quote": true,
      "verified": true
     },
     {
      "chapter": "6 Cost Estimate",
      "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
      "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
+     "docid": "8761378e8880d5ae",
      "loc": null,
-     "page": 9,
+     "page": 10,
      "plabel": null,
-     "quote": "Recomputed sum = 330,500,000.00",
+     "quote": "Recomputed sum = 331,850,000.00",
      "role": "other",
      "table": null,
-     "value": 330500000.0,
+     "value": 331850000.0,
      "verified": null
     }
    ],
@@ -292,27 +347,85 @@
    "severity_reason": "A total that disagrees with its items changes quantities / costs used for sanction. Affects approval: a figure or fact that changes the project's financial or technical basis (e.g. a stated total, cost, length or lane configuration that disagrees with its source).",
    "status": "For officer review",
    "tags": [],
-   "title": "Column total does not equal sum of items (p. 9)"
+   "title": "Column total does not equal sum of items (p. 10)"
   },
   {
-   "action": "Confirm the correct start/end chainage and correct running headers / titles / schedules.",
-   "ai_action": "Harmonize and reconcile the project chainage extent consistently across all sections of the document.",
-   "ai_observation": "The declared project extent 'from km to km' differs across the document, appearing as 10-22 (twice), 15-17 (once), 14.2-18.6 (once), and 16-20 (once).",
+   "action": "Reconcile the values across chapters/documents and cite one source.",
    "category": "Consistency",
-   "check": "chainage.extent_conflict",
-   "confidence": 0.8,
-   "description": "Declared 'from km \u2026 to km \u2026' differs across the document: 10\u201322 (\u00d72); 15\u201317 (\u00d71); 14.2\u201318.6 (\u00d71); 16\u201320 (\u00d71). (Severity capped: this check compares against a reference project or is heuristic; officer to confirm applicability.)",
+   "check": "consistency.civil_cost",
+   "confidence": 0.7,
+   "description": "Civil construction cost appears with different values: 185 crore (Demo DPR - Four-laning of Demo Corridor (sample).pdf p. 3) and 34 crore (Demo DPR - Four-laning of Demo Corridor (sample).pdf p. 10) (5.44 times apart). Context may differ; officer to confirm.",
    "evidence": [
     {
      "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
      "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
+     "docid": "8761378e8880d5ae",
      "loc": {
       "box": [
-       157.8,
-       228.9,
-       437.5,
-       241.9
+       59.5,
+       173.2,
+       535.8,
+       184.2
+      ],
+      "page_h": 841.9,
+      "page_w": 595.3
+     },
+     "page": 3,
+     "plabel": null,
+     "quote": " of 4.5 m. The design life of the pavement is 20 years. The total civil cost is Rs 185.00 crore including contingencies. The corridor i",
+     "role": "target",
+     "table": null,
+     "value": 185.0,
+     "value_in_quote": true,
+     "verified": true
+    },
+    {
+     "chapter": "6 Cost Estimate",
+     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
+     "doc_category": "dpr",
+     "docid": "8761378e8880d5ae",
+     "loc": null,
+     "page": 10,
+     "plabel": null,
+     "quote": "4600000 22+000 6 Pipe culverts (7 nos) nos 7 450000 3150000 Total civil cost 340000000 The works are phased over a construction",
+     "role": "target",
+     "table": null,
+     "value": 34.0,
+     "value_in_quote": true,
+     "verified": true
+    }
+   ],
+   "grounded": true,
+   "id": "OBS-003",
+   "requirement": {
+    "source": "internal consistency",
+    "status": "verified comparison",
+    "text": "Single source of truth for a project cost"
+   },
+   "scope": "dpr",
+   "severity": "Critical",
+   "severity_reason": "Two different civil costs put the sanctioned amount in doubt. Affects approval: a figure or fact that changes the project's financial or technical basis (e.g. a stated total, cost, length or lane configuration that disagrees with its source).",
+   "status": "For officer review",
+   "tags": [],
+   "title": "Civil construction cost: conflicting values (185 vs 34)"
+  },
+  {
+   "action": "Confirm the correct start/end chainage and correct running headers / titles / schedules.",
+   "category": "Consistency",
+   "check": "chainage.extent_conflict",
+   "confidence": 0.8,
+   "description": "Declared 'from km \u2026 to km \u2026' differs across the document: 10\u201322 (\u00d72); 10\u201321.2 (\u00d71).",
+   "evidence": [
+    {
+     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
+     "doc_category": "dpr",
+     "docid": "8761378e8880d5ae",
+     "loc": {
+      "box": [
+       168.6,
+       263.4,
+       426.7,
+       275.4
       ],
       "page_h": 841.9,
       "page_w": 595.3
@@ -322,132 +435,81 @@
      "quote": "or, NH-XX (synthetic example) Km 10+000 to Km 22+000, Hybrid Annuity Mode This doc",
      "role": "target",
      "table": null,
-     "value": "10.0\u201322.0",
+     "value": "10\u201322",
      "verified": true
     },
     {
      "chapter": "1 Introduction",
      "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
      "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
+     "docid": "8761378e8880d5ae",
      "loc": {
       "box": [
-       31.2,
-       125.2,
-       494.6,
-       135.7
+       59.5,
+       132.1,
+       535.8,
+       143.1
       ],
       "page_h": 841.9,
       "page_w": 595.3
      },
-     "page": 3,
+     "page": 4,
      "plabel": null,
-     "quote": " low rolling sections between Km 15+000 and Km 17+000. Demo DPR - synthetic example",
+     "quote": " stretch. The project stretch starts at Km 10+000 and ends at Km 21+200, a length of 11.200 km. 1.3 T",
      "role": "target",
+     "section": "1.4 Submission. This report is submitted together with the technical schedules, the bill of",
      "table": null,
-     "value": "15.0\u201317.0",
-     "verified": true
-    }
-   ],
-   "grounded": true,
-   "id": "OBS-003",
-   "requirement": {
-    "source": "internal consistency",
-    "status": "verified comparison",
-    "text": "A single, consistent project extent"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "The project extent defines scope and cost; conflicting extents put the whole package basis in doubt. Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [
-    "calibrated"
-   ],
-   "title": "Project extent stated with different chainages"
-  },
-  {
-   "action": "Correct the length or chainages.",
-   "ai_action": "Reconcile the stated length with the actual chainage difference and provide clarification.",
-   "ai_observation": "The stated length of 4000 m does not match the chainage difference of 4.400 km between chainage 14+200 and 18+600. The officer needs to confirm the applicability of this check against the reference project.",
-   "category": "Arithmetic",
-   "check": "chainage.length_mismatch",
-   "confidence": 0.8,
-   "description": "Stated length 4000 vs chainage difference 4.400 km (4400 m). (Severity capped: this check compares against a reference project or is heuristic; officer to confirm applicability.)",
-   "evidence": [
-    {
-     "chapter": "5 Structures",
-     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
-     "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
-     "loc": {
-      "box": [
-       31.2,
-       111.7,
-       520.4,
-       121.2
-      ],
-      "page_h": 841.9,
-      "page_w": 595.3
-     },
-     "page": 8,
-     "plabel": null,
-     "quote": "2 | 14+200 | 18+600 | 4000 | Two lane to four lane",
-     "role": "target",
-     "table": "",
-     "value": 4000.0,
+     "value": "10\u201321.2",
      "verified": true
     }
    ],
    "grounded": true,
    "id": "OBS-004",
    "requirement": {
-    "source": "deterministic recomputation",
-    "status": "verified calculation",
-    "text": "Length = To \u2212 From"
+    "source": "internal consistency",
+    "status": "verified comparison",
+    "text": "A single, consistent project extent"
    },
    "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Length and chainages must agree; schedules and quantities are derived from them. Presentation, completeness or hygiene issue that should be corrected in the next revision.",
+   "severity": "Major",
+   "severity_reason": "The project extent defines scope and cost; conflicting extents put the whole package basis in doubt. Material deviation or inconsistency that must be resolved before the DPR can be accepted, but does not by itself change the sanctioned basis.",
    "status": "For officer review",
-   "tags": [
-    "calibrated"
-   ],
-   "title": "Length \u2260 chainage difference (14+200\u201318+600)"
+   "tags": [],
+   "title": "Project extent stated with different chainages"
   },
   {
    "action": "Correct the length or chainages.",
-   "ai_action": "Reconcile the stated length with the actual chainage difference for the service road and update the DPR accordingly.",
-   "ai_observation": "The stated length for the service road between chainages 16+800 and 19+300 is 1800 m, whereas the chainage difference is 2500 m (2.500 km).",
    "category": "Arithmetic",
    "check": "chainage.length_mismatch",
    "confidence": 0.8,
-   "description": "Stated length 1800 vs chainage difference 2.500 km (2500 m). (Severity capped: this check compares against a reference project or is heuristic; officer to confirm applicability.)",
+   "description": "Stated length 4000 vs chainage difference 4.400 km (4400 m).",
    "evidence": [
     {
      "chapter": "5 Structures",
      "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
      "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
+     "docid": "8761378e8880d5ae",
      "loc": {
       "box": [
-       31.2,
-       168.7,
-       485.0,
-       178.2
+       82.2,
+       133.6,
+       448.7,
+       143.1
       ],
       "page_h": 841.9,
       "page_w": 595.3
      },
-     "page": 8,
+     "page": 9,
      "plabel": null,
-     "quote": "4 | 16+800 | 19+300 | 1800 | Service road",
+     "quote": "2 | 14+200 | 18+600 | 4000 | Two lane to four lane",
      "role": "target",
      "table": "",
-     "value": 1800.0,
-     "verified": null
+     "value": 4000.0,
+     "value_in_quote": true,
+     "verified": true
     }
    ],
-   "grounded": null,
+   "grounded": true,
    "id": "OBS-005",
    "requirement": {
     "source": "deterministic recomputation",
@@ -455,44 +517,40 @@
     "text": "Length = To \u2212 From"
    },
    "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Length and chainages must agree; schedules and quantities are derived from them. Presentation, completeness or hygiene issue that should be corrected in the next revision.",
+   "severity": "Major",
+   "severity_reason": "Length and chainages must agree; schedules and quantities are derived from them. Material deviation or inconsistency that must be resolved before the DPR can be accepted, but does not by itself change the sanctioned basis.",
    "status": "For officer review",
-   "tags": [
-    "calibrated"
-   ],
-   "title": "Length \u2260 chainage difference (16+800\u201319+300)"
+   "tags": [],
+   "title": "Length \u2260 chainage difference (14+200\u201318+600)"
   },
   {
    "action": "Correct the length or chainages.",
-   "ai_action": "Reconcile the stated length with the actual chainage difference for the service road.",
-   "ai_observation": "The stated length for the service road is 900 m, whereas the chainage difference between 12+000 and 13+500 is 1.500 km (1500 m).",
    "category": "Arithmetic",
    "check": "chainage.length_mismatch",
    "confidence": 0.8,
-   "description": "Stated length 900 vs chainage difference 1.500 km (1500 m). (Severity capped: this check compares against a reference project or is heuristic; officer to confirm applicability.)",
+   "description": "Stated length 1800 vs chainage difference 2.500 km (2500 m).",
    "evidence": [
     {
      "chapter": "5 Structures",
      "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
      "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
+     "docid": "8761378e8880d5ae",
      "loc": {
       "box": [
-       31.2,
-       168.7,
-       485.0,
-       178.2
+       82.2,
+       186.4,
+       413.3,
+       195.9
       ],
       "page_h": 841.9,
       "page_w": 595.3
      },
-     "page": 8,
+     "page": 9,
      "plabel": null,
-     "quote": "5 | 12+000 | 13+500 | 900 | Service road",
+     "quote": "4 | 16+800 | 19+300 | 1800 | Service road",
      "role": "target",
      "table": "",
-     "value": 900.0,
+     "value": 1800.0,
      "verified": null
     }
    ],
@@ -504,22 +562,518 @@
     "text": "Length = To \u2212 From"
    },
    "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Length and chainages must agree; schedules and quantities are derived from them. Presentation, completeness or hygiene issue that should be corrected in the next revision.",
+   "severity": "Major",
+   "severity_reason": "Length and chainages must agree; schedules and quantities are derived from them. Material deviation or inconsistency that must be resolved before the DPR can be accepted, but does not by itself change the sanctioned basis.",
    "status": "For officer review",
-   "tags": [
-    "calibrated"
+   "tags": [],
+   "title": "Length \u2260 chainage difference (16+800\u201319+300)"
+  },
+  {
+   "action": "Correct the length or chainages.",
+   "category": "Arithmetic",
+   "check": "chainage.length_mismatch",
+   "confidence": 0.8,
+   "description": "Stated length 900 vs chainage difference 1.500 km (1500 m).",
+   "evidence": [
+    {
+     "chapter": "5 Structures",
+     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
+     "doc_category": "dpr",
+     "docid": "8761378e8880d5ae",
+     "loc": {
+      "box": [
+       82.2,
+       186.4,
+       413.3,
+       195.9
+      ],
+      "page_h": 841.9,
+      "page_w": 595.3
+     },
+     "page": 9,
+     "plabel": null,
+     "quote": "5 | 12+000 | 13+500 | 900 | Service road",
+     "role": "target",
+     "table": "",
+     "value": 900.0,
+     "verified": null
+    }
    ],
+   "grounded": null,
+   "id": "OBS-007",
+   "requirement": {
+    "source": "deterministic recomputation",
+    "status": "verified calculation",
+    "text": "Length = To \u2212 From"
+   },
+   "scope": "dpr",
+   "severity": "Major",
+   "severity_reason": "Length and chainages must agree; schedules and quantities are derived from them. Material deviation or inconsistency that must be resolved before the DPR can be accepted, but does not by itself change the sanctioned basis.",
+   "status": "For officer review",
+   "tags": [],
    "title": "Length \u2260 chainage difference (12+000\u201313+500)"
   },
   {
-   "action": "Confirm whether 'ENGINEERING SURVEYS AND INVESTIGATIONS' is covered elsewhere (e.g. as an annexure/volume). If not, request the consultant to add it.",
-   "ai_action": "Include the missing chapter 'ENGINEERING SURVEYS AND INVESTIGATIONS' in the report.",
-   "ai_observation": "The IRC / MoRTH baseline contains chapter 2 titled 'ENGINEERING SURVEYS AND INVESTIGATIONS' (p. 2-1). However, no equivalent chapter heading was found in the target among the 7 scanned headings.",
+   "action": "Check the radius, deflection angle and length columns; correct the curve schedule and dependent alignment data.",
+   "category": "Technical validation",
+   "check": "geometry.curve_length",
+   "confidence": 0.7,
+   "description": "For R=900 m and \u0394=29.3\u00b0, curve length should be 460.2 m; the table states 520 m. 1 row(s) deviate by more than 3 %.",
+   "evidence": [
+    {
+     "chapter": "3 Geometric Design",
+     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
+     "doc_category": "dpr",
+     "docid": "8761378e8880d5ae",
+     "loc": null,
+     "page": 6,
+     "plabel": null,
+     "quote": "5 | 16+860 | 900 | 29.3 | 520",
+     "role": "target",
+     "section": "4.5 m median. The right of way is 45 m.",
+     "table": "",
+     "value": 520.0,
+     "verified": null
+    }
+   ],
+   "grounded": null,
+   "id": "OBS-008",
+   "requirement": {
+    "source": "geometry (deterministic recomputation)",
+    "status": "verified calculation",
+    "text": "Arc length of a circular curve L = \u03c0 R \u0394 / 180"
+   },
+   "scope": "dpr",
+   "severity": "Major",
+   "severity_reason": "Curve geometry feeds alignment, quantities and design-speed checks. Material deviation or inconsistency that must be resolved before the DPR can be accepted, but does not by itself change the sanctioned basis.",
+   "status": "For officer review",
+   "tags": [],
+   "title": "1 of 6 curves: length \u2260 \u03c0\u00b7R\u00b7\u0394/180 (p. 6)"
+  },
+  {
+   "action": "Reconcile the summary with the structures table and the structures schedule.",
+   "category": "Consistency",
+   "check": "consistency.structure_count",
+   "confidence": 0.7,
+   "description": "The text says 6 pipe culverts (p. 3) but the structures table of the same document lists 7. One of the two is wrong, which changes the quantities and inspection list.",
+   "evidence": [
+    {
+     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
+     "doc_category": "dpr",
+     "docid": "8761378e8880d5ae",
+     "loc": {
+      "box": [
+       59.5,
+       214.3,
+       535.8,
+       225.3
+      ],
+      "page_h": 841.9,
+      "page_w": 595.3
+     },
+     "page": 3,
+     "plabel": null,
+     "quote": "ngencies. The corridor includes 1 major bridge at Km 12+350, 1 minor bridge at Km 15+600, 6 pipe culverts, 2 box culverts, 1 vehicular underpass and 1 pede",
+     "role": "target",
+     "table": null,
+     "value": 6,
+     "value_in_quote": true,
+     "verified": true
+    },
+    {
+     "chapter": "4 Pavement Design",
+     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
+     "doc_category": "dpr",
+     "docid": "8761378e8880d5ae",
+     "loc": {
+      "box": [
+       79.4,
+       133.6,
+       438.5,
+       143.1
+      ],
+      "page_h": 841.9,
+      "page_w": 595.3
+     },
+     "page": 8,
+     "plabel": null,
+     "quote": "7 pipe culvert rows with a chainage",
+     "role": "target",
+     "table": null,
+     "value": 7,
+     "value_in_quote": true,
+     "verified": true
+    }
+   ],
+   "grounded": true,
+   "id": "OBS-009",
+   "requirement": {
+    "source": "internal consistency",
+    "status": "verified comparison",
+    "text": "Structure counts in the text must equal the structures register"
+   },
+   "scope": "dpr",
+   "severity": "Major",
+   "severity_reason": "The number of structures drives quantities, cost and the inspection list. Material deviation or inconsistency that must be resolved before the DPR can be accepted, but does not by itself change the sanctioned basis.",
+   "status": "For officer review",
+   "tags": [],
+   "title": "Pipe Culvert count differs: 6 stated, 7 listed in the structures table"
+  },
+  {
+   "action": "Confirm the intended value, or state the section / element each value applies to.",
+   "category": "Consistency",
+   "check": "consistency.design_speed",
+   "confidence": 0.6,
+   "description": "Design speed is stated as 80 (Demo DPR - Four-laning of Demo Corridor (sample).pdf p. 6) and as 100 (Demo DPR - Four-laning of Demo Corridor (sample).pdf p. 3). It may legitimately differ by terrain, reach or element; officer to confirm which applies.",
+   "evidence": [
+    {
+     "chapter": "3 Geometric Design",
+     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
+     "doc_category": "dpr",
+     "docid": "8761378e8880d5ae",
+     "loc": {
+      "box": [
+       59.5,
+       91.0,
+       535.8,
+       102.0
+      ],
+      "page_h": 841.9,
+      "page_w": 595.3
+     },
+     "page": 6,
+     "plabel": null,
+     "quote": "Chapter 3 - Geometric Design 3.1 Design speed. The design speed for the plain terrain sections is 80 km/h, with a ruling minimum radius of 250 m.",
+     "role": "target",
+     "section": "4.5 m median. The right of way is 45 m.",
+     "table": null,
+     "value": 80.0,
+     "value_in_quote": true,
+     "verified": true
+    },
+    {
+     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
+     "doc_category": "dpr",
+     "docid": "8761378e8880d5ae",
+     "loc": {
+      "box": [
+       59.5,
+       132.1,
+       535.8,
+       143.1
+      ],
+      "page_h": 841.9,
+      "page_w": 595.3
+     },
+     "page": 3,
+     "plabel": null,
+     "quote": "2.000 km, with a paved shoulder of 1.5 m on both sides. The design speed adopted is 100 km/h for the entire stretch. The carriageway",
+     "role": "target",
+     "table": null,
+     "value": 100.0,
+     "value_in_quote": true,
+     "verified": true
+    }
+   ],
+   "grounded": true,
+   "id": "OBS-010",
+   "requirement": {
+    "source": "internal consistency",
+    "status": "verified comparison",
+    "text": "A design parameter should be stated consistently, or its scope of application made explicit"
+   },
+   "scope": "dpr",
+   "severity": "Major",
+   "severity_reason": "Material deviation or inconsistency that must be resolved before the DPR can be accepted, but does not by itself change the sanctioned basis.",
+   "status": "For officer review",
+   "tags": [],
+   "title": "Design speed: two different values (80 vs 100)"
+  },
+  {
+   "action": "Confirm the intended value, or state the section / element each value applies to.",
+   "category": "Consistency",
+   "check": "consistency.design_life",
+   "confidence": 0.6,
+   "description": "Pavement design life is stated as 15 (Demo DPR - Four-laning of Demo Corridor (sample).pdf p. 5) and as 20 (Demo DPR - Four-laning of Demo Corridor (sample).pdf p. 3). It may legitimately differ by terrain, reach or element; officer to confirm which applies.",
+   "evidence": [
+    {
+     "chapter": "2 Traffic Survey and Projections",
+     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
+     "doc_category": "dpr",
+     "docid": "8761378e8880d5ae",
+     "loc": {
+      "box": [
+       59.5,
+       149.1,
+       535.8,
+       160.1
+      ],
+      "page_h": 841.9,
+      "page_w": 595.3
+     },
+     "page": 5,
+     "plabel": null,
+     "quote": "is estimated at 11,500 PCU and 28,400 PCU at the end of the design life. The design life considered for traffic projections is 15 years. Axle load surveys indicate a vehicle d",
+     "role": "target",
+     "table": null,
+     "value": 15.0,
+     "value_in_quote": true,
+     "verified": true
+    },
+    {
+     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
+     "doc_category": "dpr",
+     "docid": "8761378e8880d5ae",
+     "loc": {
+      "box": [
+       59.5,
+       173.2,
+       535.8,
+       184.2
+      ],
+      "page_h": 841.9,
+      "page_w": 595.3
+     },
+     "page": 3,
+     "plabel": null,
+     "quote": " is 7.5 m per direction with a central median of 4.5 m. The design life of the pavement is 20 years. The total civil cost is Rs 185.00 cror",
+     "role": "target",
+     "table": null,
+     "value": 20.0,
+     "value_in_quote": true,
+     "verified": true
+    }
+   ],
+   "grounded": true,
+   "id": "OBS-011",
+   "requirement": {
+    "source": "internal consistency",
+    "status": "verified comparison",
+    "text": "A design parameter should be stated consistently, or its scope of application made explicit"
+   },
+   "scope": "dpr",
+   "severity": "Major",
+   "severity_reason": "Material deviation or inconsistency that must be resolved before the DPR can be accepted, but does not by itself change the sanctioned basis.",
+   "status": "For officer review",
+   "tags": [],
+   "title": "Pavement design life: two different values (15 vs 20)"
+  },
+  {
+   "action": "Confirm the intended value, or state the section / element each value applies to.",
+   "category": "Consistency",
+   "check": "consistency.carriageway_width",
+   "confidence": 0.6,
+   "description": "Carriageway width is stated as 7 (Demo DPR - Four-laning of Demo Corridor (sample).pdf p. 6) and as 7.5 (Demo DPR - Four-laning of Demo Corridor (sample).pdf p. 3). It may legitimately differ by terrain, reach or element; officer to confirm which applies.",
+   "evidence": [
+    {
+     "chapter": "3 Geometric Design",
+     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
+     "doc_category": "dpr",
+     "docid": "8761378e8880d5ae",
+     "loc": {
+      "box": [
+       59.5,
+       132.1,
+       535.7,
+       143.1
+      ],
+      "page_h": 841.9,
+      "page_w": 595.3
+     },
+     "page": 6,
+     "plabel": null,
+     "quote": "th a ruling minimum radius of 250 m. 3.2 Cross section. The carriageway is 7.0 m wide per direction with a 1.5 m paved s",
+     "role": "target",
+     "section": "4.5 m median. The right of way is 45 m.",
+     "table": null,
+     "value": 7.0,
+     "value_in_quote": true,
+     "verified": true
+    },
+    {
+     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
+     "doc_category": "dpr",
+     "docid": "8761378e8880d5ae",
+     "loc": {
+      "box": [
+       59.5,
+       132.1,
+       535.8,
+       143.1
+      ],
+      "page_h": 841.9,
+      "page_w": 595.3
+     },
+     "page": 3,
+     "plabel": null,
+     "quote": "esign speed adopted is 100 km/h for the entire stretch. The carriageway width is 7.5 m per direction with a central median of ",
+     "role": "target",
+     "table": null,
+     "value": 7.5,
+     "value_in_quote": true,
+     "verified": true
+    }
+   ],
+   "grounded": true,
+   "id": "OBS-012",
+   "requirement": {
+    "source": "internal consistency",
+    "status": "verified comparison",
+    "text": "A design parameter should be stated consistently, or its scope of application made explicit"
+   },
+   "scope": "dpr",
+   "severity": "Major",
+   "severity_reason": "Material deviation or inconsistency that must be resolved before the DPR can be accepted, but does not by itself change the sanctioned basis.",
+   "status": "For officer review",
+   "tags": [],
+   "title": "Carriageway width: two different values (7 vs 7.5)"
+  },
+  {
+   "action": "Confirm the intended value, or state the section / element each value applies to.",
+   "category": "Consistency",
+   "check": "consistency.subgrade_cbr",
+   "confidence": 0.6,
+   "description": "Subgrade CBR is stated as 6 (Demo DPR - Four-laning of Demo Corridor (sample).pdf p. 7) and as 8 (Demo DPR - Four-laning of Demo Corridor (sample).pdf p. 7). It may legitimately differ by terrain, reach or element; officer to confirm which applies.",
+   "evidence": [
+    {
+     "chapter": "4 Pavement Design",
+     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
+     "doc_category": "dpr",
+     "docid": "8761378e8880d5ae",
+     "loc": {
+      "box": [
+       59.5,
+       173.2,
+       498.5,
+       184.2
+      ],
+      "page_h": 841.9,
+      "page_w": 595.3
+     },
+     "page": 7,
+     "plabel": null,
+     "quote": "is 62 msa for the design life. Test results show an average CBR of 6 per cent for the stretch Km 16+000 to Km 20+000.",
+     "role": "target",
+     "table": null,
+     "value": 6.0,
+     "value_in_quote": true,
+     "verified": true
+    },
+    {
+     "chapter": "4 Pavement Design",
+     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
+     "doc_category": "dpr",
+     "docid": "8761378e8880d5ae",
+     "loc": {
+      "box": [
+       59.5,
+       91.0,
+       535.8,
+       102.0
+      ],
+      "page_h": 841.9,
+      "page_w": 595.3
+     },
+     "page": 7,
+     "plabel": null,
+     "quote": "Chapter 4 - Pavement Design The subgrade CBR adopted for design is 8 per cent based on soaked laboratory tests on sam",
+     "role": "target",
+     "table": null,
+     "value": 8.0,
+     "value_in_quote": true,
+     "verified": true
+    }
+   ],
+   "grounded": true,
+   "id": "OBS-013",
+   "requirement": {
+    "source": "internal consistency",
+    "status": "verified comparison",
+    "text": "A design parameter should be stated consistently, or its scope of application made explicit"
+   },
+   "scope": "dpr",
+   "severity": "Major",
+   "severity_reason": "Material deviation or inconsistency that must be resolved before the DPR can be accepted, but does not by itself change the sanctioned basis.",
+   "status": "For officer review",
+   "tags": [],
+   "title": "Subgrade CBR: two different values (6 vs 8)"
+  },
+  {
+   "action": "Reconcile the values across chapters/documents and cite one source.",
+   "category": "Consistency",
+   "check": "consistency.construction_period",
+   "confidence": 0.55,
+   "description": "Construction period appears with different values: 30 (Demo DPR - Four-laning of Demo Corridor (sample).pdf p. 10) and 24 (Demo DPR - Four-laning of Demo Corridor (sample).pdf p. 11). Context may differ; officer to confirm.",
+   "evidence": [
+    {
+     "chapter": "6 Cost Estimate",
+     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
+     "doc_category": "dpr",
+     "docid": "8761378e8880d5ae",
+     "loc": {
+      "box": [
+       59.5,
+       336.7,
+       524.8,
+       347.7
+      ],
+      "page_h": 841.9,
+      "page_w": 595.3
+     },
+     "page": 10,
+     "plabel": null,
+     "quote": "0000 Total civil cost 340000000 The works are phased over a construction period of 30 months including the monsoon seasons.",
+     "role": "target",
+     "table": null,
+     "value": 30.0,
+     "value_in_quote": true,
+     "verified": true
+    },
+    {
+     "chapter": "7 Implementation Schedule",
+     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
+     "doc_category": "dpr",
+     "docid": "8761378e8880d5ae",
+     "loc": {
+      "box": [
+       59.5,
+       91.0,
+       535.8,
+       102.0
+      ],
+      "page_h": 841.9,
+      "page_w": 595.3
+     },
+     "page": 11,
+     "plabel": null,
+     "quote": "Chapter 7 - Implementation Schedule The construction period is 24 months from the appointed date. Land acquisiti",
+     "role": "target",
+     "table": null,
+     "value": 24.0,
+     "value_in_quote": true,
+     "verified": true
+    }
+   ],
+   "grounded": true,
+   "id": "OBS-014",
+   "requirement": {
+    "source": "internal consistency",
+    "status": "verified comparison",
+    "text": "Single source of truth for a project parameter"
+   },
+   "scope": "dpr",
+   "severity": "Major",
+   "severity_reason": "Material deviation or inconsistency that must be resolved before the DPR can be accepted, but does not by itself change the sanctioned basis.",
+   "status": "For officer review",
+   "tags": [],
+   "title": "Construction period: conflicting values (30 vs 24)"
+  },
+  {
+   "action": "Check whether each topic is covered elsewhere (an annexure, another volume or a differently named heading). Ask the consultant to add what is genuinely absent.",
    "category": "Completeness",
-   "check": "structure.missing_chapter",
-   "confidence": 0.75,
-   "description": "The IRC / MoRTH baseline contains chapter 2 'ENGINEERING SURVEYS AND INVESTIGATIONS' (p. 2-1). No equivalent chapter heading was found in the target. (Severity capped: this check compares against a reference project or is heuristic; officer to confirm applicability.)",
+   "check": "structure.missing_items",
+   "confidence": 0.6,
+   "description": "The reference outline (one sample DPR, not an official template) has headings the target does not. Chapters not found (5): 2 ENGINEERING SURVEYS AND INVESTIGATIONS; 3 Socio-Economic Profile Of The Project Influence Area; 4 INDICATIVE DESIGN STANDARDS; 6 IMPROVEMENT PROPOSALS & PRELIMINARY DESIGN; 7 RATE ANALYSIS. Sections not found (20): 1.1 Background; 1.2 Objectives; 1.3 Present submission; 5.2 Objectives and Scope of the Project; 5.3 Project Background; 5.5 Traffic Characteristics; 5.6 Estimation of Vehicle Damage Factor:; 5.7 Travel Characteristics; 5.8 Traffic Forecast; 5.9 Past Trends in Demographics and Socio -Economic Parameters; 5.10 Estimation of Traffic Growth Rate; 5.12 Capacity Augmentation Proposals; 5.13 Conclusions and Recommendations; 8.1 General; 8.3 Site Clearance; 8.4 Earth Works; 8.5 Pavement Material (Flexible); 8.6 Cross Drainage Structures; 8.7 Drainage and Protective Works; 8.9 Contingencies & Escalation Charges. A heading may be present under a different name or sit in another volume.",
    "evidence": [
     {
      "doc": "IRC / MoRTH standards baseline (built-in)",
@@ -534,45 +1088,6 @@
      "verified": null
     },
     {
-     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
-     "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
-     "loc": null,
-     "page": 1,
-     "plabel": null,
-     "quote": "7 headings scanned; no match for 'ENGINEERING SURVEYS AND INVESTIGATIONS'",
-     "role": "target",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-007",
-   "requirement": {
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Mandatory content expected in a DPR is absent. Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [
-    "calibrated"
-   ],
-   "title": "Chapter missing: 2 ENGINEERING SURVEYS AND INVESTIGATIONS"
-  },
-  {
-   "action": "Confirm whether 'Socio-Economic Profile Of The Project Influence Area' is covered elsewhere (e.g. as an annexure/volume). If not, request the consultant to add it.",
-   "ai_action": "Include the missing chapter 'Socio-Economic Profile Of The Project Influence Area' in the target document.",
-   "ai_observation": "The IRC / MoRTH baseline includes chapter 3 titled 'Socio-Economic Profile Of The Project Influence Area' starting at page 3-1. However, scanning 7 headings in the target document revealed no equivalent chapter heading.",
-   "category": "Completeness",
-   "check": "structure.missing_chapter",
-   "confidence": 0.75,
-   "description": "The IRC / MoRTH baseline contains chapter 3 'Socio-Economic Profile Of The Project Influence Area' (p. 3-1). No equivalent chapter heading was found in the target. (Severity capped: this check compares against a reference project or is heuristic; officer to confirm applicability.)",
-   "evidence": [
-    {
      "doc": "IRC / MoRTH standards baseline (built-in)",
      "docid": "baseline",
      "loc": null,
@@ -585,45 +1100,6 @@
      "verified": null
     },
     {
-     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
-     "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
-     "loc": null,
-     "page": 1,
-     "plabel": null,
-     "quote": "7 headings scanned; no match for 'Socio-Economic Profile Of The Project Influence Area'",
-     "role": "target",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-008",
-   "requirement": {
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Mandatory content expected in a DPR is absent. Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [
-    "calibrated"
-   ],
-   "title": "Chapter missing: 3 Socio-Economic Profile Of The Project Influence Area"
-  },
-  {
-   "action": "Confirm whether 'INDICATIVE DESIGN STANDARDS' is covered elsewhere (e.g. as an annexure/volume). If not, request the consultant to add it.",
-   "ai_action": "Include the missing chapter 'INDICATIVE DESIGN STANDARDS' in the DPR or confirm its applicability.",
-   "ai_observation": "The IRC / MoRTH baseline contains chapter 4 'INDICATIVE DESIGN STANDARDS' (p. 4-1), but no equivalent chapter heading was found in the target among the 7 scanned headings.",
-   "category": "Completeness",
-   "check": "structure.missing_chapter",
-   "confidence": 0.75,
-   "description": "The IRC / MoRTH baseline contains chapter 4 'INDICATIVE DESIGN STANDARDS' (p. 4-1). No equivalent chapter heading was found in the target. (Severity capped: this check compares against a reference project or is heuristic; officer to confirm applicability.)",
-   "evidence": [
-    {
      "doc": "IRC / MoRTH standards baseline (built-in)",
      "docid": "baseline",
      "loc": null,
@@ -635,49 +1111,6 @@
      "value": null,
      "verified": null
     },
-    {
-     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
-     "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
-     "loc": null,
-     "page": 1,
-     "plabel": null,
-     "quote": "7 headings scanned; no match for 'INDICATIVE DESIGN STANDARDS'",
-     "role": "target",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-009",
-   "requirement": {
-    "cited_codes": [
-     "IRC:SP:84:2014"
-    ],
-    "clause_note": "The IRC / MoRTH baseline cites IRC:SP:84:2014 on p. 36 where this requirement appears.",
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Mandatory content expected in a DPR is absent. Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [
-    "calibrated"
-   ],
-   "title": "Chapter missing: 4 INDICATIVE DESIGN STANDARDS"
-  },
-  {
-   "action": "Confirm whether 'IMPROVEMENT PROPOSALS & PRELIMINARY DESIGN' is covered elsewhere (e.g. as an annexure/volume). If not, request the consultant to add it.",
-   "ai_action": "Include the missing chapter 'IMPROVEMENT PROPOSALS & PRELIMINARY DESIGN' in the document or confirm its applicability with the officer.",
-   "ai_observation": "The IRC / MoRTH baseline includes chapter 6 'IMPROVEMENT PROPOSALS & PRELIMINARY DESIGN' on page 6-1, but no equivalent chapter heading was found in the target document among the 7 scanned headings.",
-   "category": "Completeness",
-   "check": "structure.missing_chapter",
-   "confidence": 0.75,
-   "description": "The IRC / MoRTH baseline contains chapter 6 'IMPROVEMENT PROPOSALS & PRELIMINARY DESIGN' (p. 6-1). No equivalent chapter heading was found in the target. (Severity capped: this check compares against a reference project or is heuristic; officer to confirm applicability.)",
-   "evidence": [
     {
      "doc": "IRC / MoRTH standards baseline (built-in)",
      "docid": "baseline",
@@ -693,239 +1126,12 @@
     {
      "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
      "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
+     "docid": "8761378e8880d5ae",
      "loc": null,
      "page": 1,
      "plabel": null,
-     "quote": "7 headings scanned; no match for 'IMPROVEMENT PROPOSALS & PRELIMINARY DESIGN'",
+     "quote": "15 headings scanned; none matches the listed titles",
      "role": "target",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-010",
-   "requirement": {
-    "cited_codes": [
-     "IRC:SP:84:2014",
-     "IS:207"
-    ],
-    "clause_note": "The IRC / MoRTH baseline cites IRC:SP:84:2014, IS:207 on p. 68 where this requirement appears.",
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Mandatory content expected in a DPR is absent. Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [
-    "calibrated"
-   ],
-   "title": "Chapter missing: 6 IMPROVEMENT PROPOSALS & PRELIMINARY DESIGN"
-  },
-  {
-   "action": "Confirm whether 'RATE ANALYSIS' is covered elsewhere (e.g. as an annexure/volume). If not, request the consultant to add it.",
-   "ai_action": "Include the missing chapter 7 'RATE ANALYSIS' in the report.",
-   "ai_observation": "The IRC or MoRTH baseline contains chapter 7 'RATE ANALYSIS' on page 7-1, but no equivalent chapter heading was found in the target document. Seven headings were scanned with no match for 'RATE ANALYSIS'.",
-   "category": "Completeness",
-   "check": "structure.missing_chapter",
-   "confidence": 0.75,
-   "description": "The IRC / MoRTH baseline contains chapter 7 'RATE ANALYSIS' (p. 7-1). No equivalent chapter heading was found in the target. (Severity capped: this check compares against a reference project or is heuristic; officer to confirm applicability.)",
-   "evidence": [
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 106,
-     "plabel": null,
-     "quote": "7 RATE ANALYSIS",
-     "role": "reference",
-     "table": null,
-     "value": null,
-     "verified": null
-    },
-    {
-     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
-     "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
-     "loc": null,
-     "page": 1,
-     "plabel": null,
-     "quote": "7 headings scanned; no match for 'RATE ANALYSIS'",
-     "role": "target",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-011",
-   "requirement": {
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Mandatory content expected in a DPR is absent. Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [
-    "calibrated"
-   ],
-   "title": "Chapter missing: 7 RATE ANALYSIS"
-  },
-  {
-   "action": "Confirm whether 'LAND ACQUISITION' is covered elsewhere (e.g. as an annexure/volume). If not, request the consultant to add it.",
-   "ai_action": "Please include chapter 9 'LAND ACQUISITION' in the DPR as per the baseline.",
-   "ai_observation": "The IRC or MoRTH baseline contains chapter 9 'LAND ACQUISITION', but no equivalent chapter heading was found in the target document. A scan of 7 headings yielded no match for 'LAND ACQUISITION'.",
-   "category": "Completeness",
-   "check": "structure.missing_chapter",
-   "confidence": 0.75,
-   "description": "The IRC / MoRTH baseline contains chapter 9 'LAND ACQUISITION' (p. 9-1). No equivalent chapter heading was found in the target. (Severity capped: this check compares against a reference project or is heuristic; officer to confirm applicability.)",
-   "evidence": [
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 112,
-     "plabel": null,
-     "quote": "9 LAND ACQUISITION",
-     "role": "reference",
-     "table": null,
-     "value": null,
-     "verified": null
-    },
-    {
-     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
-     "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
-     "loc": null,
-     "page": 1,
-     "plabel": null,
-     "quote": "7 headings scanned; no match for 'LAND ACQUISITION'",
-     "role": "target",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-012",
-   "requirement": {
-    "cited_codes": [
-     "IS:176",
-     "IS:215",
-     "IS:38"
-    ],
-    "clause_note": "The IRC / MoRTH baseline cites IS:176, IS:215, IS:38 on p. 112 where this requirement appears.",
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Mandatory content expected in a DPR is absent. Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [
-    "calibrated"
-   ],
-   "title": "Chapter missing: 9 LAND ACQUISITION"
-  },
-  {
-   "action": "Cite codes with edition year so that the applicable version is traceable.",
-   "category": "Compliance",
-   "check": "code.no_edition",
-   "confidence": 0.7,
-   "description": "Codes cited without an edition/year are ambiguous: IS:100, IS:20, IS:15, IS:80, IS:45, IS:62, IS:24.",
-   "evidence": [
-    {
-     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
-     "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
-     "loc": {
-      "box": [
-       31.2,
-       79.9,
-       262.3,
-       90.4
-      ],
-      "page_h": 841.9,
-      "page_w": 595.3
-     },
-     "page": 2,
-     "plabel": null,
-     "quote": "d shoulder of 1.5 m on both sides. The design speed adopted is 100 km/h for the entire stretch. The carriageway widt",
-     "role": "target",
-     "table": null,
-     "value": null,
-     "verified": true
-    }
-   ],
-   "grounded": true,
-   "id": "OBS-013",
-   "requirement": {
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "7 code citation(s) without edition year"
-  },
-  {
-   "action": "Check whether the topic is addressed under a differently named heading; add the section if it is genuinely absent.",
-   "category": "Completeness",
-   "check": "structure.missing_section",
-   "confidence": 0.6,
-   "description": "Baseline section 1.1 'Background' (p. 1-1) has no counterpart in the target outline.",
-   "evidence": [
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 9,
-     "plabel": null,
-     "quote": "1.1 Background",
-     "role": "reference",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-014",
-   "requirement": {
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Section missing: 1.1 Background"
-  },
-  {
-   "action": "Check whether the topic is addressed under a differently named heading; add the section if it is genuinely absent.",
-   "category": "Completeness",
-   "check": "structure.missing_section",
-   "confidence": 0.6,
-   "description": "Baseline section 1.2 'Objectives' (p. 1-2) has no counterpart in the target outline.",
-   "evidence": [
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 10,
-     "plabel": null,
-     "quote": "1.2 Objectives",
-     "role": "reference",
      "table": null,
      "value": null,
      "verified": null
@@ -933,756 +1139,173 @@
    ],
    "grounded": null,
    "id": "OBS-015",
-   "requirement": {
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Section missing: 1.2 Objectives"
-  },
-  {
-   "action": "Check whether the topic is addressed under a differently named heading; add the section if it is genuinely absent.",
-   "category": "Completeness",
-   "check": "structure.missing_section",
-   "confidence": 0.6,
-   "description": "Baseline section 1.3 'Present submission' (p. 1-2) has no counterpart in the target outline.",
-   "evidence": [
+   "items": [
     {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 10,
-     "plabel": null,
-     "quote": "1.3 Present submission",
-     "role": "reference",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-016",
-   "requirement": {
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Section missing: 1.3 Present submission"
-  },
-  {
-   "action": "Check whether the topic is addressed under a differently named heading; add the section if it is genuinely absent.",
-   "category": "Completeness",
-   "check": "structure.missing_section",
-   "confidence": 0.6,
-   "description": "Baseline section 5.2 'Objectives and Scope of the Project' (p. 5-2) has no counterpart in the target outline.",
-   "evidence": [
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 45,
-     "plabel": null,
-     "quote": "5.2 Objectives and Scope of the Project",
-     "role": "reference",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-017",
-   "requirement": {
-    "cited_codes": [
-     "IS:16",
-     "IS:17"
-    ],
-    "clause_note": "The IRC / MoRTH baseline cites IS:16, IS:17 on p. 45 where this requirement appears.",
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Section missing: 5.2 Objectives and Scope of the Project"
-  },
-  {
-   "action": "Check whether the topic is addressed under a differently named heading; add the section if it is genuinely absent.",
-   "category": "Completeness",
-   "check": "structure.missing_section",
-   "confidence": 0.6,
-   "description": "Baseline section 5.3 'Project Background' (p. 5-2) has no counterpart in the target outline.",
-   "evidence": [
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 45,
-     "plabel": null,
-     "quote": "5.3 Project Background",
-     "role": "reference",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-018",
-   "requirement": {
-    "cited_codes": [
-     "IS:16",
-     "IS:17"
-    ],
-    "clause_note": "The IRC / MoRTH baseline cites IS:16, IS:17 on p. 45 where this requirement appears.",
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Section missing: 5.3 Project Background"
-  },
-  {
-   "action": "Check whether the topic is addressed under a differently named heading; add the section if it is genuinely absent.",
-   "category": "Completeness",
-   "check": "structure.missing_section",
-   "confidence": 0.6,
-   "description": "Baseline section 5.5 'Traffic Characteristics' (p. 5-5) has no counterpart in the target outline.",
-   "evidence": [
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 48,
-     "plabel": null,
-     "quote": "5.5 Traffic Characteristics",
-     "role": "reference",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-019",
-   "requirement": {
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Section missing: 5.5 Traffic Characteristics"
-  },
-  {
-   "action": "Check whether the topic is addressed under a differently named heading; add the section if it is genuinely absent.",
-   "category": "Completeness",
-   "check": "structure.missing_section",
-   "confidence": 0.6,
-   "description": "Baseline section 5.6 'Estimation of Vehicle Damage Factor:' (p. 5-11) has no counterpart in the target outline.",
-   "evidence": [
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 54,
-     "plabel": null,
-     "quote": "5.6 Estimation of Vehicle Damage Factor:",
-     "role": "reference",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-020",
-   "requirement": {
-    "cited_codes": [
-     "IRC:102:1988"
-    ],
-    "clause_note": "The IRC / MoRTH baseline cites IRC:102:1988 on p. 54 where this requirement appears.",
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Section missing: 5.6 Estimation of Vehicle Damage Factor:"
-  },
-  {
-   "action": "Check whether the topic is addressed under a differently named heading; add the section if it is genuinely absent.",
-   "category": "Completeness",
-   "check": "structure.missing_section",
-   "confidence": 0.6,
-   "description": "Baseline section 5.7 'Travel Characteristics' (p. 5-11) has no counterpart in the target outline.",
-   "evidence": [
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 54,
-     "plabel": null,
-     "quote": "5.7 Travel Characteristics",
-     "role": "reference",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-021",
-   "requirement": {
-    "cited_codes": [
-     "IRC:102:1988"
-    ],
-    "clause_note": "The IRC / MoRTH baseline cites IRC:102:1988 on p. 54 where this requirement appears.",
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Section missing: 5.7 Travel Characteristics"
-  },
-  {
-   "action": "Check whether the topic is addressed under a differently named heading; add the section if it is genuinely absent.",
-   "category": "Completeness",
-   "check": "structure.missing_section",
-   "confidence": 0.6,
-   "description": "Baseline section 5.8 'Traffic Forecast' (p. 5-16) has no counterpart in the target outline.",
-   "evidence": [
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 59,
-     "plabel": null,
-     "quote": "5.8 Traffic Forecast",
-     "role": "reference",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-022",
-   "requirement": {
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Section missing: 5.8 Traffic Forecast"
-  },
-  {
-   "action": "Check whether the topic is addressed under a differently named heading; add the section if it is genuinely absent.",
-   "category": "Completeness",
-   "check": "structure.missing_section",
-   "confidence": 0.6,
-   "description": "Baseline section 5.9 'Past Trends in Demographics and Socio -Economic Parameters' (p. 5-17) has no counterpart in the target outline.",
-   "evidence": [
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 60,
-     "plabel": null,
-     "quote": "5.9 Past Trends in Demographics and Socio -Economic Parameters",
-     "role": "reference",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-023",
-   "requirement": {
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Section missing: 5.9 Past Trends in Demographics and Socio -Economic Parameters"
-  },
-  {
-   "action": "Check whether the topic is addressed under a differently named heading; add the section if it is genuinely absent.",
-   "category": "Completeness",
-   "check": "structure.missing_section",
-   "confidence": 0.6,
-   "description": "Baseline section 5.10 'Estimation of Traffic Growth Rate' (p. 5-20) has no counterpart in the target outline.",
-   "evidence": [
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 63,
-     "plabel": null,
-     "quote": "5.10 Estimation of Traffic Growth Rate",
-     "role": "reference",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-024",
-   "requirement": {
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Section missing: 5.10 Estimation of Traffic Growth Rate"
-  },
-  {
-   "action": "Check whether the topic is addressed under a differently named heading; add the section if it is genuinely absent.",
-   "category": "Completeness",
-   "check": "structure.missing_section",
-   "confidence": 0.6,
-   "description": "Baseline section 5.12 'Capacity Augmentation Proposals' (p. 5-22) has no counterpart in the target outline.",
-   "evidence": [
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 65,
-     "plabel": null,
-     "quote": "5.12 Capacity Augmentation Proposals",
-     "role": "reference",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-025",
-   "requirement": {
-    "cited_codes": [
-     "IRC:64:1990",
-     "IS:15",
-     "IS:35"
-    ],
-    "clause_note": "The IRC / MoRTH baseline cites IRC:64:1990, IS:15, IS:35 on p. 65 where this requirement appears.",
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Section missing: 5.12 Capacity Augmentation Proposals"
-  },
-  {
-   "action": "Check whether the topic is addressed under a differently named heading; add the section if it is genuinely absent.",
-   "category": "Completeness",
-   "check": "structure.missing_section",
-   "confidence": 0.6,
-   "description": "Baseline section 5.13 'Conclusions and Recommendations' (p. 5-24) has no counterpart in the target outline.",
-   "evidence": [
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 67,
-     "plabel": null,
-     "quote": "5.13 Conclusions and Recommendations",
-     "role": "reference",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-026",
-   "requirement": {
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Section missing: 5.13 Conclusions and Recommendations"
-  },
-  {
-   "action": "Check whether the topic is addressed under a differently named heading; add the section if it is genuinely absent.",
-   "category": "Completeness",
-   "check": "structure.missing_section",
-   "confidence": 0.6,
-   "description": "Baseline section 8.1 'General' (p. 8-1) has no counterpart in the target outline.",
-   "evidence": [
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 108,
-     "plabel": null,
-     "quote": "8.1 General",
-     "role": "reference",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-027",
-   "requirement": {
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Section missing: 8.1 General"
-  },
-  {
-   "action": "Check whether the topic is addressed under a differently named heading; add the section if it is genuinely absent.",
-   "category": "Completeness",
-   "check": "structure.missing_section",
-   "confidence": 0.6,
-   "description": "Baseline section 8.3 'Site Clearance' (p. 8-1) has no counterpart in the target outline.",
-   "evidence": [
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 108,
-     "plabel": null,
-     "quote": "8.3 Site Clearance",
-     "role": "reference",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-028",
-   "requirement": {
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Section missing: 8.3 Site Clearance"
-  },
-  {
-   "action": "Check whether the topic is addressed under a differently named heading; add the section if it is genuinely absent.",
-   "category": "Completeness",
-   "check": "structure.missing_section",
-   "confidence": 0.6,
-   "description": "Baseline section 8.4 'Earth Works' (p. 8-1) has no counterpart in the target outline.",
-   "evidence": [
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 108,
-     "plabel": null,
-     "quote": "8.4 Earth Works",
-     "role": "reference",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-029",
-   "requirement": {
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Section missing: 8.4 Earth Works"
-  },
-  {
-   "action": "Check whether the topic is addressed under a differently named heading; add the section if it is genuinely absent.",
-   "category": "Completeness",
-   "check": "structure.missing_section",
-   "confidence": 0.6,
-   "description": "Baseline section 8.5 'Pavement Material (Flexible)' (p. 8-1) has no counterpart in the target outline.",
-   "evidence": [
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 108,
-     "plabel": null,
-     "quote": "8.5 Pavement Material (Flexible)",
-     "role": "reference",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-030",
-   "requirement": {
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Section missing: 8.5 Pavement Material (Flexible)"
-  },
-  {
-   "action": "Check whether the topic is addressed under a differently named heading; add the section if it is genuinely absent.",
-   "category": "Completeness",
-   "check": "structure.missing_section",
-   "confidence": 0.6,
-   "description": "Baseline section 8.6 'Cross Drainage Structures' (p. 8-2) has no counterpart in the target outline.",
-   "evidence": [
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 109,
-     "plabel": null,
-     "quote": "8.6 Cross Drainage Structures",
-     "role": "reference",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-031",
-   "requirement": {
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Section missing: 8.6 Cross Drainage Structures"
-  },
-  {
-   "action": "Check whether the topic is addressed under a differently named heading; add the section if it is genuinely absent.",
-   "category": "Completeness",
-   "check": "structure.missing_section",
-   "confidence": 0.6,
-   "description": "Baseline section 8.7 'Drainage and Protective Works' (p. 8-2) has no counterpart in the target outline.",
-   "evidence": [
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 109,
-     "plabel": null,
-     "quote": "8.7 Drainage and Protective Works",
-     "role": "reference",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-032",
-   "requirement": {
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Section missing: 8.7 Drainage and Protective Works"
-  },
-  {
-   "action": "Check whether the topic is addressed under a differently named heading; add the section if it is genuinely absent.",
-   "category": "Completeness",
-   "check": "structure.missing_section",
-   "confidence": 0.6,
-   "description": "Baseline section 8.8 'Road Furniture and Safety Works' (p. 8-2) has no counterpart in the target outline.",
-   "evidence": [
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 109,
-     "plabel": null,
-     "quote": "8.8 Road Furniture and Safety Works",
-     "role": "reference",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-033",
-   "requirement": {
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Section missing: 8.8 Road Furniture and Safety Works"
-  },
-  {
-   "action": "Check whether the topic is addressed under a differently named heading; add the section if it is genuinely absent.",
-   "category": "Completeness",
-   "check": "structure.missing_section",
-   "confidence": 0.6,
-   "description": "Baseline section 8.9 'Contingencies & Escalation Charges' (p. 8-2) has no counterpart in the target outline.",
-   "evidence": [
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 109,
-     "plabel": null,
-     "quote": "8.9 Contingencies & Escalation Charges",
-     "role": "reference",
-     "table": null,
-     "value": null,
-     "verified": null
-    }
-   ],
-   "grounded": null,
-   "id": "OBS-034",
-   "requirement": {
-    "source": "baseline-profile",
-    "status": "from baseline",
-    "text": "IRC / MoRTH-based standards baseline (built-in)"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Section missing: 8.9 Contingencies & Escalation Charges"
-  },
-  {
-   "action": "Reconcile the values across chapters/documents and cite one source.",
-   "category": "Consistency",
-   "check": "consistency.civil_cost",
-   "confidence": 0.55,
-   "description": "Civil construction cost appears with different values: 185 (Demo DPR - Four-laning of Demo Corridor (sample).pdf p. 2) and 34 (Demo DPR - Four-laning of Demo Corridor (sample).pdf p. 9). Context may differ; officer to confirm. (Severity capped: this check compares against a reference project or is heuristic; officer to confirm applicability.)",
-   "evidence": [
-    {
-     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
-     "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
-     "loc": {
-      "box": [
-       31.2,
-       142.2,
-       523.1,
-       152.7
-      ],
-      "page_h": 841.9,
-      "page_w": 595.3
-     },
-     "page": 2,
-     "plabel": null,
-     "quote": " of 4.5 m. The design life of the pavement is 20 years. The total civil cost is Rs 185.00 crore including contingencies. The corridor i",
-     "role": "target",
-     "table": null,
-     "value": 185.0,
-     "verified": true
+     "level": 1,
+     "num": "2",
+     "ref_page": 12,
+     "title": "ENGINEERING SURVEYS AND INVESTIGATIONS"
     },
     {
-     "chapter": "6 Cost Estimate",
-     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
-     "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
-     "loc": {
-      "box": [
-       31.2,
-       206.7,
-       503.2,
-       216.2
-      ],
-      "page_h": 841.9,
-      "page_w": 595.3
-     },
-     "page": 9,
-     "plabel": null,
-     "quote": "10500 54600000 6 Pipe culverts (4 nos) nos 4 450000 1800000 Total civil cost 340000000",
-     "role": "target",
-     "table": null,
-     "value": 34.0,
-     "verified": true
+     "level": 1,
+     "num": "3",
+     "ref_page": 30,
+     "title": "Socio-Economic Profile Of The Project Influence Area"
+    },
+    {
+     "level": 1,
+     "num": "4",
+     "ref_page": 36,
+     "title": "INDICATIVE DESIGN STANDARDS"
+    },
+    {
+     "level": 1,
+     "num": "6",
+     "ref_page": 68,
+     "title": "IMPROVEMENT PROPOSALS & PRELIMINARY DESIGN"
+    },
+    {
+     "level": 1,
+     "num": "7",
+     "ref_page": 106,
+     "title": "RATE ANALYSIS"
+    },
+    {
+     "level": 2,
+     "num": "1.1",
+     "ref_page": 9,
+     "title": "Background"
+    },
+    {
+     "level": 2,
+     "num": "1.2",
+     "ref_page": 10,
+     "title": "Objectives"
+    },
+    {
+     "level": 2,
+     "num": "1.3",
+     "ref_page": 10,
+     "title": "Present submission"
+    },
+    {
+     "level": 2,
+     "num": "5.2",
+     "ref_page": 45,
+     "title": "Objectives and Scope of the Project"
+    },
+    {
+     "level": 2,
+     "num": "5.3",
+     "ref_page": 45,
+     "title": "Project Background"
+    },
+    {
+     "level": 2,
+     "num": "5.5",
+     "ref_page": 48,
+     "title": "Traffic Characteristics"
+    },
+    {
+     "level": 2,
+     "num": "5.6",
+     "ref_page": 54,
+     "title": "Estimation of Vehicle Damage Factor:"
+    },
+    {
+     "level": 2,
+     "num": "5.7",
+     "ref_page": 54,
+     "title": "Travel Characteristics"
+    },
+    {
+     "level": 2,
+     "num": "5.8",
+     "ref_page": 59,
+     "title": "Traffic Forecast"
+    },
+    {
+     "level": 2,
+     "num": "5.9",
+     "ref_page": 60,
+     "title": "Past Trends in Demographics and Socio -Economic Parameters"
+    },
+    {
+     "level": 2,
+     "num": "5.10",
+     "ref_page": 63,
+     "title": "Estimation of Traffic Growth Rate"
+    },
+    {
+     "level": 2,
+     "num": "5.12",
+     "ref_page": 65,
+     "title": "Capacity Augmentation Proposals"
+    },
+    {
+     "level": 2,
+     "num": "5.13",
+     "ref_page": 67,
+     "title": "Conclusions and Recommendations"
+    },
+    {
+     "level": 2,
+     "num": "8.1",
+     "ref_page": 108,
+     "title": "General"
+    },
+    {
+     "level": 2,
+     "num": "8.3",
+     "ref_page": 108,
+     "title": "Site Clearance"
+    },
+    {
+     "level": 2,
+     "num": "8.4",
+     "ref_page": 108,
+     "title": "Earth Works"
+    },
+    {
+     "level": 2,
+     "num": "8.5",
+     "ref_page": 108,
+     "title": "Pavement Material (Flexible)"
+    },
+    {
+     "level": 2,
+     "num": "8.6",
+     "ref_page": 109,
+     "title": "Cross Drainage Structures"
+    },
+    {
+     "level": 2,
+     "num": "8.7",
+     "ref_page": 109,
+     "title": "Drainage and Protective Works"
+    },
+    {
+     "level": 2,
+     "num": "8.9",
+     "ref_page": 109,
+     "title": "Contingencies & Escalation Charges"
     }
    ],
-   "grounded": true,
-   "id": "OBS-035",
    "requirement": {
-    "source": "internal consistency",
-    "status": "verified comparison",
-    "text": "Single source of truth for a project parameter"
+    "cited_codes": [
+     "IRC:SP:84:2014"
+    ],
+    "clause_note": "The IRC / MoRTH baseline cites IRC:SP:84:2014 on p. 36 where this requirement appears.",
+    "source": "baseline-profile",
+    "status": "from baseline",
+    "text": "IRC / MoRTH-based standards baseline (built-in)"
    },
    "scope": "dpr",
    "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
+   "severity_reason": "Content the reference outline expects may be absent; the list is a prompt, not a verdict. Presentation, completeness or hygiene issue that should be corrected in the next revision.",
    "status": "For officer review",
-   "tags": [
-    "calibrated"
-   ],
-   "title": "Civil construction cost: conflicting values (185 vs 34)"
+   "tags": [],
+   "title": "5 chapter(s) and 20 section(s) of the reference outline not found"
   },
   {
    "action": "Replace pending items with final information or list them as conditions.",
@@ -1694,13 +1317,13 @@
     {
      "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
      "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
+     "docid": "8761378e8880d5ae",
      "loc": {
       "box": [
-       187.1,
-       175.8,
-       408.2,
-       195.8
+       92.6,
+       237.8,
+       502.7,
+       252.8
       ],
       "page_h": 841.9,
       "page_w": 595.3
@@ -1715,7 +1338,7 @@
     }
    ],
    "grounded": true,
-   "id": "OBS-036",
+   "id": "OBS-016",
    "requirement": {
     "source": "completeness check",
     "status": "verified comparison",
@@ -1749,7 +1372,7 @@
     }
    ],
    "grounded": null,
-   "id": "OBS-037",
+   "id": "OBS-017",
    "requirement": {
     "source": "baseline-profile",
     "status": "from baseline",
@@ -1783,7 +1406,7 @@
     }
    ],
    "grounded": null,
-   "id": "OBS-038",
+   "id": "OBS-018",
    "requirement": {
     "cited_codes": [
      "IRC:SP:84",
@@ -1822,7 +1445,7 @@
     }
    ],
    "grounded": null,
-   "id": "OBS-039",
+   "id": "OBS-019",
    "requirement": {
     "cited_codes": [
      "IRC:SP:84:2014"
@@ -1840,297 +1463,28 @@
    "title": "13 code(s) cited in the baseline are never cited in the target"
   },
   {
-   "action": "Confirm the intended value, or state the section / element each value applies to.",
-   "category": "Consistency",
-   "check": "consistency.design_speed",
-   "confidence": 0.45,
-   "description": "Design speed is stated as 80 (Demo DPR - Four-laning of Demo Corridor (sample).pdf p. 5) and as 100 (Demo DPR - Four-laning of Demo Corridor (sample).pdf p. 2). It may legitimately differ by terrain, reach or element; officer to confirm which applies.",
-   "evidence": [
-    {
-     "chapter": "3 Geometric Design",
-     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
-     "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
-     "loc": {
-      "box": [
-       31.2,
-       33.7,
-       242.1,
-       48.7
-      ],
-      "page_h": 841.9,
-      "page_w": 595.3
-     },
-     "page": 5,
-     "plabel": null,
-     "quote": "Chapter 3 - Geometric Design 3.1 Design speed. The design speed for the plain terrain sections is 80 km/h, with a ruling minimum radius of 250 m.",
-     "role": "target",
-     "table": null,
-     "value": 80.0,
-     "verified": true
-    },
-    {
-     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
-     "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
-     "loc": {
-      "box": [
-       31.2,
-       79.9,
-       262.3,
-       90.4
-      ],
-      "page_h": 841.9,
-      "page_w": 595.3
-     },
-     "page": 2,
-     "plabel": null,
-     "quote": "2.000 km, with a paved shoulder of 1.5 m on both sides. The design speed adopted is 100 km/h for the entire stretch. The carriageway",
-     "role": "target",
-     "table": null,
-     "value": 100.0,
-     "verified": true
-    }
-   ],
-   "grounded": true,
-   "id": "OBS-040",
-   "requirement": {
-    "source": "internal consistency",
-    "status": "verified comparison",
-    "text": "A design parameter should be stated consistently, or its scope of application made explicit"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Design speed: two different values (80 vs 100)"
-  },
-  {
-   "action": "Confirm the intended value, or state the section / element each value applies to.",
-   "category": "Consistency",
-   "check": "consistency.design_life",
-   "confidence": 0.45,
-   "description": "Pavement design life is stated as 15 (Demo DPR - Four-laning of Demo Corridor (sample).pdf p. 4) and as 20 (Demo DPR - Four-laning of Demo Corridor (sample).pdf p. 2). It may legitimately differ by terrain, reach or element; officer to confirm which applies.",
-   "evidence": [
-    {
-     "chapter": "2 Traffic Survey and Projections",
-     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
-     "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
-     "loc": {
-      "box": [
-       31.2,
-       96.9,
-       240.7,
-       107.4
-      ],
-      "page_h": 841.9,
-      "page_w": 595.3
-     },
-     "page": 4,
-     "plabel": null,
-     "quote": "is estimated at 11,500 PCU and 28,400 PCU at the end of the design life. The design life considered for traffic projections is 15 years. Axle load surveys indicate a vehicle d",
-     "role": "target",
-     "table": null,
-     "value": 15.0,
-     "verified": true
-    },
-    {
-     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
-     "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
-     "loc": {
-      "box": [
-       31.2,
-       119.5,
-       143.8,
-       130.0
-      ],
-      "page_h": 841.9,
-      "page_w": 595.3
-     },
-     "page": 2,
-     "plabel": null,
-     "quote": " is 7.5 m per direction with a central median of 4.5 m. The design life of the pavement is 20 years. The total civil cost is Rs 185.00 cror",
-     "role": "target",
-     "table": null,
-     "value": 20.0,
-     "verified": true
-    }
-   ],
-   "grounded": true,
-   "id": "OBS-041",
-   "requirement": {
-    "source": "internal consistency",
-    "status": "verified comparison",
-    "text": "A design parameter should be stated consistently, or its scope of application made explicit"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Pavement design life: two different values (15 vs 20)"
-  },
-  {
-   "action": "Confirm the intended value, or state the section / element each value applies to.",
-   "category": "Consistency",
-   "check": "consistency.carriageway_width",
-   "confidence": 0.45,
-   "description": "Carriageway width is stated as 7 (Demo DPR - Four-laning of Demo Corridor (sample).pdf p. 5) and as 7.5 (Demo DPR - Four-laning of Demo Corridor (sample).pdf p. 2). It may legitimately differ by terrain, reach or element; officer to confirm which applies.",
-   "evidence": [
-    {
-     "chapter": "3 Geometric Design",
-     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
-     "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
-     "loc": {
-      "box": [
-       31.2,
-       79.9,
-       42.8,
-       90.4
-      ],
-      "page_h": 841.9,
-      "page_w": 595.3
-     },
-     "page": 5,
-     "plabel": null,
-     "quote": "th a ruling minimum radius of 250 m. 3.2 Cross section. The carriageway is 7.0 m wide per direction with a 1.5 m paved s",
-     "role": "target",
-     "table": null,
-     "value": 7.0,
-     "verified": true
-    },
-    {
-     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
-     "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
-     "loc": {
-      "box": [
-       31.2,
-       119.5,
-       143.8,
-       130.0
-      ],
-      "page_h": 841.9,
-      "page_w": 595.3
-     },
-     "page": 2,
-     "plabel": null,
-     "quote": "esign speed adopted is 100 km/h for the entire stretch. The carriageway width is 7.5 m per direction with a central median of ",
-     "role": "target",
-     "table": null,
-     "value": 7.5,
-     "verified": true
-    }
-   ],
-   "grounded": true,
-   "id": "OBS-042",
-   "requirement": {
-    "source": "internal consistency",
-    "status": "verified comparison",
-    "text": "A design parameter should be stated consistently, or its scope of application made explicit"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Carriageway width: two different values (7 vs 7.5)"
-  },
-  {
-   "action": "Confirm the intended value, or state the section / element each value applies to.",
-   "category": "Consistency",
-   "check": "consistency.subgrade_cbr",
-   "confidence": 0.45,
-   "description": "Subgrade CBR is stated as 6 (Demo DPR - Four-laning of Demo Corridor (sample).pdf p. 6) and as 8 (Demo DPR - Four-laning of Demo Corridor (sample).pdf p. 6). It may legitimately differ by terrain, reach or element; officer to confirm which applies.",
-   "evidence": [
-    {
-     "chapter": "4 Pavement Design",
-     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
-     "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
-     "loc": {
-      "box": [
-       31.2,
-       142.2,
-       450.2,
-       152.7
-      ],
-      "page_h": 841.9,
-      "page_w": 595.3
-     },
-     "page": 6,
-     "plabel": null,
-     "quote": "is 62 msa for the design life. Test results show an average CBR of 6 per cent for the stretch Km 16+000 to Km 20+000.",
-     "role": "target",
-     "table": null,
-     "value": 6.0,
-     "verified": true
-    },
-    {
-     "chapter": "4 Pavement Design",
-     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
-     "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
-     "loc": {
-      "box": [
-       31.2,
-       33.7,
-       238.7,
-       48.7
-      ],
-      "page_h": 841.9,
-      "page_w": 595.3
-     },
-     "page": 6,
-     "plabel": null,
-     "quote": "Chapter 4 - Pavement Design The subgrade CBR adopted for design is 8 per cent based on soaked laboratory tests on sam",
-     "role": "target",
-     "table": null,
-     "value": 8.0,
-     "verified": true
-    }
-   ],
-   "grounded": true,
-   "id": "OBS-043",
-   "requirement": {
-    "source": "internal consistency",
-    "status": "verified comparison",
-    "text": "A design parameter should be stated consistently, or its scope of application made explicit"
-   },
-   "scope": "dpr",
-   "severity": "Minor",
-   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
-   "status": "For officer review",
-   "tags": [],
-   "title": "Subgrade CBR: two different values (6 vs 8)"
-  },
-  {
    "action": "Reconcile with the clause cited for the benchmark table; correct the value or record the justified deviation.",
    "category": "Technical validation",
    "check": "table.values",
    "confidence": 0.7,
-   "description": "Target table on p. 7 differs from the benchmark table: row 'new': baseline [60.0, 54.618] vs target row absent. (Severity capped: this check compares against a reference project or is heuristic; officer to confirm applicability.)",
+   "description": "Target table on p. 8 differs from the benchmark table: row 'new': baseline [60.0, 54.618] vs target row absent. (Severity capped: this check compares against a reference project or is heuristic; officer to confirm applicability.)",
    "evidence": [
     {
      "chapter": "4 Pavement Design",
      "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
      "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
+     "docid": "8761378e8880d5ae",
      "loc": {
       "box": [
-       31.2,
-       92.7,
-       485.6,
-       102.2
+       79.4,
+       116.1,
+       459.7,
+       125.6
       ],
       "page_h": 841.9,
       "page_w": 595.3
      },
-     "page": 7,
+     "page": 8,
      "plabel": null,
      "quote": "       s Type of ,  Span        ",
      "role": "target",
@@ -2152,7 +1506,7 @@
     }
    ],
    "grounded": true,
-   "id": "OBS-044",
+   "id": "OBS-020",
    "requirement": {
     "cited_codes": [
      "IRC:80:1981"
@@ -2182,23 +1536,25 @@
      "chapter": "3 Geometric Design",
      "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
      "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
+     "docid": "8761378e8880d5ae",
      "loc": {
       "box": [
-       31.2,
-       79.9,
-       42.8,
-       90.4
+       59.5,
+       149.1,
+       252.1,
+       160.1
       ],
       "page_h": 841.9,
       "page_w": 595.3
      },
-     "page": 5,
+     "page": 6,
      "plabel": null,
      "quote": "rection with a 1.5 m paved shoulder and a 4.5 m median. The right of way is 45 m. 3.3 Horizontal alignment. The alignmen",
      "role": "target",
+     "section": "4.5 m median. The right of way is 45 m.",
      "table": null,
      "value": 45.0,
+     "value_in_quote": true,
      "verified": true
     },
     {
@@ -2215,7 +1571,7 @@
     }
    ],
    "grounded": true,
-   "id": "OBS-045",
+   "id": "OBS-021",
    "requirement": {
     "source": "baseline-profile",
     "status": "from baseline",
@@ -2233,6 +1589,126 @@
   {
    "action": "Ask the consultant to justify the deviation with the applicable code clause or site-specific condition, or correct the value.",
    "category": "Technical validation",
+   "check": "param.row_width",
+   "confidence": 0.65,
+   "description": "Target states right of way width = 15 m; the IRC / MoRTH baseline uses 16, 30 m. The target value does not appear among the baseline values. (Severity capped: this check compares against a reference project or is heuristic; officer to confirm applicability.)",
+   "evidence": [
+    {
+     "chapter": "9 Land Acquisition and Utilities",
+     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
+     "doc_category": "dpr",
+     "docid": "8761378e8880d5ae",
+     "loc": {
+      "box": [
+       59.5,
+       91.0,
+       535.8,
+       102.0
+      ],
+      "page_h": 841.9,
+      "page_w": 595.3
+     },
+     "page": 13,
+     "plabel": null,
+     "quote": "Chapter 9 - Land Acquisition and Utilities The existing right of way varies between 15 m and 17 m in the built-up reaches. A rig",
+     "role": "target",
+     "table": null,
+     "value": 15.0,
+     "value_in_quote": true,
+     "verified": true
+    },
+    {
+     "doc": "IRC / MoRTH standards baseline (built-in)",
+     "docid": "baseline",
+     "loc": null,
+     "page": 15,
+     "plabel": null,
+     "quote": "ignment. \uf0b7 As informed by departmental officials, available ROW along existing project road is varying from 16m to 39m. \uf0b7 From 43+000 km to 44+500 km o",
+     "role": "reference",
+     "table": null,
+     "value": 16.0,
+     "verified": null
+    }
+   ],
+   "grounded": true,
+   "id": "OBS-022",
+   "requirement": {
+    "source": "baseline-profile",
+    "status": "from baseline",
+    "text": "IRC / MoRTH-based standards baseline (built-in)"
+   },
+   "scope": "dpr",
+   "severity": "Advisory",
+   "severity_reason": "For the reviewer's awareness; depends on context or on a source that could not be verified officially.",
+   "status": "For officer review",
+   "tags": [
+    "calibrated"
+   ],
+   "title": "Right of way width: 15 m differs from the baseline (16, 30)"
+  },
+  {
+   "action": "Ask the consultant to justify the deviation with the applicable code clause or site-specific condition, or correct the value.",
+   "category": "Technical validation",
+   "check": "param.row_width",
+   "confidence": 0.65,
+   "description": "Target states right of way width = 60 m; the IRC / MoRTH baseline uses 16, 30 m. The target value does not appear among the baseline values. (Severity capped: this check compares against a reference project or is heuristic; officer to confirm applicability.)",
+   "evidence": [
+    {
+     "chapter": "9 Land Acquisition and Utilities",
+     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
+     "doc_category": "dpr",
+     "docid": "8761378e8880d5ae",
+     "loc": {
+      "box": [
+       59.5,
+       91.0,
+       535.8,
+       102.0
+      ],
+      "page_h": 841.9,
+      "page_w": 595.3
+     },
+     "page": 13,
+     "plabel": null,
+     "quote": "way varies between 15 m and 17 m in the built-up reaches. A right of way of 60 m is proposed for the four-lane section, ",
+     "role": "target",
+     "table": null,
+     "value": 60.0,
+     "value_in_quote": true,
+     "verified": true
+    },
+    {
+     "doc": "IRC / MoRTH standards baseline (built-in)",
+     "docid": "baseline",
+     "loc": null,
+     "page": 15,
+     "plabel": null,
+     "quote": "ignment. \uf0b7 As informed by departmental officials, available ROW along existing project road is varying from 16m to 39m. \uf0b7 From 43+000 km to 44+500 km o",
+     "role": "reference",
+     "table": null,
+     "value": 16.0,
+     "verified": null
+    }
+   ],
+   "grounded": true,
+   "id": "OBS-023",
+   "requirement": {
+    "source": "baseline-profile",
+    "status": "from baseline",
+    "text": "IRC / MoRTH-based standards baseline (built-in)"
+   },
+   "scope": "dpr",
+   "severity": "Advisory",
+   "severity_reason": "For the reviewer's awareness; depends on context or on a source that could not be verified officially.",
+   "status": "For officer review",
+   "tags": [
+    "calibrated"
+   ],
+   "title": "Right of way width: 60 m differs from the baseline (16, 30)"
+  },
+  {
+   "action": "Ask the consultant to justify the deviation with the applicable code clause or site-specific condition, or correct the value.",
+   "category": "Technical validation",
    "check": "param.design_speed",
    "confidence": 0.65,
    "description": "Target states design speed = 80 km/h; the IRC / MoRTH baseline uses 100 km/h. The target value does not appear among the baseline values. (Severity capped: this check compares against a reference project or is heuristic; officer to confirm applicability.)",
@@ -2241,23 +1717,25 @@
      "chapter": "3 Geometric Design",
      "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
      "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
+     "docid": "8761378e8880d5ae",
      "loc": {
       "box": [
-       31.2,
-       33.7,
-       242.1,
-       48.7
+       59.5,
+       91.0,
+       535.8,
+       102.0
       ],
       "page_h": 841.9,
       "page_w": 595.3
      },
-     "page": 5,
+     "page": 6,
      "plabel": null,
      "quote": "Chapter 3 - Geometric Design 3.1 Design speed. The design speed for the plain terrain sections is 80 km/h, with a ruling minimum radius of 250 m.",
      "role": "target",
+     "section": "4.5 m median. The right of way is 45 m.",
      "table": null,
      "value": 80.0,
+     "value_in_quote": true,
      "verified": true
     },
     {
@@ -2274,7 +1752,7 @@
     }
    ],
    "grounded": true,
-   "id": "OBS-046",
+   "id": "OBS-024",
    "requirement": {
     "source": "baseline-profile",
     "status": "from baseline",
@@ -2300,23 +1778,25 @@
      "chapter": "3 Geometric Design",
      "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
      "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
+     "docid": "8761378e8880d5ae",
      "loc": {
       "box": [
-       31.2,
-       79.9,
-       42.8,
-       90.4
+       59.5,
+       91.0,
+       535.8,
+       102.0
       ],
       "page_h": 841.9,
       "page_w": 595.3
      },
-     "page": 5,
+     "page": 6,
      "plabel": null,
      "quote": "ed for the plain terrain sections is 80 km/h, with a ruling minimum radius of 250 m. 3.2 Cross section. The carriageway is ",
      "role": "target",
+     "section": "4.5 m median. The right of way is 45 m.",
      "table": null,
      "value": 250.0,
+     "value_in_quote": true,
      "verified": true
     },
     {
@@ -2333,7 +1813,7 @@
     }
    ],
    "grounded": true,
-   "id": "OBS-047",
+   "id": "OBS-025",
    "requirement": {
     "cited_codes": [
      "IS:30"
@@ -2362,23 +1842,24 @@
     {
      "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
      "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
+     "docid": "8761378e8880d5ae",
      "loc": {
       "box": [
-       31.2,
-       119.5,
-       143.8,
-       130.0
+       59.5,
+       173.2,
+       535.8,
+       184.2
       ],
       "page_h": 841.9,
       "page_w": 595.3
      },
-     "page": 2,
+     "page": 3,
      "plabel": null,
      "quote": " is 7.5 m per direction with a central median of 4.5 m. The design life of the pavement is 20 years. The total civil cost is Rs 185.00 cror",
      "role": "target",
      "table": null,
      "value": 20.0,
+     "value_in_quote": true,
      "verified": true
     },
     {
@@ -2395,7 +1876,7 @@
     }
    ],
    "grounded": true,
-   "id": "OBS-048",
+   "id": "OBS-026",
    "requirement": {
     "cited_codes": [
      "IRC:SP:84:2014"
@@ -2413,128 +1894,6 @@
     "calibrated"
    ],
    "title": "Pavement design life: 20 years differs from the baseline (15, 30)"
-  },
-  {
-   "action": "Revise the design value or document the clause that permits the deviation.",
-   "category": "Technical validation",
-   "check": "rule.R031",
-   "confidence": 0.6,
-   "description": "Baseline requirement: \u201cChainage Side BC WMM GSB Moorum 45.000 RHS 50 125 125 200 48.000 LHS 40 150 125 200 51.000 RHS 40 110 125 200 55.000 LHS 40 110 125 200 57.000 RHS 40 110 125 200 Characteristics of Subgrade Soil Based on the results from\u201d. Target value 8 % does not satisfy == 6.14. (Severity capped: this check compares against a reference project or is heuristic; officer to confirm applicability.)",
-   "evidence": [
-    {
-     "chapter": "4 Pavement Design",
-     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
-     "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
-     "loc": {
-      "box": [
-       31.2,
-       33.7,
-       238.7,
-       48.7
-      ],
-      "page_h": 841.9,
-      "page_w": 595.3
-     },
-     "page": 6,
-     "plabel": null,
-     "quote": "Chapter 4 - Pavement Design The subgrade CBR adopted for design is 8 per cent based on soaked laboratory tests on sam",
-     "role": "target",
-     "table": null,
-     "value": 8.0,
-     "verified": true
-    },
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 93,
-     "plabel": null,
-     "quote": "Chainage Side BC WMM GSB Moorum 45.000 RHS 50 125 125 200 48.000 LHS 40 150 125 200 51.000 RHS 40 110 125 200 55.000 LHS 40 110 125 200 57.000 RHS 40 110 125 200 Characteristics of Subgrade Soil Based on the results from investigations of the Subgrade soils, following CBR values have been adopted for the pavement design and are given in Table 6.14.",
-     "role": "reference",
-     "table": null,
-     "value": 6.14,
-     "verified": null
-    }
-   ],
-   "grounded": true,
-   "id": "OBS-049",
-   "requirement": {
-    "cited_codes": [
-     "IRC:37:2012",
-     "IRC:81:1997"
-    ],
-    "clause_note": "The IRC / MoRTH baseline cites IRC:37:2012, IRC:81:1997 on p. 93 where this requirement appears.",
-    "source": "baseline-profile rule R031",
-    "status": "from baseline; codes: ",
-    "text": "Table 6.14."
-   },
-   "scope": "dpr",
-   "severity": "Advisory",
-   "severity_reason": "For the reviewer's awareness; depends on context or on a source that could not be verified officially.",
-   "status": "For officer review",
-   "tags": [
-    "calibrated"
-   ],
-   "title": "Rule R031 not met: Subgrade CBR 8 (requires == 6.14 )"
-  },
-  {
-   "action": "Revise the design value or document the clause that permits the deviation.",
-   "category": "Technical validation",
-   "check": "rule.R049",
-   "confidence": 0.6,
-   "description": "Baseline requirement: \u201cThese Guardrails shall be installed along the edge of the outside shoulder with an offset of 2.5m from the edge of the pavement of carriageway.\u201d. Target value 1.5 m does not satisfy == 2.5. (Severity capped: this check compares against a reference project or is heuristic; officer to confirm applicability.)",
-   "evidence": [
-    {
-     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
-     "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
-     "loc": {
-      "box": [
-       31.2,
-       79.9,
-       262.3,
-       90.4
-      ],
-      "page_h": 841.9,
-      "page_w": 595.3
-     },
-     "page": 2,
-     "plabel": null,
-     "quote": "Km 10+000 to Km 22+000, a total length of 12.000 km, with a paved shoulder of 1.5 m on both sides. The design speed adopted",
-     "role": "target",
-     "table": null,
-     "value": 1.5,
-     "verified": true
-    },
-    {
-     "doc": "IRC / MoRTH standards baseline (built-in)",
-     "docid": "baseline",
-     "loc": null,
-     "page": 105,
-     "plabel": null,
-     "quote": "These Guardrails shall be installed along the edge of the outside shoulder with an offset of 2.5m from the edge of the pavement of carriageway.",
-     "role": "reference",
-     "table": null,
-     "value": 2.5,
-     "verified": null
-    }
-   ],
-   "grounded": true,
-   "id": "OBS-050",
-   "requirement": {
-    "source": "baseline-profile rule R049",
-    "status": "from baseline; codes: ",
-    "text": "These Guardrails shall be installed along the edge of the outside shoulder with an offset of 2.5m from the edge of the p"
-   },
-   "scope": "dpr",
-   "severity": "Advisory",
-   "severity_reason": "For the reviewer's awareness; depends on context or on a source that could not be verified officially.",
-   "status": "For officer review",
-   "tags": [
-    "calibrated"
-   ],
-   "title": "Rule R049 not met: Paved shoulder width 1.5 (requires == 2.5 m)"
   },
   {
    "action": "Check the chapter for omitted analyses, tables or drawings.",
@@ -2559,18 +1918,18 @@
      "chapter": "2 Traffic Survey and Projections",
      "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
      "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
+     "docid": "8761378e8880d5ae",
      "loc": {
       "box": [
-       31.2,
-       33.7,
-       330.4,
-       48.7
+       59.5,
+       56.8,
+       398.7,
+       73.8
       ],
       "page_h": 841.9,
       "page_w": 595.3
      },
-     "page": 4,
+     "page": 5,
      "plabel": null,
      "quote": "2 Traffic Survey and Projections",
      "role": "target",
@@ -2580,7 +1939,7 @@
     }
    ],
    "grounded": true,
-   "id": "OBS-051",
+   "id": "OBS-027",
    "requirement": {
     "source": "baseline-profile",
     "status": "from baseline",
@@ -2674,7 +2033,7 @@
     }
    ],
    "grounded": null,
-   "id": "OBS-052",
+   "id": "OBS-028",
    "requirement": {
     "cited_codes": [
      "IRC:SP:84:2014"
@@ -2703,23 +2062,24 @@
     {
      "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
      "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
+     "docid": "8761378e8880d5ae",
      "loc": {
       "box": [
-       31.2,
-       119.5,
-       143.8,
-       130.0
+       59.5,
+       132.1,
+       535.8,
+       143.1
       ],
       "page_h": 841.9,
       "page_w": 595.3
      },
-     "page": 2,
+     "page": 3,
      "plabel": null,
      "quote": "esign speed adopted is 100 km/h for the entire stretch. The carriageway width is 7.5 m per direction with a central median of ",
      "role": "target",
      "table": null,
      "value": 7.5,
+     "value_in_quote": true,
      "verified": true
     },
     {
@@ -2736,7 +2096,7 @@
     }
    ],
    "grounded": true,
-   "id": "OBS-053",
+   "id": "OBS-029",
    "requirement": {
     "source": "baseline-profile",
     "status": "from baseline",
@@ -2760,23 +2120,24 @@
      "chapter": "4 Pavement Design",
      "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
      "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
+     "docid": "8761378e8880d5ae",
      "loc": {
       "box": [
-       31.2,
-       33.7,
-       238.7,
-       48.7
+       59.5,
+       91.0,
+       535.8,
+       102.0
       ],
       "page_h": 841.9,
       "page_w": 595.3
      },
-     "page": 6,
+     "page": 7,
      "plabel": null,
      "quote": "Chapter 4 - Pavement Design The subgrade CBR adopted for design is 8 per cent based on soaked laboratory tests on sam",
      "role": "target",
      "table": null,
      "value": 8.0,
+     "value_in_quote": true,
      "verified": true
     },
     {
@@ -2793,7 +2154,7 @@
     }
    ],
    "grounded": true,
-   "id": "OBS-054",
+   "id": "OBS-030",
    "requirement": {
     "cited_codes": [
      "IRC:36",
@@ -2814,77 +2175,623 @@
    "title": "Subgrade CBR: 8 % differs from the baseline (6)"
   },
   {
-   "action": "Upload the drawings & gads to complete cross-validation.",
-   "category": "Cross-document",
-   "check": "cross.missing.drawings",
-   "confidence": 0.5,
-   "description": "The DPR mentions \u201cCross section\u201d (p. 5); no drawings & gads were uploaded, so related values could not be cross-validated.",
+   "action": "Correct the total or the line items and re-issue the table; check that dependent summaries use the corrected figure.",
+   "category": "Arithmetic",
+   "check": "arith.column_total",
+   "confidence": 0.85,
+   "description": "Total: stated 575,185,500.00; recomputed sum of 8 rows = 562,685,500.00 (difference +12,500,000.00).",
    "evidence": [
     {
-     "chapter": "3 Geometric Design",
-     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
-     "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
-     "loc": {
-      "box": [
-       31.2,
-       79.9,
-       42.8,
-       90.4
-      ],
-      "page_h": 841.9,
-      "page_w": 595.3
-     },
-     "page": 5,
-     "plabel": null,
-     "quote": "rrain sections is 80 km/h, with a ruling minimum radius of 250 m. 3.2 Cross section. The carriageway is 7.0 m wide per direction with a 1.5 m paved shoulder and a 4.5 m medi",
-     "role": "dpr",
-     "table": null,
-     "value": null,
+     "chapter": "Reach B 14+200-18+600",
+     "doc": "Demo bill of quantities.xlsx",
+     "doc_category": "boq",
+     "docid": "d0199a39c416fd2c",
+     "loc": null,
+     "page": 3,
+     "plabel": "Reach B 14+200-18+600",
+     "quote": " | Total - Reach B (Km 14+200 to 18+600) |  |  |  | 575185500",
+     "role": "support",
+     "table": "Reach B 14+200-18+600",
+     "value": 575185500.0,
+     "value_in_quote": true,
      "verified": true
+    },
+    {
+     "chapter": "Reach B 14+200-18+600",
+     "doc": "Demo bill of quantities.xlsx",
+     "doc_category": "boq",
+     "docid": "d0199a39c416fd2c",
+     "loc": null,
+     "page": 3,
+     "plabel": "Reach B 14+200-18+600",
+     "quote": "Recomputed sum = 562,685,500.00",
+     "role": "support",
+     "table": null,
+     "value": 562685500.0,
+     "verified": null
     }
    ],
    "grounded": true,
    "id": "XV-001",
    "requirement": {
-    "source": "cross-document coverage",
-    "status": "verified comparison",
-    "text": "Documents cited in the DPR should be available for review"
+    "source": "deterministic recomputation",
+    "status": "verified calculation",
+    "text": "Arithmetic integrity of stated totals"
    },
-   "scope": "cross",
-   "severity": "Advisory",
-   "severity_reason": "For the reviewer's awareness; depends on context or on a source that could not be verified officially.",
+   "scope": "supporting",
+   "severity": "Critical",
+   "severity_reason": "A total that disagrees with its items changes quantities / costs used for sanction. Affects approval: a figure or fact that changes the project's financial or technical basis (e.g. a stated total, cost, length or lane configuration that disagrees with its source).",
    "status": "For officer review",
    "tags": [
-    "drawings"
+    "boq"
    ],
-   "title": "Drawings & GADs are referred to in the DPR but none were supplied"
+   "title": "Column total does not equal sum of items (p. Reach B 14+200-18+600)"
   },
   {
-   "action": "Upload the boq & cost estimates to complete cross-validation.",
-   "category": "Cross-document",
-   "check": "cross.missing.boq",
-   "confidence": 0.5,
-   "description": "The DPR mentions \u201cCost Estimate\u201d (p. 9); no boq & cost estimates were uploaded, so related values could not be cross-validated.",
+   "action": "Recompute the flagged lines from their quantity and rate and correct the amount (or the quantity / rate if the amount is right); then refresh every abstract that sums these lines.",
+   "category": "Arithmetic",
+   "check": "estimate.line_amount",
+   "confidence": 0.72,
+   "description": "1 of 8 priced lines do not equal quantity \u00d7 rate; worst: stated 141,075,000.00 against recomputed 137,115,000.00 (difference +3,960,000.00); total absolute difference 3,960,000.00.",
    "evidence": [
     {
-     "chapter": "6 Cost Estimate",
+     "chapter": "Reach A 10+000-14+200",
+     "doc": "Demo bill of quantities.xlsx",
+     "doc_category": "boq",
+     "docid": "d0199a39c416fd2c",
+     "loc": null,
+     "page": 2,
+     "plabel": "Reach A 10+000-14+200",
+     "quote": "4 | Dense bituminous macadam (Km 10+000 to 14+200) | cum | 13850 | 9900 | 141075000",
+     "role": "support",
+     "table": "Reach A 10+000-14+200",
+     "value": 141075000.0,
+     "value_in_quote": true,
+     "verified": true
+    },
+    {
+     "chapter": "Reach A 10+000-14+200",
+     "doc": "Demo bill of quantities.xlsx",
+     "doc_category": "boq",
+     "docid": "d0199a39c416fd2c",
+     "loc": null,
+     "page": 2,
+     "plabel": "Reach A 10+000-14+200",
+     "quote": "Recomputed worst line: 13,850.00 \u00d7 9,900.00 = 137,115,000.00",
+     "role": "support",
+     "table": null,
+     "value": 137115000.0,
+     "value_in_quote": true,
+     "verified": false
+    }
+   ],
+   "grounded": false,
+   "id": "XV-002",
+   "requirement": {
+    "source": "deterministic recomputation",
+    "status": "verified calculation",
+    "text": "Line amount = quantity \u00d7 rate"
+   },
+   "scope": "supporting",
+   "severity": "Critical",
+   "severity_reason": "Affects approval: a figure or fact that changes the project's financial or technical basis (e.g. a stated total, cost, length or lane configuration that disagrees with its source).",
+   "status": "For officer review",
+   "tags": [
+    "boq",
+    "evidence-unverified"
+   ],
+   "title": "1 line amount(s) differ from quantity \u00d7 rate (p. Reach A 10+000-14+200)"
+  },
+  {
+   "action": "Check for missing sheets in the drawing set.",
+   "category": "Completeness",
+   "check": "drawing.sheet_gap",
+   "confidence": 0.6,
+   "description": "No sheet covers 16+000 to 16+400 (400 m); sheets are matched by the chainage range printed on each.",
+   "evidence": [
+    {
+     "chapter": "3 SAMPLE DRAWING FOR SOFTWARE DEMONSTRATION ONLY; NOT FOR CONSTRUCTION.",
+     "doc": "Demo drawing set (plan-profile and GAD).pdf",
+     "doc_category": "drawings",
+     "docid": "6c1ab5699915d038",
+     "drawing_ref": "drawing no DRG-PP-01 \u00b7 rev R1 \u00b7 scale 1:17000 \u00b7 date 14-03-2026",
+     "loc": null,
+     "page": 1,
+     "plabel": null,
+     "quote": "10+000 TO 16+000",
+     "role": "support",
+     "table": null,
+     "value": "16+000",
+     "verified": null
+    },
+    {
+     "chapter": "3 SAMPLE DRAWING FOR SOFTWARE DEMONSTRATION ONLY; NOT FOR CONSTRUCTION.",
+     "doc": "Demo drawing set (plan-profile and GAD).pdf",
+     "doc_category": "drawings",
+     "docid": "6c1ab5699915d038",
+     "drawing_ref": "drawing no DRG-PP-02 \u00b7 rev R1 \u00b7 scale 1:17000 \u00b7 date 14-03-2026",
+     "loc": null,
+     "page": 2,
+     "plabel": null,
+     "quote": "16+400 TO 22+000",
+     "role": "support",
+     "table": null,
+     "value": "16+400",
+     "verified": null
+    }
+   ],
+   "grounded": null,
+   "id": "XV-003",
+   "requirement": {
+    "source": "drawing sheet index (deterministic)",
+    "status": "verified comparison",
+    "text": "The drawing set should cover the full project chainage without gaps"
+   },
+   "scope": "cross",
+   "severity": "Major",
+   "severity_reason": "Material deviation or inconsistency that must be resolved before the DPR can be accepted, but does not by itself change the sanctioned basis.",
+   "status": "For officer review",
+   "tags": [],
+   "title": "1 chainage gap(s) between drawing sheets in Demo drawing set (plan-profile and G"
+  },
+  {
+   "action": "Confirm the correct chainage and align the schedule and the document.",
+   "category": "Cross-document",
+   "check": "schedule.chainage_shift",
+   "confidence": 0.6,
+   "description": "The same type of structure is listed 200 m apart in the two documents (minor bridge: schedule 15+400, document 15+600). A structure that moved is reported here once instead of as one missing and one extra.",
+   "evidence": [
+    {
+     "chapter": "Schedule B - Structures",
+     "doc": "Demo technical schedule.xlsx",
+     "doc_category": "schedules",
+     "docid": "d025c3d8e5527e04",
+     "loc": null,
+     "page": 1,
+     "plabel": "Schedule B - Structures",
+     "quote": "7 | Minor bridge | 15+400 | 1 x 12 m | Widening",
+     "role": "support",
+     "table": "Schedule B - Structures",
+     "value": "15+400",
+     "verified": true
+    },
+    {
+     "chapter": "4 Pavement Design",
      "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
      "doc_category": "dpr",
-     "docid": "096bf13d7dfd3771",
+     "docid": "8761378e8880d5ae",
      "loc": {
       "box": [
-       31.2,
-       33.7,
-       213.7,
-       48.7
+       79.4,
+       239.1,
+       459.1,
+       248.6
       ],
       "page_h": 841.9,
       "page_w": 595.3
      },
-     "page": 9,
+     "page": 8,
      "plabel": null,
-     "quote": "Chapter 6 - Cost Estimate The abstract of civil cost is given below (amounts in Rs). S.No Item Unit Quantity Rate A",
+     "quote": "7 | Minor bridge | 15+600 | 1 x 12 m | Widening",
+     "role": "dpr",
+     "table": "",
+     "value": "15+600",
+     "verified": true
+    }
+   ],
+   "grounded": true,
+   "id": "XV-004",
+   "requirement": {
+    "source": "schedule-anchored cross-validation",
+    "status": "verified comparison",
+    "text": "Every structure in the technical schedule must be carried into the DPR, drawings and BOQ"
+   },
+   "scope": "cross",
+   "severity": "Major",
+   "severity_reason": "A structure at two chainages cannot be located, designed or costed reliably. Material deviation or inconsistency that must be resolved before the DPR can be accepted, but does not by itself change the sanctioned basis.",
+   "status": "For officer review",
+   "tags": [
+    "schedule-anchor"
+   ],
+   "title": "1 structure(s) sit at a different chainage in the schedule and in Demo DPR - Four-laning of Demo Corridor  (e.g. 15+400 vs 15+600)"
+  },
+  {
+   "action": "Confirm the correct chainage and align the schedule and the document.",
+   "category": "Cross-document",
+   "check": "schedule.chainage_shift",
+   "confidence": 0.6,
+   "description": "The same type of structure is listed 90 m apart in the two documents (pipe culvert: schedule 11+100, document 11+010). A structure that moved is reported here once instead of as one missing and one extra.",
+   "evidence": [
+    {
+     "chapter": "Schedule B - Structures",
+     "doc": "Demo technical schedule.xlsx",
+     "doc_category": "schedules",
+     "docid": "d025c3d8e5527e04",
+     "loc": null,
+     "page": 1,
+     "plabel": "Schedule B - Structures",
+     "quote": "2 | Pipe culvert | 11+100 | 1 x 1.2 m | New",
+     "role": "support",
+     "table": "Schedule B - Structures",
+     "value": "11+100",
+     "verified": true
+    },
+    {
+     "chapter": "Bridges and Culverts",
+     "doc": "Demo bill of quantities.xlsx",
+     "doc_category": "boq",
+     "docid": "d0199a39c416fd2c",
+     "loc": null,
+     "page": 5,
+     "plabel": "Bridges and Culverts",
+     "quote": "2 | Pipe culvert | 11+010 | 1 x 1.2 m | nos | 1 | 450000 | 450000",
+     "role": "support",
+     "table": "Bridges and Culverts",
+     "value": "11+010",
+     "verified": true
+    }
+   ],
+   "grounded": true,
+   "id": "XV-005",
+   "requirement": {
+    "source": "schedule-anchored cross-validation",
+    "status": "verified comparison",
+    "text": "Every structure in the technical schedule must be carried into the DPR, drawings and BOQ"
+   },
+   "scope": "cross",
+   "severity": "Major",
+   "severity_reason": "A structure at two chainages cannot be located, designed or costed reliably. Material deviation or inconsistency that must be resolved before the DPR can be accepted, but does not by itself change the sanctioned basis.",
+   "status": "For officer review",
+   "tags": [
+    "schedule-anchor"
+   ],
+   "title": "1 structure(s) sit at a different chainage in the schedule and in Demo bill of quantities.xlsx (e.g. 11+100 vs 11+010)"
+  },
+  {
+   "action": "Confirm whether the structure was dropped or re-chainaged; update the document or the schedule.",
+   "category": "Cross-document",
+   "check": "schedule.missing",
+   "confidence": 0.55,
+   "description": "Listed in the schedule but absent (by type and chainage \u00b120 m) from the register of this document: box culvert \u00d71. First: box culvert at 20+300.",
+   "evidence": [
+    {
+     "chapter": "Schedule B - Structures",
+     "doc": "Demo technical schedule.xlsx",
+     "doc_category": "schedules",
+     "docid": "d025c3d8e5527e04",
+     "loc": null,
+     "page": 1,
+     "plabel": "Schedule B - Structures",
+     "quote": "12 | Box culvert | 20+300 | 1 x 3 x 3 m | New",
+     "role": "support",
+     "table": "Schedule B - Structures",
+     "value": "20+300",
+     "verified": true
+    },
+    {
+     "chapter": "4 Pavement Design",
+     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
+     "doc_category": "dpr",
+     "docid": "8761378e8880d5ae",
+     "loc": {
+      "box": [
+       79.4,
+       133.6,
+       438.5,
+       143.1
+      ],
+      "page_h": 841.9,
+      "page_w": 595.3
+     },
+     "page": 8,
+     "plabel": null,
+     "quote": "1 | Pipe culvert | 10+650 | 1 x 1.2 m | New",
+     "role": "dpr",
+     "table": "",
+     "value": "not listed",
+     "verified": true
+    }
+   ],
+   "grounded": true,
+   "id": "XV-006",
+   "requirement": {
+    "source": "schedule-anchored cross-validation",
+    "status": "verified comparison",
+    "text": "Every structure in the technical schedule must be carried into the DPR, drawings and BOQ"
+   },
+   "scope": "cross",
+   "severity": "Major",
+   "severity_reason": "Structures in the schedule that the DPR does not carry are not designed or costed. Material deviation or inconsistency that must be resolved before the DPR can be accepted, but does not by itself change the sanctioned basis.",
+   "status": "For officer review",
+   "tags": [
+    "schedule-anchor"
+   ],
+   "title": "1 structure(s) in the Technical Schedule are not found in Demo DPR - Four-laning of Demo Corridor "
+  },
+  {
+   "action": "Check the table/paragraph for copy-paste content from another project.",
+   "category": "Consistency",
+   "check": "chainage.outside_extent",
+   "confidence": 0.7,
+   "description": "e.g. 18+600 on p. Reach C 18+600-22+000. Pages affected: 1, 3, 4, 5. Possible carry-over from another project. (Severity capped: this check compares against a reference project or is heuristic; officer to confirm applicability.)",
+   "evidence": [
+    {
+     "chapter": "Reach C 18+600-22+000",
+     "doc": "Demo bill of quantities.xlsx",
+     "doc_category": "boq",
+     "docid": "d0199a39c416fd2c",
+     "loc": null,
+     "page": 4,
+     "plabel": "Reach C 18+600-22+000",
+     "quote": "Bill of Quantities - Reach C (Km 18+600 to Km 22+000)",
+     "role": "support",
+     "table": null,
+     "value": "18+600",
+     "verified": true
+    }
+   ],
+   "grounded": true,
+   "id": "XV-007",
+   "requirement": {
+    "source": "internal consistency",
+    "status": "verified comparison",
+    "text": "Chainages within project extent km 10\u201314.2"
+   },
+   "scope": "supporting",
+   "severity": "Minor",
+   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
+   "status": "For officer review",
+   "tags": [
+    "calibrated",
+    "boq"
+   ],
+   "title": "43 chainage value(s) outside the declared extent km 10\u201314.2"
+  },
+  {
+   "action": "Add the structure to the schedule (and BOQ) or correct the drawing.",
+   "category": "Cross-document",
+   "check": "drawing.not_in_schedule",
+   "confidence": 0.6,
+   "description": "Drawn but not scheduled (type and chainage \u00b120 m): minor bridge at 15+600, pipe culvert at 17+880. (Severity capped: this check compares against a reference project or is heuristic; officer to confirm applicability.)",
+   "evidence": [
+    {
+     "chapter": "3 SAMPLE DRAWING FOR SOFTWARE DEMONSTRATION ONLY; NOT FOR CONSTRUCTION.",
+     "doc": "Demo drawing set (plan-profile and GAD).pdf",
+     "doc_category": "drawings",
+     "docid": "6c1ab5699915d038",
+     "drawing_ref": "drawing no DRG-PP-01 \u00b7 rev R1 \u00b7 scale 1:17000 \u00b7 date 14-03-2026",
+     "loc": {
+      "box": [
+       978.8,
+       136.8,
+       1083.7,
+       143.0
+      ],
+      "page_h": 841.9,
+      "page_w": 1190.5
+     },
+     "page": 1,
+     "plabel": null,
+     "quote": "CH 15+600 MINOR BRIDGE 1 x 12 m",
+     "role": "support",
+     "table": null,
+     "value": "15+600",
+     "verified": true
+    },
+    {
+     "chapter": "Schedule B - Structures",
+     "doc": "Demo technical schedule.xlsx",
+     "doc_category": "schedules",
+     "docid": "d025c3d8e5527e04",
+     "loc": null,
+     "page": 1,
+     "plabel": "Schedule B - Structures",
+     "quote": "7 | Minor bridge | 15+400 | 1 x 12 m | Widening",
+     "role": "support",
+     "table": "Schedule B - Structures",
+     "value": "nearest scheduled 15+400",
+     "verified": true
+    }
+   ],
+   "grounded": true,
+   "id": "XV-008",
+   "requirement": {
+    "source": "drawing-to-schedule cross-validation",
+    "status": "verified comparison",
+    "text": "Structures on drawings must be covered by the technical schedule"
+   },
+   "scope": "cross",
+   "severity": "Minor",
+   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
+   "status": "For officer review",
+   "tags": [
+    "schedule-anchor",
+    "calibrated"
+   ],
+   "title": "2 structure(s) shown on drawings in Demo drawing set (plan-profile and G are not in the Technical Schedule"
+  },
+  {
+   "action": "Fill the missing entries or mark them 'Not applicable' with a reason.",
+   "category": "Completeness",
+   "check": "missing.blank_cells",
+   "confidence": 0.5,
+   "description": "Rows listing chainages have empty entries in columns that are filled in \u226585 % of rows (e.g. row 10:  | Total - Reach A (Km 10+000 to 14+200) |  |  |  | 541116400).",
+   "evidence": [
+    {
+     "chapter": "Reach A 10+000-14+200",
+     "doc": "Demo bill of quantities.xlsx",
+     "doc_category": "boq",
+     "docid": "d0199a39c416fd2c",
+     "loc": null,
+     "page": 2,
+     "plabel": "Reach A 10+000-14+200",
+     "quote": " | Total - Reach A (Km 10+000 to 14+200) |  |  |  | 541116400",
+     "role": "support",
+     "table": "Reach A 10+000-14+200",
+     "value": null,
+     "verified": true
+    }
+   ],
+   "grounded": true,
+   "id": "XV-009",
+   "requirement": {
+    "source": "completeness check",
+    "status": "verified comparison",
+    "text": "Schedules should be complete for every listed item"
+   },
+   "scope": "supporting",
+   "severity": "Minor",
+   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
+   "status": "For officer review",
+   "tags": [
+    "boq"
+   ],
+   "title": "3 blank cell(s) in a schedule where the column is otherwise complete (p. Reach A 10+000-14+200)"
+  },
+  {
+   "action": "Fill the missing entries or mark them 'Not applicable' with a reason.",
+   "category": "Completeness",
+   "check": "missing.blank_cells",
+   "confidence": 0.5,
+   "description": "Rows listing chainages have empty entries in columns that are filled in \u226585 % of rows (e.g. row 10:  | Total - Reach B (Km 14+200 to 18+600) |  |  |  | 575185500).",
+   "evidence": [
+    {
+     "chapter": "Reach B 14+200-18+600",
+     "doc": "Demo bill of quantities.xlsx",
+     "doc_category": "boq",
+     "docid": "d0199a39c416fd2c",
+     "loc": null,
+     "page": 3,
+     "plabel": "Reach B 14+200-18+600",
+     "quote": " | Total - Reach B (Km 14+200 to 18+600) |  |  |  | 575185500",
+     "role": "support",
+     "table": "Reach B 14+200-18+600",
+     "value": null,
+     "verified": true
+    }
+   ],
+   "grounded": true,
+   "id": "XV-010",
+   "requirement": {
+    "source": "completeness check",
+    "status": "verified comparison",
+    "text": "Schedules should be complete for every listed item"
+   },
+   "scope": "supporting",
+   "severity": "Minor",
+   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
+   "status": "For officer review",
+   "tags": [
+    "boq"
+   ],
+   "title": "3 blank cell(s) in a schedule where the column is otherwise complete (p. Reach B 14+200-18+600)"
+  },
+  {
+   "action": "Fill the missing entries or mark them 'Not applicable' with a reason.",
+   "category": "Completeness",
+   "check": "missing.blank_cells",
+   "confidence": 0.5,
+   "description": "Rows listing chainages have empty entries in columns that are filled in \u226585 % of rows (e.g. row 10:  | Total - Reach C (Km 18+600 to 22+000) |  |  |  | 434809800).",
+   "evidence": [
+    {
+     "chapter": "Reach C 18+600-22+000",
+     "doc": "Demo bill of quantities.xlsx",
+     "doc_category": "boq",
+     "docid": "d0199a39c416fd2c",
+     "loc": null,
+     "page": 4,
+     "plabel": "Reach C 18+600-22+000",
+     "quote": " | Total - Reach C (Km 18+600 to 22+000) |  |  |  | 434809800",
+     "role": "support",
+     "table": "Reach C 18+600-22+000",
+     "value": null,
+     "verified": true
+    }
+   ],
+   "grounded": true,
+   "id": "XV-011",
+   "requirement": {
+    "source": "completeness check",
+    "status": "verified comparison",
+    "text": "Schedules should be complete for every listed item"
+   },
+   "scope": "supporting",
+   "severity": "Minor",
+   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
+   "status": "For officer review",
+   "tags": [
+    "boq"
+   ],
+   "title": "3 blank cell(s) in a schedule where the column is otherwise complete (p. Reach C 18+600-22+000)"
+  },
+  {
+   "action": "Confirm the structure is drawn and labelled on the relevant sheet.",
+   "category": "Completeness",
+   "check": "drawing.schedule_not_drawn",
+   "confidence": 0.4,
+   "description": "Scheduled structures that fall inside the chainage ranges of these sheets but are not labelled with type and chainage: pipe culvert at 17+800, box culvert at 18+900, minor bridge at 15+400.",
+   "evidence": [
+    {
+     "chapter": "Schedule B - Structures",
+     "doc": "Demo technical schedule.xlsx",
+     "doc_category": "schedules",
+     "docid": "d025c3d8e5527e04",
+     "loc": null,
+     "page": 1,
+     "plabel": "Schedule B - Structures",
+     "quote": "9 | Pipe culvert | 17+800 | 1 x 1.2 m | New",
+     "role": "support",
+     "table": "Schedule B - Structures",
+     "value": "17+800",
+     "verified": true
+    },
+    {
+     "chapter": "3 SAMPLE DRAWING FOR SOFTWARE DEMONSTRATION ONLY; NOT FOR CONSTRUCTION.",
+     "doc": "Demo drawing set (plan-profile and GAD).pdf",
+     "doc_category": "drawings",
+     "docid": "6c1ab5699915d038",
+     "drawing_ref": "drawing no DRG-PP-01 \u00b7 rev R1 \u00b7 scale 1:17000 \u00b7 date 14-03-2026",
+     "loc": null,
+     "page": 1,
+     "plabel": null,
+     "quote": "10+000 TO 16+000",
+     "role": "support",
+     "table": null,
+     "value": "sheet range",
+     "verified": null
+    }
+   ],
+   "grounded": true,
+   "id": "XV-012",
+   "requirement": {
+    "source": "drawing-to-schedule cross-validation",
+    "status": "for officer review",
+    "text": "Structures within a drawing's range should be shown on it"
+   },
+   "scope": "cross",
+   "severity": "Minor",
+   "severity_reason": "Presentation, completeness or hygiene issue that should be corrected in the next revision.",
+   "status": "For officer review",
+   "tags": [
+    "schedule-anchor"
+   ],
+   "title": "3 scheduled structure(s) within the sheet ranges are not annotated on Demo drawing set (plan-profile and G"
+  },
+  {
+   "action": "Upload the supporting reports to complete cross-validation.",
+   "category": "Cross-document",
+   "check": "cross.missing.reports",
+   "confidence": 0.5,
+   "description": "The DPR mentions \u201cEnvironmental\u201d (p. 2); no supporting reports were uploaded, so related values could not be cross-validated.",
+   "evidence": [
+    {
+     "doc": "Demo DPR - Four-laning of Demo Corridor (sample).pdf",
+     "doc_category": "dpr",
+     "docid": "8761378e8880d5ae",
+     "loc": null,
+     "page": 2,
+     "plabel": null,
+     "quote": "nd Utilities Chapter 10 - Road Safety and Road Furniture Chapter 11 - Environmental and Social Safeguards Annexure A - List of Drawings Demo DPR - synthetic example, not a r",
      "role": "dpr",
      "table": null,
      "value": null,
@@ -2892,7 +2799,7 @@
     }
    ],
    "grounded": true,
-   "id": "XV-002",
+   "id": "XV-013",
    "requirement": {
     "source": "cross-document coverage",
     "status": "verified comparison",
@@ -2903,117 +2810,237 @@
    "severity_reason": "For the reviewer's awareness; depends on context or on a source that could not be verified officially.",
    "status": "For officer review",
    "tags": [
+    "reports"
+   ],
+   "title": "Supporting reports are referred to in the DPR but none were supplied"
+  },
+  {
+   "action": "Correct the total or the line items and re-issue the table; check that dependent summaries use the corrected figure. The table contains subtotal/tax/cumulative rows or the gap equals one line item, so the stated total may follow a different structure - confirm before treating as an error.",
+   "category": "Arithmetic",
+   "check": "arith.column_total",
+   "confidence": 0.35,
+   "description": "Total: stated 1,850,000,000.00; recomputed sum of 5 rows = 1,807,999,700.00 (difference +42,000,300.00).",
+   "evidence": [
+    {
+     "chapter": "Summary",
+     "doc": "Demo bill of quantities.xlsx",
+     "doc_category": "boq",
+     "docid": "d0199a39c416fd2c",
+     "loc": null,
+     "page": 1,
+     "plabel": "Summary",
+     "quote": " | Total civil cost (Km 10+000 to Km 22+000) | 1850000000",
+     "role": "support",
+     "table": "Summary",
+     "value": 1850000000.0,
+     "value_in_quote": true,
+     "verified": true
+    },
+    {
+     "chapter": "Summary",
+     "doc": "Demo bill of quantities.xlsx",
+     "doc_category": "boq",
+     "docid": "d0199a39c416fd2c",
+     "loc": null,
+     "page": 1,
+     "plabel": "Summary",
+     "quote": "Recomputed sum = 1,807,999,700.00",
+     "role": "support",
+     "table": null,
+     "value": 1807999700.0,
+     "verified": null
+    }
+   ],
+   "grounded": true,
+   "id": "XV-014",
+   "requirement": {
+    "source": "deterministic recomputation",
+    "status": "verified calculation",
+    "text": "Arithmetic integrity of stated totals"
+   },
+   "scope": "supporting",
+   "severity": "Advisory",
+   "severity_reason": "A total that disagrees with its items changes quantities / costs used for sanction. For the reviewer's awareness; depends on context or on a source that could not be verified officially.",
+   "status": "For officer review",
+   "tags": [
     "boq"
    ],
-   "title": "BOQ & cost estimates are referred to in the DPR but none were supplied"
+   "title": "Column total does not equal sum of items (p. Summary)"
   }
  ],
  "heat": {
-  "096bf13d7dfd3771": {
+  "322a0aab32a76d5c": {},
+  "6c1ab5699915d038": {
    "1": {
-    "n": 8,
-    "worst": 2
+    "n": 3,
+    "worst": 1
    },
    "2": {
-    "n": 8,
-    "worst": 2
+    "n": 1,
+    "worst": 1
+   }
+  },
+  "8761378e8880d5ae": {
+   "1": {
+    "n": 3,
+    "worst": 1
+   },
+   "10": {
+    "n": 4,
+    "worst": 0
+   },
+   "11": {
+    "n": 1,
+    "worst": 1
+   },
+   "13": {
+    "n": 2,
+    "worst": 3
    },
    "3": {
+    "n": 7,
+    "worst": 0
+   },
+   "4": {
     "n": 1,
-    "worst": 2
+    "worst": 1
+   },
+   "5": {
+    "n": 2,
+    "worst": 1
+   },
+   "6": {
+    "n": 6,
+    "worst": 1
+   },
+   "7": {
+    "n": 3,
+    "worst": 1
+   },
+   "8": {
+    "n": 2,
+    "worst": 1
+   },
+   "9": {
+    "n": 3,
+    "worst": 1
+   }
+  },
+  "d0199a39c416fd2c": {
+   "1": {
+    "n": 2,
+    "worst": 3
+   },
+   "2": {
+    "n": 3,
+    "worst": 0
+   },
+   "3": {
+    "n": 3,
+    "worst": 0
    },
    "4": {
     "n": 2,
     "worst": 2
    },
    "5": {
-    "n": 5,
-    "worst": 2
-   },
-   "6": {
-    "n": 4,
-    "worst": 2
-   },
-   "7": {
     "n": 1,
-    "worst": 3
-   },
-   "8": {
-    "n": 3,
-    "worst": 2
-   },
-   "9": {
-    "n": 3,
-    "worst": 0
+    "worst": 1
    }
   },
-  "b402033863fe4d90": {},
-  "f9f2f0e308675a58": {}
+  "d025c3d8e5527e04": {
+   "1": {
+    "n": 5,
+    "worst": 1
+   }
+  }
  },
  "id": "0a11ca5e01",
  "llm": {
-  "ai_explained": true,
   "cached": 0,
   "calls": 0,
   "model": "gemini-3.5-flash-lite",
-  "used": true
+  "used": false
  },
  "owner": "",
  "profile_id": "baseline",
  "profile_name": "IRC / MoRTH standards baseline",
  "stats": {
   "by_category": {
-   "Arithmetic": 5,
-   "Completeness": 32,
-   "Compliance": 2,
-   "Consistency": 6,
-   "Cross-document": 2,
-   "Technical validation": 9
+   "Arithmetic": 8,
+   "Completeness": 11,
+   "Compliance": 1,
+   "Consistency": 9,
+   "Cross-document": 5,
+   "Technical validation": 10
   },
   "by_severity": {
    "Advisory": 13,
-   "Critical": 2,
-   "Minor": 41
+   "Critical": 5,
+   "Major": 15,
+   "Minor": 11
   },
-  "facts": 24,
-  "grounded": 21,
-  "pages": 10,
-  "seconds": 0.1,
-  "tables": 3,
-  "total": 56,
+  "facts": 49,
+  "grounded": 22,
+  "pages": 16,
+  "seconds": 2.2,
+  "tables": 9,
+  "total": 44,
   "ungrounded": 0
  },
  "support": [
   {
    "category": "schedules",
    "facts": 0,
-   "id": "b402033863fe4d90",
+   "id": "d025c3d8e5527e04",
    "kind": "xlsx",
    "name": "Demo technical schedule.xlsx",
-   "npages": 2,
-   "structures": 7,
-   "tables": 2,
+   "npages": 4,
+   "structures": 14,
+   "tables": 4,
    "path": "demo:demo_schedule.xlsx"
+  },
+  {
+   "category": "boq",
+   "facts": 2,
+   "id": "d0199a39c416fd2c",
+   "kind": "xlsx",
+   "name": "Demo bill of quantities.xlsx",
+   "npages": 5,
+   "structures": 14,
+   "tables": 5,
+   "path": "demo:demo_boq.xlsx"
+  },
+  {
+   "category": "drawings",
+   "facts": 7,
+   "id": "6c1ab5699915d038",
+   "kind": "pdf",
+   "name": "Demo drawing set (plan-profile and GAD).pdf",
+   "npages": 3,
+   "structures": 1,
+   "tables": 5,
+   "path": "demo:demo_drawings.pdf"
   },
   {
    "category": "alignment",
    "facts": 0,
-   "id": "f9f2f0e308675a58",
+   "id": "322a0aab32a76d5c",
    "kind": "geo",
    "name": "Demo alignment.kmz",
-   "npages": 3,
+   "npages": 4,
    "structures": 0,
-   "tables": 2,
+   "tables": 3,
    "path": "demo:demo_alignment.kmz"
   }
  ],
  "pinned": true,
  "showcase": true,
- "showcase_version": 1,
+ "showcase_version": 2,
  "showcase_title": "Sample DPR - full analysis (saved)",
- "showcase_note": "Pre-computed saved analysis of the bundled sample DPR. AI explanations were generated for the top observations (Gemini).",
+ "showcase_note": "Pre-computed saved analysis of the bundled sample DPR. Rules-only: no AI call was made for this snapshot; all findings come from the deterministic checks.",
  "ai": {
-  "used": true,
-  "mode": "gemini"
+  "used": false,
+  "mode": "rules-only"
  }
 }

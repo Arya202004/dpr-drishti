@@ -31,24 +31,24 @@ export default function useRunData(runId) {
 
   const mapFindings = useCallback(fn => setState(s => (s.run ? { ...s, run: { ...s.run, findings: s.run.findings.map(fn) } } : s)), []);
 
-  /** Record one decision ("accept" | "dismiss" | "" to reset). Resolves true on success. */
-  const decide = useCallback(async (finding, decision) => {
+  /** Record one decision ("accept" | "dismiss" | "" to reset); `note` is required by the server to dismiss Critical/Major. Resolves true on success. */
+  const decide = useCallback(async (finding, decision, note = "") => {
     const before = finding.decision || "";
     mapFindings(f => (f.id === finding.id ? withDecision(f, decision) : f));
-    const res = await api.patch(`/api/runs/${runId}/findings/${finding.id}`, { decision }).catch(e => ({ error: String(e.message || e) }));
+    const res = await api.patch(`/api/runs/${runId}/findings/${finding.id}`, note ? { decision, note } : { decision }).catch(e => ({ error: String(e.message || e) }));
     if (res?.error) {
       mapFindings(f => (f.id === finding.id ? withDecision(f, before) : f));
-      toast("Could not save the decision: " + res.error, { tone: "error" });
+      toast("The decision was not saved. " + res.error, { tone: "error" });
       return false;
     }
     return true;
   }, [runId, mapFindings, toast]);
 
-  /** Apply one decision to many observations in one request. Resolves the number changed. */
-  const bulk = useCallback(async (ids, decision) => {
+  /** Apply one decision to many observations in one request (`note` is required when dismissing Critical/Major). Resolves the number changed. */
+  const bulk = useCallback(async (ids, decision, note = "") => {
     const set = new Set(ids);
-    const res = await api.post(`/api/runs/${runId}/findings/bulk`, { ids, decision }).catch(e => ({ error: String(e.message || e) }));
-    if (res?.error) { toast("Bulk update failed: " + res.error, { tone: "error" }); return 0; }
+    const res = await api.post(`/api/runs/${runId}/findings/bulk`, note ? { ids, decision, note } : { ids, decision }).catch(e => ({ error: String(e.message || e) }));
+    if (res?.error) { toast("The bulk update was not applied. " + res.error, { tone: "error" }); return 0; }
     mapFindings(f => (set.has(f.id) ? withDecision(f, decision) : f));
     return ids.length;
   }, [runId, mapFindings, toast]);

@@ -7,7 +7,8 @@
  * single-file UI, and the counts shown on tabs. Map / 3D appear only when the run has an alignment KML/KMZ,
  * Drawings only when it has drawing documents.
  */
-import { hasAlignmentFile, hasDrawings, isCrossScope, scopeOf } from "./shared";
+import { hasAlignmentFile, hasDrawings } from "./shared";
+import { runCounts } from "./counts";
 
 /** Old / alternative URL segments mapped to the current tab ids. */
 export const TAB_ALIASES = { dpr: "verification", register: "evidence", extract: "extracted", cross: "supporting", approval: "summary", structs: "structures" };
@@ -35,9 +36,8 @@ export function resolveTab(raw) {
  * @returns {{id:string,label:string,icon:string,count?:number}[]}
  */
 export function tabsForRun(run) {
-  const dprCount = run.findings.filter(f => scopeOf(f) === "dpr").length;
-  const crossCount = run.findings.filter(isCrossScope).length;
-  const counts = { verification: dprCount, evidence: run.findings.length, supporting: crossCount };
+  const c = runCounts(run);
+  const counts = { verification: c.dpr.n, evidence: c.all.n, supporting: c.cross.n };
   const visible = id => (id === "map" || id === "corridor" ? hasAlignmentFile(run) : id === "drawings" ? hasDrawings(run) : true);
   return TAB_ORDER.filter(visible).map(id => ({ id, label: META[id][0], icon: META[id][1], count: counts[id] }));
 }

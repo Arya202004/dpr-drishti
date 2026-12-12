@@ -21,6 +21,9 @@ from ..profile import ensure_baseline, load_profile
 from ..verify.engine import verify as run_verify
 from .state import (
     SCHEDULE_EXT,
+    DPR_EXT,
+    UploadError,
+    check_upload,
     after_verify,
     cross_validate_run,
     ingest_support,
@@ -49,17 +52,21 @@ def verify_create() -> ResponseReturnValue:
     ensure_baseline()
     prof = load_profile(pid)
     paths, names = [], {}
+    try:
+        for f in request.files.getlist("files"):
+            check_upload(f, DPR_EXT)
+        for f in request.files.getlist("schedules"):
+            check_upload(f, SCHEDULE_EXT)
+    except UploadError as e:
+        return {"error": str(e), "code": "bad_file"}, 400
     for f in request.files.getlist("files"):
         fid, dest = save_upload(f)
         paths.append(dest)
         names[str(dest)] = f.filename
     if not paths:
-        abort(400)
+        return {"error": "Choose at least one DPR file (PDF or DOCX) to analyse.", "code": "bad_request"}, 400
     sched = []
     for f in request.files.getlist("schedules"):
-        ext = pathlib.Path(f.filename).suffix.lower()
-        if ext not in SCHEDULE_EXT:
-            return {"error": f"{f.filename}: technical schedules should be XLSX, PDF, DOCX or CSV"}, 400
         fid, dest = save_upload(f)
         sched.append((f.filename, dest))
     llm = llm_from_req()

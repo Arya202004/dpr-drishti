@@ -20,7 +20,7 @@ const KINDS = [["parameters", "Parameters"], ["tables", "Tables"], ["structures"
 function RowsTable({ rows }) {
   if (!rows.length) return <p className="muted small">Nothing of this kind was found in this document.</p>;
   const cols = Object.keys(rows[0]).filter(k => k !== "key");
-  return <div className="scroll-x reg-wrap"><table className="t">
+  return <div className="scroll-x reg-wrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways when wide)"><table className="t">
     <thead><tr>{cols.map(c => <th key={c} scope="col">{c.replace(/_/g, " ")}</th>)}</tr></thead>
     <tbody>{rows.slice(0, 400).map((r, i) => <tr key={i}>{cols.map(c => {
       const v = String(r[c] ?? "");

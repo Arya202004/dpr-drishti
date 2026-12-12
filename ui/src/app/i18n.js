@@ -18,6 +18,9 @@ const r = (re, f) => [re, f];
 const n = x => x;
 const SEVHI = { Critical: "अति गंभीर", Major: "प्रमुख", Minor: "मामूली", Advisory: "सलाहात्मक" };
 const PAT = [
+  r(/^(\d+) awaiting (officer )?decision$/, a => `${a} निर्णय लंबित`), r(/^(\d+) DPR \+ (\d+) cross-document = (\d+) observations$/, (a, b, c) => `${a} DPR + ${b} अंतर-दस्तावेज़ = ${c} अवलोकन`),
+  r(/^(\d+) analyses$/, a => `${a} विश्लेषण`), r(/^Section missing: (.+)$/, a => `अनुभाग अनुपस्थित: ${a}`), r(/^Chapter missing: (.+)$/, a => `अध्याय अनुपस्थित: ${a}`),
+  r(/^Explore Level (\d)$/, a => `स्तर ${a} देखें`), r(/^(\d+) Critical awaiting decision$/, a => `${a} अति गंभीर, निर्णय लंबित`),
   r(/^(\d+) pages? · (\d+) tables · (\d+) parameters · (\d+) structure rows$/, (a, b, c, d) => `${a} पृष्ठ · ${b} तालिकाएँ · ${c} पैरामीटर · ${d} संरचना पंक्तियाँ`),
   r(/^· (\d+) tables · (\d+) parameters · (\d+) structure rows$/, (a, b, c) => `· ${a} तालिकाएँ · ${b} पैरामीटर · ${c} संरचना पंक्तियाँ`),
   r(/^(\d+) pages?$/, a => `${a} पृष्ठ`), r(/^(\d+) obs$/, a => `${a} अवलोकन`), r(/^(\d+) observations?$/, a => `${a} अवलोकन`),

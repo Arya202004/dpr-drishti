@@ -8,4 +8,6 @@
  */
 export { Icon, ICON_NAMES } from "./ui/Icon";
 export { Button, Card, Chip, SeverityChip, Badge, Skeleton, EmptyState, Callout, Field, Meter } from "./ui/basic";
-export { Tabs, TabPanel, Drawer, Modal, Tooltip, ToastProvider, useToast } from "./ui/overlay";
+export { Drawer, Modal, Tooltip } from "./ui/overlay";
+export { Tabs, TabPanel } from "./ui/tabs";
+export { ToastProvider, useToast } from "./ui/toast";

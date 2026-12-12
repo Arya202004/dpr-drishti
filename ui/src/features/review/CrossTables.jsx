@@ -14,7 +14,7 @@ import { pageLabel } from "./shared";
 export function ScheduleTable({ schedule }) {
   if (!schedule?.classes?.length) return <p className="small muted">No chainage-listed structures were recognised in the schedule tables.</p>;
   const docs = [...new Set(schedule.classes.flatMap(c => Object.keys(c.docs)))];
-  return <div className="scroll-x"><table className="t">
+  return <div className="scroll-x" tabIndex={0} role="region" aria-label="Table (scrolls sideways when wide)"><table className="t">
     <thead><tr><th scope="col">Structure type</th><th scope="col">Technical schedule</th>{docs.map(d => <th key={d} scope="col" title={d}>{d.slice(0, 26)}</th>)}</tr></thead>
     <tbody>{schedule.classes.map(c => <tr key={c.cls}>
       <td>{c.cls}</td><td className="tnum"><strong>{c.schedule}</strong></td>
@@ -38,7 +38,7 @@ function MatrixCell({ cell }) {
 /** DPR value vs each supporting document. @param {{matrix:object[], docs:object[], labels:Object<string,string>}} props */
 export function ParameterMatrix({ matrix, docs, labels }) {
   if (!matrix.length) return null;
-  return <div className="scroll-x"><table className="t">
+  return <div className="scroll-x" tabIndex={0} role="region" aria-label="Table (scrolls sideways when wide)"><table className="t">
     <thead><tr><th scope="col">Parameter</th><th scope="col">DPR</th>
       {docs.map(d => <th key={d.id} scope="col" title={d.name}>{d.name.slice(0, 22)}<div className="tiny muted">{labels[d.category] || ""}</div></th>)}</tr></thead>
     <tbody>{matrix.map(m => <tr key={m.key}>

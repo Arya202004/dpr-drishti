@@ -18,7 +18,7 @@ export function Switch({ on, onChange, label }) {
 
 /** Rules of one pack. */
 function RulesTable({ pack, onPatch }) {
-  return <div className="pack-rules scroll-x"><table className="t">
+  return <div className="pack-rules scroll-x" tabIndex={0} role="region" aria-label="Table (scrolls sideways when wide)"><table className="t">
     <thead><tr><th scope="col">ID</th><th scope="col">Code · clause</th><th scope="col">Check</th><th scope="col">Severity</th><th scope="col">Enforce</th></tr></thead>
     <tbody>{pack.rules.map(r => <tr key={r.id}>
       <td className="tnum">{r.id}</td>

@@ -23,6 +23,7 @@ from __future__ import annotations
 import datetime as _dt
 import json
 import os
+import pathlib
 import threading
 import time
 from typing import Any, Dict, Optional, Tuple
@@ -35,6 +36,9 @@ try:  # Gemini's free-tier quota resets at midnight Pacific time
     _TZ: Any = ZoneInfo("America/Los_Angeles")
 except Exception:  # tzdata missing (some Windows installs): fixed UTC-8 is close enough for a counter
     _TZ = _dt.timezone(_dt.timedelta(hours=-8))
+
+
+TYPICAL_CALLS_PER_ANALYSIS = 6  # documented in docs/OPERATIONS.md (quota maths)
 
 
 def _now_local() -> _dt.datetime:
@@ -220,6 +224,15 @@ class Budget:
                 "resets_at": nxt.isoformat(),
                 "circuit_open": self.circuit_open(),
                 "last_error": self._last_error,
+                "remaining": max(0, self.daily_cap - d["used"]),
+                "calls_per_run": config.AI_CALLS_PER_RUN,
+                "send_images": config.AI_SEND_IMAGES,
+                # typical analysis spends ~4 calls plus ~2 for on-demand wording of Critical/Major items
+                "analyses_left_estimate": max(0, self.daily_cap - d["used"]) // TYPICAL_CALLS_PER_ANALYSIS,
+                "mode_note": (
+                    "Gemini enhances wording and extraction; every check also runs rules-only. "
+                    f"At most {config.AI_CALLS_PER_RUN} AI calls are spent per analysis; repeated content is cached."
+                ),
             }
 
 
@@ -258,8 +271,9 @@ class ResponseCache:
                 self._data = {k: self._data[k] for k in keys}
                 blob = json.dumps(self._data)
             try:
-                with open(self.path, "w", encoding="utf-8") as f:
-                    f.write(blob)
+                tmp = pathlib.Path(str(self.path) + f".{os.getpid()}.tmp")
+                tmp.write_text(blob, encoding="utf-8")
+                os.replace(tmp, self.path)  # atomic: a crash never leaves a half-written cache
             except OSError:
                 pass
 

@@ -7,7 +7,7 @@
  * required-note dialog, hand-off confirmation and the permission helper `canAct`.
  */
 import { useEffect, useRef, useState } from "react";
-import { Button, Callout, Chip, EmptyState, Meter, Modal, Skeleton } from "../../app/ui";
+import { Button, Callout, Chip, EmptyState, Meter, Modal, SeverityChip, Skeleton } from "../../app/ui";
 import { t } from "./t";
 import { Reveal } from "../../app/motion";
 
@@ -31,6 +31,7 @@ const CSS = `
 @keyframes ap-draw{from{transform:scaleY(0)}to{transform:none}}@keyframes ap-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .ap-row{display:flex;gap:var(--s-3);align-items:flex-start;padding:var(--s-3);border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface)}
 .ap-row+.ap-row{margin-top:var(--s-2)}
+.ap-row a,.ap-open{display:inline-flex;align-items:center;min-height:24px;padding:2px 0}
 .ap-paper{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);box-shadow:var(--sh-2);padding:var(--s-6);max-width:920px;margin:0 auto}
 .ap-console{background:var(--ink);color:#fff;border-radius:var(--r-lg);padding:var(--s-5)}.ap-console .muted{color:#B4C0DC}
 .ap-console .ap-tile{background:rgba(255,255,255,.08)}.ap-console .ap-tile b{color:#fff}
@@ -60,6 +61,40 @@ export const ViewSkeleton = () => <div className="stack" aria-busy="true" aria-l
 export const ViewError = ({ error, onRetry }) => <EmptyState icon="warn" title={t("Could not load this view")} action={<Button variant="secondary" icon="history" onClick={onRetry}>{t("Retry")}</Button>}>{error}</EmptyState>;
 
 /**
+ * One consistent sentence about Critical observations of a queue item, so the count never reads "0 Critical open"
+ * beside a "Not valid" verdict: undecided Criticals are counted, otherwise it says they were decided.
+ * @param {{critical_open:number, verdict:string}} it
+ */
+export const critLine = it => (it.critical_open > 0 ? `${it.critical_open} Critical awaiting decision`
+  : it.verdict === "not_valid" ? "Critical items decided; verdict still stands" : "No Critical awaiting decision");
+
+/**
+ * Observations an officer dismissed at Critical / Major, surfaced for the next level (server `second_look` list).
+ * @param {{items?:{id:string,severity:string,title:string,note?:string,decided_name?:string}[]}} p
+ */
+export function SecondLook({ items }) {
+  if (!items || !items.length) return null;
+  return <Callout tone="warn" icon="alert"><div className="stack" style={{ gap: 4 }}>
+    <b>{t("Dismissed - second look")} ({items.length})</b>
+    {items.slice(0, 6).map(f => <div key={f.id} className="small" lang="en"><SeverityChip sev={f.severity} /> <span className="tnum">{f.id}</span> {f.title}{f.note && <span className="muted"> - “{f.note}”{f.decided_name ? `, ${f.decided_name}` : ""}</span>}</div>)}
+    {items.length > 6 && <span className="small muted">+ {items.length - 6} {t("more")}</span>}</div></Callout>;
+}
+
+/**
+ * What a bulk action will touch: severity tally, a warning when Critical / Major are included, and the first titles.
+ * @param {{ids:string[], byId:Object<string,{id:string,severity:string,title:string}>}} p `byId` is filled lazily from the run.
+ */
+export function SeverityList({ ids, byId }) {
+  const items = ids.map(id => byId[id]).filter(Boolean);
+  const heavy = items.filter(f => f.severity === "Critical" || f.severity === "Major").length;
+  if (!items.length) return null;
+  return <div className="stack" style={{ gap: 6 }}>
+    {heavy > 0 && <Callout tone="error" icon="alert"><b>{heavy} {t("Critical or Major observation(s) are in this list.")}</b> {t("Check them before confirming.")}</Callout>}
+    <ul className="small" style={{ margin: 0, paddingLeft: 18, lineHeight: 1.7 }}>{items.slice(0, 8).map(f => <li key={f.id} lang="en"><SeverityChip sev={f.severity} /> <span className="tnum">{f.id}</span> {f.title}</li>)}
+      {items.length > 8 && <li className="muted">+ {items.length - 8} {t("more")}</li>}</ul></div>;
+}
+
+/**
  * Left rail listing the runs waiting at a level.
  * @param {{items:object[], selected:string|null, onSelect:(id:string)=>void}} p
  */
@@ -70,7 +105,8 @@ export function QueueRail({ items, selected, onSelect }) {
         <div className="small" style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{it.title || it.run_id}</div>
         <div className="row tiny muted" style={{ gap: 8, margin: "4px 0" }}><VerdictChip state={it.verdict} />{it.returned && <Chip tone="major" icon="alert">{t("Returned")}</Chip>}</div>
         <Meter value={it.pct / 100} label={`${it.pct}% decided`} />
-        <div className="tiny muted tnum" style={{ marginTop: 4 }}>{it.decided}/{it.total} {t("decided")} · {it.critical_open} {t("Critical open")}</div>
+        <div className="tiny muted tnum" style={{ marginTop: 4 }}>{it.decided}/{it.total} {t("decided")} · {t(critLine(it))}</div>
+        {it.second_look > 0 && <div className="tiny" style={{ marginTop: 4 }}><Chip tone="major" icon="alert">{it.second_look} {t("dismissed - second look")}</Chip></div>}
       </button></Reveal>)}
   </nav>;
 }
@@ -118,7 +154,7 @@ export function HandoffDone({ result, verb, onNext }) {
   const a = result.data.approval, st = result.data.stages;
   const closed = a.state !== "in_progress", nxt = st[a.current];
   return <Callout tone="info" icon="ok"><div className="stack" style={{ gap: 6 }}>
-    <b>{closed ? t(`Workflow ${a.state}. All officers have been notified.`) : `${t(verb)} ${t("Level")} ${a.current + 1} - ${t(nxt.name)}`}</b>
+    <b>{result.data.message || (closed ? t(`Workflow ${a.state}. All officers have been notified.`) : `${t(verb)} ${t("Level")} ${a.current + 1} - ${t(nxt.name)}`)}</b>
     {!closed && <span className="small">{t(nxt.office)} · {t("Notified")}: {nxt.roles.map(t).join(", ")}</span>}
     <div className="row"><Button size="sm" variant="secondary" onClick={onNext}>{t("Back to my queue")}</Button></div></div></Callout>;
 }

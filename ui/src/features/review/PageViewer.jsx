@@ -48,7 +48,7 @@ export default function PageViewer({ evidence: e }) {
       <span className="muted">{`${e.doc} · page ${pageLabel(e)}`}</span><span className="spacer" />
       {url && <Button variant="ghost" size="sm" icon="search" aria-pressed={zoom} onClick={() => setZoom(!zoom)}>{zoom ? "Fit to width" : "Zoom in"}</Button>}
     </div>
-    <div className={`pv-frame ${zoom ? "zoom" : ""}`}>
+    <div className={`pv-frame ${zoom ? "zoom" : ""}`} tabIndex={0} role="region" aria-label="Document page image">
       {loading && <Skeleton h={520} />}
       {error && <Callout tone="warn">{error}</Callout>}
       {url && <img src={url} alt={`Page ${pageLabel(e)} of ${e.doc}, with the extracted value highlighted`} />}

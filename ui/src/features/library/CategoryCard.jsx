@@ -33,7 +33,7 @@ function DocCard({ s, run, onDelete, disabled }) {
 /** @param {{category:{id:string,label:string,hint:string}, run:object, files:object[], busy:boolean, onUpload:Function, onDelete:Function}} props */
 export default function CategoryCard({ category, run, files, busy, onUpload, onDelete }) {
   return <Card className="lib-cat" aria-labelledby={`cat-${category.id}`}>
-    <h3 id={`cat-${category.id}`}><Icon name="layers" /> {category.label}{files.length > 0 && <Chip tone="ok" icon="check">{files.length}</Chip>}</h3>
+    <h2 className="h-card" id={`cat-${category.id}`}><Icon name="layers" /> {category.label}{files.length > 0 && <Chip tone="ok" icon="check">{files.length}</Chip>}</h2>
     <p className="small muted lib-hint">{category.hint}</p>
     <DropZone id={`drop-${category.id}`} label={`Add to ${category.label}`} accept={ACCEPT} hint="Drag & drop or click · several files allowed"
       onFiles={fs => !busy && onUpload(fs)} />

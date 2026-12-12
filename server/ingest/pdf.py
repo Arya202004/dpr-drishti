@@ -18,6 +18,7 @@ import pathlib
 import re, statistics, io
 from concurrent.futures import ProcessPoolExecutor
 from .. import config
+from ..pdfium_lock import PDFIUM_LOCK
 
 NUM = re.compile(r"^[\(\-–]?[\d,]+(\.\d+)?%?\)?$")
 LABEL_RE = re.compile(r"^(\d{1,2}\s*-\s*\d{1,3}|[ivxlcIVXLC]{1,6}|\d{1,4})$")
@@ -71,6 +72,7 @@ def _group_lines(words):
                 "sz": round(sz, 1),
                 "bold": bold,
                 "cx": [round(c[0]["x0"], 1) for c in cells],
+                "cr": [[round(c[0]["x0"], 1), round(c[-1]["x1"], 1)] for c in cells],
             }
         )
     return out
@@ -88,16 +90,19 @@ def _clean_table(rows):
 
 
 def _word_tables(lines):
-    """Fallback for borderless tables: runs of >=3 lines that split into >=2 cells and contain numbers."""
+    """Fallback for borderless tables: runs of >=3 lines that split into >=2 cells and contain figures.
+
+    A figure is a plain number or any short cell with a digit (a chainage such as ``12+350``, a span such as
+    ``2 x 30 m``), so register-style tables without a numeric column are still recognised.
+    """
     regs, run = [], []
+
+    def has_figure(cells):
+        return any(NUM.match(c.replace(" ", "")) or (len(c) <= 30 and re.search(r"\d", c)) for c in cells)
 
     def flush():
         nonlocal run
-        if (
-            len(run) >= 3
-            and sum(any(NUM.match(c.replace(" ", "")) for c in l["cells"][1:] or l["cells"]) for l in run)
-            >= 2
-        ):
+        if len(run) >= 3 and sum(has_figure(l["cells"][1:] or l["cells"]) for l in run) >= 2:
             regs.append(run)
         run = []
 
@@ -117,17 +122,55 @@ def _word_tables(lines):
                     max(l["b"][2] for l in r),
                     max(l["b"][3] for l in r),
                 ],
-                "rows": _clean_table([l["cells"] for l in r]),
+                "rows": _clean_table(_align_rows(r)),
                 "method": "words",
             }
         )
     return out
 
 
+def _align_rows(run):
+    """Place the cells of short rows (e.g. a 'Total' row with empty cells) under their own columns.
+
+    Why: a borderless row whose first cells are blank has fewer text cells than the header, and without this
+    the amount of a 'Total' row would land in the wrong column. Columns are the horizontal spans of the rows
+    that have the full number of cells; a cell goes to the column it overlaps most (else the nearest one).
+
+    Args:
+        run: Consecutive lines of one table, each with ``cells`` and ``cr`` (cell x-ranges).
+
+    Returns:
+        List of rows of equal length.
+    """
+    ncol = max(len(l["cells"]) for l in run)
+    full = [l for l in run if len(l["cells"]) == ncol and "cr" in l]
+    if ncol < 3 or len(full) < 2:
+        return [l["cells"] for l in run]
+    spans = [(min(l["cr"][j][0] for l in full), max(l["cr"][j][1] for l in full)) for j in range(ncol)]
+    rows = []
+    for l in run:
+        if len(l["cells"]) == ncol or "cr" not in l:
+            rows.append(l["cells"])
+            continue
+        row, last = [""] * ncol, -1
+        for text, (x0, x1) in zip(l["cells"], l["cr"]):
+            ov = [min(x1, b) - max(x0, a) for a, b in spans]
+            j = max(range(ncol), key=lambda k: (ov[k], -abs((x0 + x1) / 2 - sum(spans[k]) / 2)))
+            j = max(j, last + 1) if j <= last else j  # keep cell order, never collide
+            if j >= ncol:
+                row = l["cells"] + [""] * (ncol - len(l["cells"]))
+                break
+            row[j] = text
+            last = j
+        rows.append(row)
+    return rows
+
+
 def _visual(page, words, scale=0.8):
     import numpy as np, cv2
 
-    img = page.to_image(resolution=int(72 * scale)).original.convert("L")
+    with PDFIUM_LOCK:  # pdfplumber rasterises through pdfium, which must not run on two threads at once
+        img = page.to_image(resolution=int(72 * scale)).original.convert("L")
     g = np.array(img)
     H, W = g.shape
     ink = (g < 190).astype("uint8")
@@ -173,7 +216,8 @@ def _ocr(page):
     try:
         import pytesseract
 
-        img = page.to_image(resolution=200).original
+        with PDFIUM_LOCK:
+            img = page.to_image(resolution=200).original
         d = pytesseract.image_to_data(img, output_type=pytesseract.Output.DICT, config="--psm 6")
     except Exception:
         return [], None
@@ -301,7 +345,8 @@ def process_pages(
         pdoc = pdfium.PdfDocument(path)
         for n in page_nos:
             try:
-                words, W, H = _fast_words(pdoc, n)
+                with PDFIUM_LOCK:
+                    words, W, H = _fast_words(pdoc, n)
             except Exception:
                 words, W, H = [], 842.0, 595.0
             lines = _group_lines(words) if words else []
@@ -477,10 +522,11 @@ def ingest_pdf(
     except Exception:
         import pypdfium2 as pdfium
 
-        _d = pdfium.PdfDocument(str(path))
-        npages = len(_d)
-        meta = {}
-        _d.close()
+        with PDFIUM_LOCK:
+            _d = pdfium.PdfDocument(str(path))
+            npages = len(_d)
+            meta = {}
+            _d.close()
     nos = list(range(1, npages + 1))
     cv_pages = (
         set(nos) if npages <= config.CV_MAX_PAGES else set(nos[:: max(1, npages // config.CV_MAX_PAGES)])

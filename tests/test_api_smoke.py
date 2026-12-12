@@ -40,7 +40,7 @@ def test_decision_and_bulk(client, fresh_rid):
     assert client.patch(f"/api/runs/{fresh_rid}/findings/{fid}", headers=HEADERS_L1, json={"decision": "accept", "note": "n"}).json["ok"]
     f = next(x for x in client.get(f"/api/runs/{fresh_rid}").json["findings"] if x["id"] == fid)
     assert f["decision"] == "accept" and f["status"] == "Accepted by officer" and f["decided_at"] > 0
-    assert client.post(f"/api/runs/{fresh_rid}/findings/bulk", json={"ids": [fid], "decision": "bogus"}).status_code == 400
+    assert client.post(f"/api/runs/{fresh_rid}/findings/bulk", headers=HEADERS_L1, json={"ids": [fid], "decision": "bogus"}).status_code == 400
 
 
 def test_page_image(client, demo_run):
@@ -87,8 +87,8 @@ def test_library_template_and_profiles(client):
 
 
 def test_support_upload_rejects_bad_type(client, demo_rid):
-    r = client.post(f"/api/runs/{demo_rid}/support", data={"category": "other", "files": (io.BytesIO(b"x"), "evil.exe")}, content_type="multipart/form-data")
-    assert r.status_code == 400 and "unsupported" in r.json["error"]
+    r = client.post(f"/api/runs/{demo_rid}/support", headers=HEADERS_L1, data={"category": "other", "files": (io.BytesIO(b"x"), "evil.exe")}, content_type="multipart/form-data")
+    assert r.status_code == 400 and "not accepted" in r.json["error"] and r.json["code"] == "bad_file"
 
 
 def test_support_upload_and_cross_validate(client, fresh_rid):
@@ -108,26 +108,26 @@ def test_support_upload_and_cross_validate(client, fresh_rid):
     assert run["cross_stale"] is True
     assert wait_job(client, client.post(f"/api/runs/{fresh_rid}/cross-validate", headers=HEADERS_L1).json["job"])["error"] is None
     assert client.get(f"/api/runs/{fresh_rid}").json["cross_stale"] is False
-    assert client.delete(f"/api/runs/{fresh_rid}/support/{added['id']}").json["ok"]
+    assert client.delete(f"/api/runs/{fresh_rid}/support/{added['id']}", headers=HEADERS_L1).json["ok"]
 
 
 def test_explain_uses_offline_double(client, fresh_rid):
-    fid = client.get(f"/api/runs/{fresh_rid}").json["findings"][0]["id"]
-    r = client.post(f"/api/runs/{fresh_rid}/findings/{fid}/explain")
+    fid = next(f["id"] for f in client.get(f"/api/runs/{fresh_rid}").json["findings"] if f["severity"] == "Critical")
+    r = client.post(f"/api/runs/{fresh_rid}/findings/{fid}/explain", headers=HEADERS_L1)
     assert r.status_code == 200 and r.json.get("ai_observation")
     assert client.get("/api/history?kind=dpr").json["items"]
 
 
 def test_delete_run_removes_unpinned_and_refuses_pinned(client, fresh_rid):
-    assert client.delete(f"/api/runs/{fresh_rid}").json["ok"] is True
+    assert client.delete(f"/api/runs/{fresh_rid}", headers=HEADERS_L1).json["ok"] is True
     assert client.get(f"/api/runs/{fresh_rid}").status_code == 404
-    assert client.delete(f"/api/runs/{fresh_rid}").status_code == 404
+    assert client.delete(f"/api/runs/{fresh_rid}", headers=HEADERS_L1).status_code == 404
 
 
 def test_delete_refuses_showcase(client):
     items = client.get("/api/history?kind=all&limit=100").json["items"]
     pinned = [i for i in items if i["pinned"]]
     assert pinned
-    r = client.delete(f"/api/runs/{pinned[0]['id']}")
+    r = client.delete(f"/api/runs/{pinned[0]['id']}", headers=HEADERS_L1)
     assert r.status_code == 403
     assert client.get(f"/api/runs/{pinned[0]['id']}").status_code == 200

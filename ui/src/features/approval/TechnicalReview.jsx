@@ -15,7 +15,7 @@ import { act } from "./api";
 import { StackBar } from "./charts";
 import AuditTimeline from "./AuditTimeline";
 import HandoffBar from "./handoff";
-import { H, QueueRail, Tile, VerdictChip, ViewError, ViewSkeleton } from "./ui";
+import { H, QueueRail, SecondLook, Tile, VerdictChip, ViewError, ViewSkeleton } from "./ui";
 
 const L1Decision = ({ f }) => <span className="small">{f.decision === "accept" ? <Chip tone="ok" icon="ok">{t("L1 accepted")}</Chip> : f.decision === "dismiss" ? <Chip tone="major" icon="close">{t("L1 dismissed")}</Chip> : <Chip icon="clock">{t("L1 undecided")}</Chip>}{f.decided_name && <span className="muted"> {f.decided_name}</span>}</span>;
 
@@ -52,6 +52,7 @@ export default function TechnicalReview({ queue, rid, select, brief, refresh, pe
       {brief.error && <ViewError error={brief.error} onRetry={brief.reload} />}
       {b && <>
         <div><h2 id="l2-h" style={{ margin: 0, overflowWrap: "anywhere" }}>{b.name}</h2><div className="row" style={{ marginTop: 6 }}><VerdictChip state={b.verdict.state} /><span className="small muted">{t(b.stage)}</span></div></div>
+        <SecondLook items={b.second_look} />
         {ret && <Callout tone="warn"><b>{t("Returned to you by")} {ret.actor}:</b> {ret.comment}</Callout>}
         {last ? <Callout tone="info" icon="file"><div><b>{t("Level 1 hand-off")} - {last.actor}</b> <span className="muted tnum">{last.at}</span><br />{last.comment || <i>{t("No note")}</i>}</div></Callout> : <Callout tone="warn">{t("No Level 1 note is on file for this run.")}</Callout>}
         <H>Decisions diff - what Level 1 did</H>

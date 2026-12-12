@@ -87,7 +87,10 @@ def check_arithmetic(ctx: Ctx) -> None:
                         s = sum(vals)
                         if any(numclose(sum(vals[-k:]), tv, 0.0, 0.6) for k in range(2, len(vals) + 1)):
                             continue  # total matches the rows just above it (page holds several tables)
-                        if s <= 0 or not (0.5 <= tv / s <= 2.0):
+                        ser_blk = [r[0].strip() for r in block if r and re.fullmatch(r"\d{1,3}", r[0].strip())]
+                        # numbered lines 1..n directly above a 'Total' row: a plain column total whatever the ratio
+                        series_ok = len(ser_blk) >= 3 and ser_blk == [str(k) for k in range(1, len(ser_blk) + 1)]
+                        if s <= 0 or not (series_ok or 0.5 <= tv / s <= 2.0):
                             continue  # not a plain column total (mixed summary row) – avoid false alarms
                         if numclose(s, tv, 0.0, max(0.6, 0.002 * abs(tv))):
                             continue
@@ -104,7 +107,7 @@ def check_arithmetic(ctx: Ctx) -> None:
                             sev = "Advisory"
                         elif (
                             money
-                            and t.get("method") == "ruled"
+                            and (t.get("method") == "ruled" or series_ok)
                             and len(vals) >= 3
                             and abs(s - tv) / max(1, abs(tv)) > 0.001
                         ):
@@ -146,7 +149,7 @@ def check_arithmetic(ctx: Ctx) -> None:
                                 if sev == "Advisory"
                                 else ""
                             ),
-                            conf=(0.85 if t.get("method") == "ruled" else 0.7) if sev != "Advisory" else 0.35,
+                            conf=(0.85 if t.get("method") == "ruled" or series_ok else 0.7) if sev != "Advisory" else 0.35,
                         )
                         break
                     start = ti + 1
@@ -194,33 +197,91 @@ def check_chainage(ctx: Ctx) -> None:
         None
     """
     for d in ctx.docs:
-        found = CH.project_extent(d["pages"])
+        stm = CH.extent_statements(d["pages"])
+        for s in stm:
+            if s["reversed"] and s["role"] == "project":
+                add(
+                    ctx,
+                    "chainage.reversed",
+                    "Consistency",
+                    "Major",
+                    f"Chainage range reversed ({CH.fmt(s['a'] * 1000)} → {CH.fmt(s['b'] * 1000)})",
+                    "A project extent is written with the end chainage smaller than the start chainage.",
+                    [ev(d, s["page"], s["quote"], "target")],
+                    action="Correct the chainage entries.",
+                    conf=0.75,
+                )
+        found = [
+            (s["a"], s["b"], s["page"], s["label"], s["quote"])
+            for s in stm
+            if s["role"] == "project" and not s["reversed"]
+        ]
         ext = collections.Counter((a, b) for a, b, *_ in found)
         if len(ext) > 1:
+            # statements of the whole project that overlap each other but disagree are a conflict; disjoint ones
+            # are separate packages and are left alone
             top = ext.most_common()
-            first_alt = next(x for x in found if (x[0], x[1]) != top[0][0])
-            first_main = next(x for x in found if (x[0], x[1]) == top[0][0])
+            main = top[0][0]
+            alts = [
+                k for k, _n in top[1:] if min(k[1], main[1]) - max(k[0], main[0]) >= 0.5 * min(k[1] - k[0], main[1] - main[0])
+            ]
+            if alts:
+                first_main = next(x for x in found if (x[0], x[1]) == main)
+                first_alt = next(x for x in found if (x[0], x[1]) == alts[0])
+                add(
+                    ctx,
+                    "chainage.extent_conflict",
+                    "Consistency",
+                    "Major",
+                    "Project extent stated with different chainages",
+                    "Declared 'from km … to km …' differs across the document: "
+                    + "; ".join(f"{a:g}–{b:g} (×{n})" for (a, b), n in top[:4])
+                    + ".",
+                    [
+                        ev(d, first_main[2], first_main[4], "target", value=f"{first_main[0]:g}–{first_main[1]:g}"),
+                        ev(d, first_alt[2], first_alt[4], "target", value=f"{first_alt[0]:g}–{first_alt[1]:g}"),
+                    ],
+                    requirement={
+                        "text": "A single, consistent project extent",
+                        "source": "internal consistency",
+                        "status": "verified comparison",
+                    },
+                    action="Confirm the correct start/end chainage and correct running headers / titles / schedules.",
+                    conf=0.8,
+                )
+        lens_done = set()
+
+        def _len_finding(ea, eb, length, page, quote, how):
+            """Report a stated project length that disagrees with the chainage extent it sits next to."""
+            span = eb - ea
+            if (round(length, 3), round(span, 3)) in lens_done:
+                return
+            lens_done.add((round(length, 3), round(span, 3)))
+            if abs(span - length) / max(length, 1e-9) <= 0.03 or abs(span - length) <= 0.3:
+                return
             add(
                 ctx,
-                "chainage.extent_conflict",
-                "Consistency",
+                "chainage.extent_vs_length",
+                "Arithmetic",
                 "Major",
-                "Project extent stated with different chainages",
-                "Declared 'from km … to km …' differs across the document: "
-                + "; ".join(f"{a:g}–{b:g} (×{n})" for (a, b), n in top[:4])
-                + ".",
-                [
-                    ev(d, first_main[2], first_main[4], "target", value=f"{first_main[0]}–{first_main[1]}"),
-                    ev(d, first_alt[2], first_alt[4], "target", value=f"{first_alt[0]}–{first_alt[1]}"),
-                ],
+                f"Stated project length {length:g} km ≠ chainage extent {span:g} km (km {ea:g}–{eb:g})",
+                f"The DPR gives the project extent as km {ea:g} to km {eb:g} ({span:.3f} km) but states a project length of {length:g} km ({how}).",
+                [ev(d, page, quote, "target", value=length)],
                 requirement={
-                    "text": "A single, consistent project extent",
-                    "source": "internal consistency",
-                    "status": "verified comparison",
+                    "text": "Project length = end chainage − start chainage",
+                    "source": "deterministic recomputation",
+                    "status": "verified calculation",
                 },
-                action="Confirm the correct start/end chainage and correct running headers / titles / schedules.",
+                action=(
+                    "Reconcile the stated length with the start and end chainages (or explain the difference, "
+                    "e.g. bypass or realignment)."
+                ),
                 conf=0.8,
             )
+
+        for s in stm:  # a length written in the same sentence as the extent it describes
+            if s["role"] == "project" and s["len"] and not s["reversed"]:
+                _len_finding(s["a"], s["b"], s["len"], s["page"], s["quote"], "same sentence")
         if ext:
             (ea, eb), _n = ext.most_common(1)[0]
             pl = [
@@ -228,7 +289,7 @@ def check_chainage(ctx: Ctx) -> None:
                 for f in ctx.intel[d["id"]]["facts"]
                 if f["key"] == "project_length"
                 and re.search(
-                    r"(?:project|total|road)\s+length|length\s+of\s+(?:the\s+)?(?:project|road|highway|stretch)",
+                    r"(?:project|total|overall|road)\s+length|length\s+of\s+(?:the\s+)?(?:project|road|highway|stretch)",
                     f["quote"],
                     re.I,
                 )
@@ -240,31 +301,7 @@ def check_chainage(ctx: Ctx) -> None:
             ]
             if pl:
                 f0 = max(pl, key=lambda f: f["value"])
-                span = eb - ea
-                if (
-                    f0["value"] > 0
-                    and abs(span - f0["value"]) / f0["value"] > 0.03
-                    and abs(span - f0["value"]) > 0.3
-                ):
-                    add(
-                        ctx,
-                        "chainage.extent_vs_length",
-                        "Arithmetic",
-                        "Major",
-                        f"Stated project length {f0['value']:g} km ≠ chainage extent {span:g} km (km {ea:g}–{eb:g})",
-                        f"The DPR gives the project extent as km {ea:g} to km {eb:g} ({span:.3f} km) but states a project length of {f0['value']:g} km.",
-                        [ev(d, f0["page"], f0["quote"], "target", value=f0["value"])],
-                        requirement={
-                            "text": "Project length = end chainage − start chainage",
-                            "source": "deterministic recomputation",
-                            "status": "verified calculation",
-                        },
-                        action=(
-                            "Reconcile the stated length with the start and end chainages (or explain the difference, "
-                            "e.g. bypass or realignment)."
-                        ),
-                        conf=0.75,
-                    )
+                _len_finding(ea, eb, f0["value"], f0["page"], f0["quote"], "project length fact")
         # tables with ranges
         for p in d["pages"]:
             for t in p.get("tables", []):
@@ -327,14 +364,15 @@ def check_chainage(ctx: Ctx) -> None:
                                 action="Correct the length or chainages.",
                                 conf=0.8,
                             )
-                if len(rr) < 3:
-                    continue
-                srt = rr
+                srt = [r for r in rr if r["end"] >= r["start"]]  # reversed rows are reported on their own
+                if len(srt) < 3 or any(a["start"] > b["start"] for a, b in zip(srt, srt[1:])):
+                    continue  # not a run of consecutive reaches (e.g. a list of service roads or habitations)
                 cont = sum(1 for a, b in zip(srt, srt[1:]) if abs(a["end"] - b["start"]) <= 1)
-                if cont >= 0.6 * (len(srt) - 1):
+                if cont >= 0.5 * (len(srt) - 1):
                     for a, b in zip(srt, srt[1:]):
                         gap = b["start"] - a["end"]
-                        if abs(gap) > 1:
+                        # a real slip is small next to the reaches it separates; a big jump is just another reach
+                        if abs(gap) > 1 and abs(gap) <= 0.5 * min(a["end"] - a["start"], b["end"] - b["start"]):
                             add(
                                 ctx,
                                 "chainage.gap_overlap",
@@ -349,10 +387,10 @@ def check_chainage(ctx: Ctx) -> None:
                                 action="Check for a missing/overlapping segment.",
                                 conf=0.7,
                             )
-                            break
-        # outside project extent
-        if ext:
-            (a, b), _ = ext.most_common(1)[0]
+        # outside project extent. Supporting documents (BOQ reach sheets, drawing sheets, schedules) legitimately cover
+        # only part of the corridor and their "extent" is a heuristic read of one sheet, so only the DPR is judged here.
+        if ext and d.get("category", "dpr") == "dpr":
+            a, b = min(k[0] for k in ext), max(k[1] for k in ext)
             lo, hi = a * 1000 - 1500, b * 1000 + 1500
             outs = collections.defaultdict(list)
             for p in d["pages"]:
@@ -402,6 +440,81 @@ KEYS_SINGLE = (
 )
 
 
+SLIP_FACTORS = (10, 100, 1e3, 1e5, 1e7)  # million/crore, lakh/crore, thousand, lakh/rupee, crore/rupee
+
+
+def _cost_conflict(ctx: Ctx, key: str, lst: list) -> None:
+    """Compare every stated cost (all converted to Rs crore) and report a disagreement.
+
+    Why: a cost that differs by exactly a power of ten is almost always a unit slip (lakh written for crore,
+    million for lakh), which is a different error from a genuine difference of opinion between two figures, so
+    the two are reported under different titles. Both change the approval basis and are therefore not capped
+    below Major.
+
+    Args:
+        ctx: Check context.
+        key: 'civil_cost' or 'project_cost'.
+        lst: (document, fact) pairs for this key, values already in Rs crore.
+    """
+    groups: list = []
+    for d, f in lst:
+        for g in groups:
+            if numclose(g[0][1]["value"], f["value"], 0.02):
+                g.append((d, f))
+                break
+        else:
+            groups.append([(d, f)])
+    if len(groups) < 2:
+        return
+    groups.sort(key=lambda g: -len(g))
+    base = groups[0][0]
+    other = max(
+        (g[0] for g in groups[1:]),
+        key=lambda x: max(x[1]["value"], base[1]["value"]) / max(1e-9, min(x[1]["value"], base[1]["value"])),
+    )
+    hi, lo = sorted((base, other), key=lambda x: -x[1]["value"])
+    ratio = hi[1]["value"] / max(1e-9, lo[1]["value"])
+    lab = LEXMAP[key][0]
+    where = lambda x: f"{x[1]['value']:g} crore ({x[0]['name']} p. {x[1]['plabel'] or x[1]['page']})"  # noqa: E731
+    evid = [
+        ev(x[0], x[1]["page"], x[1]["quote"], "target", value=x[1]["value"]) for x in (base, other)
+    ]
+    req = {
+        "text": "Single source of truth for a project cost",
+        "source": "internal consistency",
+        "status": "verified comparison",
+    }
+    slip = next((k for k in SLIP_FACTORS if abs(ratio / k - 1) <= 0.03), None)
+    if slip:
+        add(
+            ctx,
+            "consistency.cost_unit_slip",
+            "Consistency",
+            "Critical",
+            f"{lab}: the two figures differ by a factor of {slip:g} (possible lakh / crore / million slip)",
+            f"{lab} is {where(lo)} in one place and {where(hi)} in another: exactly {slip:g} times apart, "
+            "which points to a unit written wrongly rather than two different estimates.",
+            evid,
+            requirement=req,
+            action="Check the unit (crore, lakh, million, rupees) next to each figure and correct the wrong one.",
+            conf=0.7,
+        )
+    elif ratio > 1.05:
+        add(
+            ctx,
+            "consistency." + key,
+            "Consistency",
+            "Critical" if ratio >= 2 else "Major",
+            f"{lab}: conflicting values ({base[1]['value']:g} vs {other[1]['value']:g})",
+            f"{lab} appears with different values: {where(base)} and {where(other)} "
+            f"({ratio:.2f} times apart). Context may differ; officer to confirm.",
+            evid,
+            requirement=req,
+            action="Reconcile the values across chapters/documents and cite one source.",
+            conf=0.7 if ratio >= 2 else 0.6,
+        )
+
+
 def check_consistency(ctx: Ctx) -> None:
     """Check: The same quantity (length, cost, lanes) stated differently in different places.
 
@@ -417,14 +530,13 @@ def check_consistency(ctx: Ctx) -> None:
             if f["key"] in KEYS_SINGLE:
                 allf[f["key"]].append((d, f))
     for key, lst in allf.items():
+        if key in ("project_cost", "civil_cost"):
+            _cost_conflict(ctx, key, lst)
+            continue
         groups = []
         for d, f in lst:
             for g in groups:
                 gv = g[0][1]["value"]
-                scaled = key in ("project_cost", "civil_cost") and any(
-                    numclose(gv * k, f["value"], 0.01) or numclose(gv, f["value"] * k, 0.01)
-                    for k in (10, 100, 1e3, 1e5, 1e7)
-                )  # Rs vs lakh vs crore
                 scope = key == "project_length" and any(
                     re.search(
                         r"district|lies within|portion|of which|package|section",
@@ -433,7 +545,7 @@ def check_consistency(ctx: Ctx) -> None:
                     )
                     for x in (g[0], (d, f))
                 )
-                if numclose(gv, f["value"], 0.01) or scaled or scope:
+                if numclose(gv, f["value"], 0.01) or scope:
                     g.append((d, f))
                     break
             else:
@@ -475,6 +587,10 @@ PARAM_RANGES = {
 }
 
 
+# Relative gap between the two values above which the conflict is reported as Major (design speed: any gap).
+PARAM_MAJOR_REL = {"design_speed": 0.0, "carriageway_width": 0.05, "design_life": 0.15, "subgrade_cbr": 0.25}
+
+
 def check_param_conflicts(ctx: Ctx) -> None:
     """Check: A design parameter given two different values within the documents.
 
@@ -501,11 +617,13 @@ def check_param_conflicts(ctx: Ctx) -> None:
         ):
             continue
         lab = LEXMAP[key][0]
+        rel = (vals[1] - vals[0]) / vals[1]
+        major = rel >= PARAM_MAJOR_REL.get(key, 0.2)  # small gaps may be rounding or reach-specific; large ones change the design
         add(
             ctx,
             "consistency." + key,
             "Consistency",
-            "Minor",
+            "Major" if major else "Minor",
             f"{lab}: two different values ({vals[0]:g} vs {vals[1]:g})",
             f"{lab} is stated as {A[1]['value']:g} ({A[0]['name']} p. {A[1]['plabel'] or A[1]['page']}) and as {B[1]['value']:g} ({B[0]['name']} p. {B[1]['plabel'] or B[1]['page']}). It may legitimately differ by terrain, reach or element; officer to confirm which applies.",
             [
@@ -518,7 +636,7 @@ def check_param_conflicts(ctx: Ctx) -> None:
                 "status": "verified comparison",
             },
             action="Confirm the intended value, or state the section / element each value applies to.",
-            conf=0.45,
+            conf=0.6 if major else 0.45,
         )
 
 

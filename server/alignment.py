@@ -144,6 +144,8 @@ def _locate(st, ch):
 def _finding_text(f):
     bits = [f.get("title", ""), f.get("description", "")]
     for e in f.get("evidence", []) or []:
+        if e.get("role") == "reference":
+            continue  # a baseline document's own chainages say nothing about where this project's observation is
         bits += [str(e.get("value", "")), str(e.get("loc", "")), str(e.get("quote", ""))[:200]]
     return " ".join(b for b in bits if b)
 

@@ -72,7 +72,7 @@ export default function ReportPage({ route }) {
     <ClassesSection report={report} />
 
     {report.limitations?.length > 0 && <section className="rp-sec"><Card>
-      <h3><Icon name="info" /> Limits of this review</h3>
+      <h2 className="h-card"><Icon name="info" /> Limits of this review</h2>
       <ul className="rp-limits small">{report.limitations.map(l => <li key={l.title}><strong>{l.title}.</strong> {l.text}</li>)}</ul></Card></section>}
     {integrity && <Callout tone={integrity.ok ? "info" : "error"} icon={integrity.ok ? "verified" : "warn"}>
       {integrity.ok ? `Activity log verified: ${integrity.entries} hash-chained entries.` : `Activity log integrity check failed at entry ${integrity.broken_at ?? "?"}.`}</Callout>}

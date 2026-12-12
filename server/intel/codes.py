@@ -15,8 +15,12 @@ import re
 from .textutil import flat
 
 IRC = re.compile(r"\bIRC\s*[:\-\.]?\s*(SP)?\s*[:\-\.]?\s*(\d{1,3})(?:\s*[:\-–\(]\s*((?:19|20)\d{2}))?", re.I)
+# 'IS' must be upper case: the English word 'is' ("the design speed is 80 km/h") is not a code citation. A number that
+# is followed by a unit is a quantity, not a code number.
 IS = re.compile(
-    r"\bIS\s*[:\-\.]?\s*(\d{2,5})(?:\s*\(?\s*(?:Part\s*\w+)?\)?\s*[:\-–]\s*((?:19|20)\d{2}))?", re.I
+    r"(?-i:\bIS)\s*[:\-\.]?\s*(\d{2,5})(?!\s*(?:km|kmph|years?|per\b|%|m\b|mm\b|msa|pcu|nos|days|months?))"
+    r"(?:\s*\(?\s*(?:Part\s*\w+)?\)?\s*[:\-–]\s*((?:19|20)\d{2}))?",
+    re.I,
 )
 MORTH = re.compile(
     r"\b(MoRTH|MORT&H|MoRT&H)\b[^\.\n]{0,60}?(?:Specifications?|Circular|Guidelines|Standards?)[^\.\n]{0,40}?((?:5th|fifth|4th|fourth)[\s\w]{0,12}(?:revision|edition))?",

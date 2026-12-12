@@ -40,6 +40,37 @@ def _forget_old() -> None:
         JOBS.pop(jid, None)
 
 
+def finished(kind: str, result: Any) -> Dict[str, Any]:
+    """Register an already-completed job carrying ``result`` (used when an idempotent request has nothing to run)."""
+    jid = uuid.uuid4().hex[:10]
+    job: Dict[str, Any] = {
+        "id": jid, "kind": kind, "stage": "done", "pct": 1.0, "msg": "", "log": [], "result": result,
+        "error": None, "t0": time.time(), "done": True, "queue_pos": 0,
+    }
+    with _cv:
+        _forget_old()
+        JOBS[jid] = job
+    return job
+
+
+def friendly_error(e: BaseException) -> str:
+    """Translate an internal exception into a short sentence an officer can act on (no class names, no paths)."""
+    raw = f"{type(e).__name__} {e}".lower()
+    if "pdfium" in raw or "failed to load document" in raw or "pdf" in raw and ("damaged" in raw or "password" in raw):
+        return "This PDF could not be opened. It may be damaged, password-protected or not a real PDF."
+    if "badzip" in raw or "zip" in raw and "file" in raw:
+        return "This Office file could not be read. It may be damaged or saved in an unsupported format."
+    if "memory" in raw:
+        return "The file is too large to analyse on this server. Try splitting it into smaller parts."
+    if isinstance(e, (FileNotFoundError, PermissionError, OSError)):
+        return "A stored file could not be read. Please upload the document again."
+    msg = str(e).strip()
+    # messages raised deliberately by the pipeline (for example 'name.pdf: ...') are already user-facing
+    return msg[:240] if isinstance(e, RuntimeError) and msg else (
+        "The analysis could not be completed for this file. Please check it opens normally and try again."
+    )
+
+
 def counts() -> Dict[str, int]:
     """Return ``{"running": n, "queued": m, "max": config.MAX_JOBS}`` for the status panel."""
     with _cv:
@@ -96,8 +127,8 @@ def start(kind: str, fn: Callable[[ProgressFn], Any]) -> Dict[str, Any]:
         try:
             job["result"] = fn(prog)
         except Exception as e:  # a failed job must report, never kill the worker thread silently
-            job["error"] = f"{type(e).__name__}: {e}"
-            traceback.print_exc()
+            job["error"] = friendly_error(e)
+            traceback.print_exc()  # full detail stays in the server log only
         job["done"] = True
         job["pct"] = 1.0 if not job["error"] else job["pct"]
         with _cv:

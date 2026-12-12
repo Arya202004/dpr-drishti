@@ -8,14 +8,16 @@
  * observations, bulk actions behind a confirmation, and "Forward to Level 2" gated on a required scrutiny note.
  * Props: see pages/Approvals ({me, level, queue, rid, select, brief, since, refresh, perm}).
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button, Callout, Card, Chip, Meter, SeverityChip } from "../../app/ui";
+import { api } from "../../app/api";
+import DismissNote, { needsNote } from "../review/DismissNote";
 import { Reveal } from "../../app/motion";
 import { t } from "./t";
 import { useToast } from "../../app/ui";
 import { act } from "./api";
 import AuditTimeline from "./AuditTimeline";
-import { H, NoteDialog, Tile, VerdictChip, ViewSkeleton, ViewError } from "./ui";
+import { H, NoteDialog, SeverityList, Tile, VerdictChip, ViewSkeleton, ViewError, critLine } from "./ui";
 
 function QueueCards({ items, rid, select }) {
   return <div className="grid g3" role="list" aria-label={t("My queue")}>
@@ -25,7 +27,7 @@ function QueueCards({ items, rid, select }) {
           <b style={{ overflowWrap: "anywhere" }}>{it.title || it.run_id}</b>
           <div className="row"><VerdictChip state={it.verdict} />{it.pinned && <Chip icon="pin">{t("Pinned")}</Chip>}</div>
           <Meter value={it.pct / 100} label={t("Observations decided")} />
-          <div className="small muted tnum">{it.decided}/{it.total} {t("decided")} ({it.pct}%) · {it.critical_open} {t("Critical open")} · {it.major_open} {t("Major open")}</div>
+          <div className="small muted tnum">{it.decided}/{it.total} {t("decided")} ({it.pct}%) · {t(critLine(it))}{it.major_open > 0 && <> · {it.major_open} {t("Major awaiting decision")}</>}</div>
           {it.returned && <Callout tone="warn"><b>{t("Returned by")} {it.returned.by}:</b> {it.returned.reason}</Callout>}
           <Button size="sm" variant={it.run_id === rid ? "secondary" : "primary"} onClick={() => select(it.run_id)} aria-pressed={it.run_id === rid}>{it.run_id === rid ? t("Open below") : t("Start scrutiny")}</Button>
         </div></Card></Reveal>)}
@@ -50,9 +52,15 @@ export default function ScrutinyDesk({ queue, rid, select, brief, refresh, perm,
   const toast = useToast();
   const [busy, setBusy] = useState(null), [dlg, setDlg] = useState(null), [err, setErr] = useState("");
   const b = brief.data;
-  const decide = async (f, what) => {
+  const [noteFor, setNoteFor] = useState(null), [titles, setTitles] = useState({});
+  useEffect(() => {                       // titles of the observations a bulk dialog will list (the brief only carries ids)
+    if (!dlg || dlg.k === "fwd") return;
+    api.get(`/api/runs/${rid}`).then(r => r && r.findings && setTitles(Object.fromEntries(r.findings.map(f => [f.id, f])))).catch(() => {});
+  }, [dlg, rid]);
+  const decide = async (f, what, note = "") => {
+    if (what === "dismiss" && needsNote(f) && !note) { setNoteFor(f); return; }   // Critical / Major need a written reason
     setBusy(f.id); setErr("");
-    const r = what === "flag" || what === "unflag" ? await act.escalate(rid, f.id, what === "flag", "Flagged for technical review") : await act.decide(rid, f.id, what);
+    const r = what === "flag" || what === "unflag" ? await act.escalate(rid, f.id, what === "flag", "Flagged for technical review") : await act.decide(rid, f.id, what, note);
     setBusy(null); r.ok ? refresh() : setErr(r.error);
   };
   const bulk = async (ids, decision, note) => { const r = await act.bulk(rid, ids, decision, note); if (r.ok) { setDlg(null); toast(`${r.data.updated} ${t("observations updated")}`); refresh(); } return r; };
@@ -66,8 +74,8 @@ export default function ScrutinyDesk({ queue, rid, select, brief, refresh, perm,
       <h2 id="l1-h" style={{ overflowWrap: "anywhere" }}>{b.name}</h2>
       {!perm.ok && <Callout tone="info">{t(perm.why)}</Callout>}
       <div className="grid g4" style={{ margin: "var(--s-3) 0" }}>
-        <Tile label="Decided" value={`${b.meter.decided}/${b.meter.total}`} /><Tile label="Critical open" value={b.meter.pending.Critical} tone={b.meter.pending.Critical ? "var(--sev-critical-text)" : undefined} />
-        <Tile label="Major open" value={b.meter.pending.Major} /><Tile label="Minor / Advisory open" value={b.meter.pending.Minor + b.meter.pending.Advisory} /></div>
+        <Tile label="Decided" value={`${b.meter.decided}/${b.meter.total}`} /><Tile label="Critical awaiting decision" value={b.meter.pending.Critical} tone={b.meter.pending.Critical ? "var(--sev-critical-text)" : undefined} />
+        <Tile label="Major awaiting decision" value={b.meter.pending.Major} /><Tile label="Minor / Advisory awaiting decision" value={b.meter.pending.Minor + b.meter.pending.Advisory} /></div>
       <Meter value={b.meter.pct / 100} label={t("Completion")} />
       <H right={perm.ok && <div className="row">
         {crit.length > 0 && <Button size="sm" variant="secondary" onClick={() => setDlg({ k: "crit" })}>{t("Accept all pending Critical")} ({crit.length})</Button>}
@@ -85,9 +93,11 @@ export default function ScrutinyDesk({ queue, rid, select, brief, refresh, perm,
     </section>}
     <NoteDialog open={dlg && dlg.k === "fwd"} title={t("Forward to Level 2 - Technical review")} label={t("Scrutiny note for Level 2")} confirmLabel={t("Forward")} onClose={() => setDlg(null)} onConfirm={forward}>
       <p className="small muted">{t("Level 2 reads this note first and will not repeat your triage. Summarise what you checked and what needs a technical eye.")}</p></NoteDialog>
-    <NoteDialog open={dlg && dlg.k === "crit"} required={false} title={t("Accept all pending Critical?")} label={t("Note (optional)")} confirmLabel={t("Accept all")} onClose={() => setDlg(null)} onConfirm={n => bulk(crit, "accept", n || "Bulk accepted at scrutiny")}>
-      <Callout tone="warn">{crit && crit.length} {t("Critical observations will be marked accepted under your name.")}</Callout></NoteDialog>
     <NoteDialog open={dlg && dlg.k === "minor"} required={false} title={t("Dismiss all pending Minor and Advisory?")} label={t("Note (optional)")} confirmLabel={t("Dismiss all")} onClose={() => setDlg(null)} onConfirm={n => bulk(mn, "dismiss", n || "Bulk dismissed at scrutiny")}>
-      <Callout tone="warn">{mn && mn.length} {t("observations will be marked dismissed under your name. You can reopen any of them later.")}</Callout></NoteDialog>
+      <Callout tone="warn">{mn && mn.length} {t("observations will be marked dismissed under your name. You can reopen any of them later.")}</Callout>
+      <SeverityList ids={mn || []} byId={titles} /></NoteDialog>
+    <NoteDialog open={dlg && dlg.k === "crit"} required={false} title={t("Accept all pending Critical?")} label={t("Note (optional)")} confirmLabel={t("Accept all")} onClose={() => setDlg(null)} onConfirm={n => bulk(crit, "accept", n || "Bulk accepted at scrutiny")}>
+      <Callout tone="warn">{crit && crit.length} {t("Critical observations will be marked accepted under your name.")}</Callout><SeverityList ids={crit || []} byId={titles} /></NoteDialog>
+    <DismissNote open={!!noteFor} subject={noteFor ? `${noteFor.id} is ${noteFor.severity}.` : ""} onClose={() => setNoteFor(null)} onConfirm={n => { const f = noteFor; setNoteFor(null); decide(f, "dismiss", n); }} />
   </div>;
 }

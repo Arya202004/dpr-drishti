@@ -11,8 +11,8 @@
  * Props: `{route}` (optional `route.params.runId` preselects a run).
  */
 import { Suspense, lazy, useEffect, useState } from "react";
-import { useOfficer } from "../app/api";
-import { Button, Callout, EmptyState, Skeleton } from "../app/ui";
+import { api, useOfficer } from "../app/api";
+import { Button, Callout, EmptyState, Skeleton, useToast } from "../app/ui";
 import { t } from "../features/approval/t";
 import { useBrief, useQueue } from "../features/approval/api";
 import { ApStyles, HandoffDone, ViewError, ViewSkeleton, canAct } from "../features/approval/ui";
@@ -31,9 +31,10 @@ const EMPTY = {
   3: "No run is waiting for a decision brief. Runs appear when Level 2 forwards them.", 4: "No run is waiting for sanction. Runs appear when Level 3 forwards them.",
 };
 const KEY = "drishti.approval.viewLevel";
+const WHY_EMPTY = "Runs reach a desk only when the level before forwards them, so a fresh visitor sees an empty queue. Load the sample to get a ready-made file waiting at your level and try the whole hand-off.";
 
 export default function ApprovalsPage({ route }) {
-  const me = useOfficer();
+  const me = useOfficer(); const toast = useToast(); const [seeding, setSeeding] = useState(false);
   const [view, setView] = useState(() => { try { return Number(localStorage.getItem(KEY)) || 0; } catch { return 0; } });
   const [sel, setSel] = useState(route.params.runId || null), [done, setDone] = useState(null);
   const level = view || (me ? me.level : 1);
@@ -47,6 +48,16 @@ export default function ApprovalsPage({ route }) {
   useEffect(() => { try { view ? localStorage.setItem(KEY, String(view)) : localStorage.removeItem(KEY); } catch { /* ignore */ } setDone(null); }, [view]);
   if (!me) return null;
   const refresh = () => { queue.reload(); brief.reload(); };
+  const loadSample = async () => {
+    setSeeding(true);
+    const r = await api.post("/api/approval/seed-sample", {}).catch(() => ({ error: "Could not reach the server. Please try again." }));
+    setSeeding(false);
+    if (r.error) { toast(r.error, { tone: "error" }); return; }
+    toast(r.message || "The sample is now in your queue.", { tone: "ok" });
+    if (r.run_id) setSel(r.run_id);
+    queue.reload();
+  };
+  const finished = (r, verb) => { setDone({ r, verb }); if (r.data && r.data.message) toast(r.data.message, { tone: "ok" }); };
   const View = VIEWS[level];
   const perm = canAct(me, brief.data, level);
   const preview = level !== me.level;
@@ -62,9 +73,12 @@ export default function ApprovalsPage({ route }) {
     <div style={{ marginTop: "var(--s-4)" }}>
       {queue.loading && !queue.data && <ViewSkeleton />}
       {queue.error && <ViewError error={queue.error} onRetry={queue.reload} />}
-      {queue.data && !queue.error && items.length === 0 && <EmptyState icon="inbox" title={t("Your queue is clear")} action={level === 1 ? <Button href="#/">{t("Analyse a DPR")}</Button> : <Button variant="secondary" href="#/history">{t("See recent analyses")}</Button>}>{t(EMPTY[level])}</EmptyState>}
+      {queue.data && !queue.error && items.length === 0 && <EmptyState icon="inbox" title={t("Your queue is clear")} action={<div className="row" style={{ justifyContent: "center" }}>
+        {!preview && <Button icon="sparkles" loading={seeding} onClick={loadSample}>{t("Load the sample into my queue")}</Button>}
+        {level === 1 ? <Button variant="secondary" href="#/">{t("Analyse a DPR")}</Button> : <Button variant="secondary" href="#/history">{t("See recent analyses")}</Button>}</div>}>
+        <span style={{ display: "block" }}>{t(EMPTY[level])}</span><span className="small" style={{ display: "block", marginTop: 8 }}>{t(WHY_EMPTY)}</span></EmptyState>}
       {items.length > 0 && <Suspense fallback={<ViewSkeleton />}>
-        <View key={level} queue={{ items }} rid={rid} select={setSel} brief={brief} refresh={refresh} perm={perm} onDone={(r, verb) => setDone({ r, verb })} />
+        <View key={level} queue={{ items }} rid={rid} select={setSel} brief={brief} refresh={refresh} perm={perm} onDone={finished} />
       </Suspense>}
     </div>
   </div>;

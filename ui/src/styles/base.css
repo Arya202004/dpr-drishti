@@ -64,7 +64,7 @@ table.t td { padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--bord
   .reveal { opacity: 1; transform: none; }
 }
 @media print {
-  .no-print, .app-header, .ai-banner, .tour-layer, .skip-link, .toast-region { display: none !important; }
+  .no-print, .app-header, .tour-layer, .skip-link, .toast-region { display: none !important; }
   body { background: #fff; color: #000; }
   .page { max-width: none; padding: 0; }
 }

@@ -4,7 +4,7 @@
  * @stability stable
  *
  * "Verification" tab: the DPR's own observations with severity / category filters (live counts), a bulk
- * review bar and the staggered observation list. Also explains how severities are assigned.
+ * review bar and the grouped observation list (Needs attention first, collapsible categories). Also explains how severities are assigned.
  *
  * Props: findings (DPR-scope findings), selectedId, onOpen(finding), onDecide(finding, d), onBulk(ids, d).
  */
@@ -12,7 +12,7 @@ import { useMemo, useState } from "react";
 import { EmptyState } from "../../app/ui";
 import BulkBar from "./BulkBar";
 import FilterBar from "./FilterBar";
-import FindingList from "./FindingList";
+import FindingGroups from "./FindingGroups";
 
 const SEVERITY_HELP = [
   ["Critical", "affects approval: figures or facts that change the sanctioned basis."],
@@ -39,6 +39,7 @@ export default function VerificationTab({ findings, selectedId, onOpen, onDecide
       <ul>{SEVERITY_HELP.map(([k, t]) => <li key={k}><strong>{k}</strong> {t}</li>)}</ul>
     </details>
     <BulkBar list={shown} onBulk={onBulk} />
-    <FindingList findings={shown} selectedId={selectedId} onOpen={onOpen} onDecide={onDecide} />
+    {shown.length ? <FindingGroups findings={shown} selectedId={selectedId} onOpen={onOpen} onDecide={onDecide} filtered={sev !== "All" || cat !== "All"} />
+      : <EmptyState icon="search" title="No observations match these filters">Clear a filter to see more.</EmptyState>}
   </div>;
 }

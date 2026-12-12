@@ -21,6 +21,12 @@ Environment variables
 ``MAX_UPLOAD_MB``        Largest accepted request body.
 ``STORE_MAX_MB``         Disk budget for the store; oldest unpinned data is pruned beyond it.
 ``KEEP_RUNS``            Recent runs kept by the retention policy (pinned runs are always kept).
+``DRISHTI_SECRET``       Server secret for signing bearer tokens and the audit chain (auto-generated and
+                         persisted under the store when absent).
+``DRISHTI_ALLOW_HEADER_AUTH``  ``1`` accepts ``X-Officer`` headers as identity (tests / local dev only).
+``AI_SEND_IMAGES``       ``1`` lets drawing page images go to Gemini (default ``0``: text excerpts only).
+``AI_CALLS_PER_RUN``     Cap on Gemini calls spent by one analysis (default 12).
+``RATE_LIMIT_SCALE``     Multiplier for the per-minute rate limits (default 1.0; tests raise it).
 """
 
 from __future__ import annotations
@@ -60,6 +66,13 @@ GEMINI_FALLBACK_MODELS = [
 GEMINI_RPM = int(os.environ.get("GEMINI_RPM", "10"))  # free-tier friendly
 GEMINI_DAILY_CALLS = int(os.environ.get("GEMINI_DAILY_CALLS", "200"))
 GEMINI_CALL_BUDGET = int(os.environ.get("GEMINI_CALL_BUDGET", "60"))  # per job
+# Quota maths: 200 calls/day / 12 per analysis ~ 16 full analyses, and on-demand explains are cached, so ~30
+# typical analyses/day fit when most runs spend 4-6 calls (see docs/OPERATIONS.md).
+AI_CALLS_PER_RUN = max(0, int(os.environ.get("AI_CALLS_PER_RUN", "12")))
+AI_EXPLAIN_TOP_N = max(1, int(os.environ.get("AI_EXPLAIN_TOP_N", "6")))
+AI_SEND_IMAGES = os.environ.get("AI_SEND_IMAGES", "0") == "1"  # privacy: page images stay on the server by default
+TOKEN_TTL_SECS = int(os.environ.get("DRISHTI_TOKEN_TTL_HOURS", "12")) * 3600
+RATE_LIMIT_SCALE = float(os.environ.get("RATE_LIMIT_SCALE", "1.0"))
 MOCK_LLM = env("DRISHTI_MOCK_LLM", "") == "1"
 
 CV_MAX_PAGES = int(os.environ.get("CV_MAX_PAGES", "400"))  # computer vision is sampled beyond this

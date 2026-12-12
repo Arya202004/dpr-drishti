@@ -22,11 +22,11 @@ export function DecisionChip({ finding }) {
 export default function FindingRow({ finding: f, index, selected, onOpen, onDecide }) {
   const stop = fn => e => { e.stopPropagation(); fn(); };
   return <li className={`frow-item ${selected ? "sel" : ""} ${f.decision || ""}`} style={{ animationDelay: Math.min(index, 18) * 28 + "ms" }}>
-    <button type="button" className="frow-main" onClick={() => onOpen(f)} aria-label={`${f.id}: ${f.title}. ${f.severity}. Open evidence`}>
+    <button type="button" className="frow-main" onClick={() => onOpen(f)} aria-describedby={`d-${f.id}`}>
       <SeverityChip sev={f.severity} />
       <span className="frow-body">
-        <strong className="frow-title">{f.title}</strong>
-        <span className="frow-desc small muted">{(f.description || "").slice(0, 170)}</span>
+        <strong className="frow-title" lang="en">{f.id} · {f.title}</strong>
+        <span className="frow-desc small muted" id={`d-${f.id}`} lang="en">{(f.description || "").slice(0, 170)}</span>
       </span>
       <span className="frow-meta">
         <Chip>{f.category}</Chip>

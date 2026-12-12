@@ -105,34 +105,6 @@ def build_structures(run: Dict[str, Any], extractions: List[Dict[str, Any]]) -> 
     return {"documents": docs, "structures": out, "summary": summary, "by_type": by_type}
 
 
-# Known defects planted in the bundled sample DPR (server/demo). Used only to benchmark the sample run.
-_PLANTED = [
-    (
-        "Design speed: 100 km/h in the summary vs 80 km/h in Chapter 3",
-        r"design speed[^:]*: two different values",
-    ),
-    ("Project length: 12.000 km stated vs 11.200 km by chainage", r"project extent|different chainages"),
-    (
-        "Carriageway width: 7.5 m in the summary vs 7.0 m in Chapter 3",
-        r"carriageway[^:]*: two different values",
-    ),
-    (
-        "Design life: 20 years in the summary vs 15 years for traffic",
-        r"design life[^:]*: two different values",
-    ),
-    ("Subgrade CBR: 8 % adopted vs 6 % in test results", r"\bcbr\b[^:]*: two different values"),
-    ("Minor bridge chainage: 15+600 in the DPR vs 15+400 in the schedule", "@differs"),
-    ("Box culvert at 20+300 in the schedule but not in the DPR", "@partial"),
-    ("Civil cost: Rs 185 crore stated vs Rs 34 crore total", r"civil construction cost|conflicting values"),
-    ("Line amount differs from quantity x rate (granular sub-base)", r"quantity . rate|quantity × rate"),
-    ("Column total does not equal the sum of items", r"column total"),
-    (
-        "Widening length does not match the chainage difference (3 reaches)",
-        r"length . chainage difference|length ≠",
-    ),
-]
-
-
 def build_quality(run: Dict[str, Any], structures: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Review-quality figures: evidence rate, officer decisions and precision, confidence mix and (for the
     sample run) the planted-defect benchmark.
@@ -165,17 +137,15 @@ def build_quality(run: Dict[str, Any], structures: Optional[Dict[str, Any]] = No
         "confidence": by_conf,
         "benchmark": None,
     }
-    first = (run.get("docs") or [{}])[0].get("name", "")
-    if first.startswith("Demo DPR"):
-        txt = [(f, (f.get("title", "") + " " + f.get("description", "")).lower()) for f in F]
-        rows = []
-        for label, rx in _PLANTED:
-            if rx.startswith("@"):
-                sm = (structures or {}).get("summary", {})
-                ok = bool(sm.get("differs" if rx == "@differs" else "partial"))
-                rows.append({"defect": label, "found": ok, "by": "Structures register" if ok else ""})
-                continue
-            hit = next((f for f, t in txt if re.search(rx, t, re.I)), None)
-            rows.append({"defect": label, "found": bool(hit), "by": hit.get("title", "")[:90] if hit else ""})
-        Q["benchmark"] = {"rows": rows, "found": sum(r["found"] for r in rows), "total": len(rows)}
+    from .demo.score import is_sample_run, score_run
+
+    if is_sample_run(run):
+
+        sc = score_run(run, structures)
+        Q["benchmark"] = {
+            "rows": sc["rows"], "found": sc["core_found"], "total": sc["core_total"],
+            "extended_found": sc["found"], "extended_total": sc["total"], "severity_ok": sc["severity_ok"],
+            "known_misses": [r["defect"] for r in sc["rows"] if r["known_miss"] and not r["found"]],
+            "notes": sc["notes"],
+        }
     return Q

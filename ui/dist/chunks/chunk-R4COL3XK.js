@@ -1,0 +1,1 @@
+var s="drishti.focus";function o(e,t){try{sessionStorage.setItem(s,JSON.stringify({kind:e,...t}))}catch{}}function n(e){try{let t=JSON.parse(sessionStorage.getItem(s)||"null");if(t&&t.kind===e)return sessionStorage.removeItem(s),t}catch{}return null}export{o as a,n as b};

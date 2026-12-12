@@ -60,13 +60,14 @@ export default function QualityPanel({ run }) {
       </div>
       {B ? (
         <section className="q-bench" aria-labelledby="q-bench-h">
-          <h4 id="q-bench-h" style={{ margin: 0 }}>Sample benchmark: {B.found} of {B.total} planted defects found</h4>
-          <p className="viz-note" style={{ marginTop: 4 }}>The bundled sample DPR contains {B.total} deliberate inconsistencies, so this one run can be scored exactly. It is a small, self-made check on a single document and <b>not a statistical claim</b> about accuracy on real DPRs. Misses are shown as they are.</p>
+          <h4 id="q-bench-h" style={{ margin: 0 }}>Sample benchmark: {B.extended_found ?? B.found} of {B.extended_total ?? B.total} planted defects found</h4>
+          <p className="viz-note" style={{ marginTop: 4 }}>The bundled sample documents contain {B.extended_total ?? B.total} deliberate inconsistencies ({B.found} of {B.total} in the original core set; {B.severity_ok ?? 0} caught at the severity a careful reviewer would give). It is a small, self-made check and <b>not a statistical claim</b> about accuracy on real DPRs. Known misses are kept in the list and shown as misses.</p>
           <ul>
             {B.rows.map((r, i) => (
-              <li key={i}>
+              <li key={r.id || i}>
                 <Icon name={r.found ? "ok" : "fail"} className={r.found ? "ok" : "miss"} label={r.found ? "Found" : "Missed"} />
-                <span style={{ flex: 1 }}>{r.defect}<div className="q-by">{r.found ? `Found by: ${r.by}` : "Not detected"}</div></span>
+                <span style={{ flex: 1 }}>{r.id ? r.id + " - " : ""}{r.defect}
+                  <div className="q-by">{r.found ? `Found by: ${r.by || "Structures register"}${r.severity ? ` (${r.severity}${r.severity_ok ? "" : `, expected ${r.expected_severity}`})` : ""}` : r.known_miss ? "Known miss: not detected" : "Not detected"}</div></span>
               </li>
             ))}
           </ul>

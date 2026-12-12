@@ -23,7 +23,7 @@ from .. import config
 
 SHOWCASE_DIR = pathlib.Path(__file__).resolve().parent
 DEMO_DIR = SHOWCASE_DIR.parent / "demo"
-_FILES = {"demo_dpr.pdf", "demo_schedule.xlsx", "demo_alignment.kmz"}
+_FILES = {"demo_dpr.pdf", "demo_schedule.xlsx", "demo_boq.xlsx", "demo_drawings.pdf", "demo_alignment.kmz"}
 
 
 def install() -> List[str]:

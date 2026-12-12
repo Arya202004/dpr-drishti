@@ -2,33 +2,84 @@
 
 **Evidence-linked review of Detailed Project Reports for highway projects. The officer decides.**
 
-*Drishti* means vision. DPR Drishti reads a Detailed Project Report together with its technical schedules, drawings, BOQ
-and alignment file, and gives the reviewing engineer a ranked list of observations: deviations from IRC / MoRTH
-requirements, arithmetic and chainage errors, and inconsistencies between documents. Every observation points to the
-document, page, table, value and clause it rests on. The tool assists; accepting, dismissing and approving remain human
-decisions recorded in a tamper-evident log.
+*Drishti* means vision. A Section Officer uploads a Detailed Project Report (DPR) together with its technical
+schedules, bill of quantities, drawings and surveyed alignment, and gets a ranked list of observations: arithmetic
+and chainage errors, values that contradict each other, structures that disagree between documents, and deviations
+from a reference standard. **Every observation opens onto the page, the quoted text and the recomputed value it
+rests on.** The tool assists. Accepting, dismissing and approving stay human decisions, recorded in a tamper-evident
+log across four approval levels.
 
 Built for the NHAI Innovation Hackathon 8.0. English and Hindi interface.
 
+![Review overview](docs/img/02-review-overview.png)
+
+## Try it in two minutes
+
+1. Start the server (see [Quick start](#quick-start)) and open <http://localhost:8080>.
+2. Press **Try a sample DPR**. A fictional 12 km four-laning project is analysed in a few seconds: a 16-page DPR, a
+   technical schedule, a bill of quantities, a three-sheet drawing set and an alignment file.
+3. Open a Critical observation. The evidence drawer shows the page image with the offending row boxed, the quote, and
+   the arithmetic recomputed.
+4. Open **Map** (red and orange pins on a satellite or street map) and **3D corridor**.
+5. Follow [docs/EVALUATOR_GUIDE.md](docs/EVALUATOR_GUIDE.md) for a five-minute guided path, including the approval
+   levels and what the tool cannot do.
+
+Nothing needs an AI key: every check runs in rules-only mode. Two pre-computed "saved analyses" of the sample ship with
+the repository so the full output can be inspected even with no network or quota.
+
+## What it does
+
+| Step | What happens | Where |
+|---|---|---|
+| Upload | DPR (PDF, DOCX, XLSX, PPTX), schedules, BOQ, drawings (PDF, DXF), alignment (KML, KMZ, CSV) | Home |
+| Understand | Pages, tables, chainages, design parameters and IRC / MoRTH citations are extracted | `server/ingest`, `server/intel` |
+| Verify | Deterministic checks give observations with severity, confidence, evidence and a stated reason | `server/verify` |
+| Decide | The officer accepts or dismisses each observation, with a written reason for Critical and Major | Review |
+| Approve | Four levels, each with its own view; returns need a reason; every action is hash-chained | Approvals |
+
 ## Features
 
-- **Verification**: structure, design parameters, code citations, arithmetic, chainage maths, internal consistency,
-  document integrity. Severity (Critical / Major / Minor / Advisory) with a stated reason and a confidence value.
-  "Insufficient evidence" is a valid outcome.
-- **Evidence drawer**: page image with the cited value highlighted, quote check, requirement relied on, suggested action;
-  keyboard shortcuts (A accept, D dismiss, J / K next / previous).
-- **Supporting documents and cross-validation**: schedules, drawings, BOQ, alignment and other reports are compared with the
-  DPR (parameter matrix, extents, structure registers, cost totals).
-- **Visualisations**: alignment map (satellite / street, chainage labels, severity pins, go-to-chainage), 3D corridor
-  (orbit, fly-along, drive-through), drawing viewer with evidence pins, structures register, review-quality panel,
-  severity donut, category bars, chainage heat-strip, approval funnel. KMZ export for Google Earth.
-- **Four-level approval**: a different, purpose-built view per level (Scrutiny desk, Technical review, Decision brief,
-  Sanction console), return-with-reason, approve with conditions, hash-chained audit timeline.
-- **Saved analyses**: every run is kept; "Recent analyses" under each upload section reopens a result without re-analysis.
-  Two pre-computed showcase analyses ship with the repository.
-- **Exports**: XLSX, DOCX, JSON, CSV, print view.
-- **Limits-aware**: works fully without an AI key; quota, rate limit, circuit breaker, job queue and retention are built in.
-- **Accessible**: keyboard operable, visible focus, reduced-motion support, light and dark themes, responsive down to 375 px.
+- **Verification.** Document structure, design parameters, code citations (missing edition, superseded edition),
+  arithmetic (column totals, quantity x rate = amount), chainage maths (extent, gaps, stated length against chainage
+  difference, curve length L = pi R delta / 180), internal consistency, document integrity. Severity is Critical,
+  Major, Minor or Advisory with a stated reason and a confidence value. "Insufficient evidence" is a valid outcome.
+- **Evidence drawer.** Page image with the cited value highlighted, a check that the quote occurs on the cited page,
+  the requirement relied on, a suggested action. Keyboard: A accept, D dismiss, J / K next / previous.
+- **Cross-validation.** Schedules, BOQ, drawings, alignment and other reports are compared with the DPR: parameter
+  matrix, project extent, structure registers (same type within 250 m is the same structure), BOQ totals against the DPR
+  cost, drawing sheet coverage, structures drawn but not scheduled.
+- **Visual review.** Alignment map (satellite or street, chainage labels, severity pins, go-to-chainage), 3D corridor
+  (orbit, fly-along, drive-through), drawing viewer with title-block metadata and pins at the evidence location,
+  structures register, review-quality panel, severity donut, category bars, chainage heat-strip, approval funnel,
+  observations as KMZ for Google Earth.
+- **Four-level approval.** Scrutiny desk, Technical review, Decision brief, Sanction console. Final approval is refused
+  while a confirmed Critical is open unless the officer approves with conditions and writes a rationale.
+- **Saved analyses.** Every run is kept; the "Recent analyses" list under each upload section reopens a result without
+  re-analysis or an AI call.
+- **Exports.** JSON, CSV, XLSX, DOCX, a full report and a summary (DOCX), extraction workbook, KMZ, print view.
+- **Limits-aware.** Works without an AI key. Quota counter, rate limit, circuit breaker, response cache, job queue,
+  upload caps and retention are built in. See [docs/OPERATIONS.md](docs/OPERATIONS.md).
+- **Accessible.** Keyboard operable, visible focus, reduced-motion support, light and dark themes, responsive down to
+  375 px.
+
+## Honest limits
+
+Read [docs/ETHICS.md](docs/ETHICS.md) for the full statement. In short:
+
+- **It is an assistant, not an approver.** No path in the product approves a DPR automatically.
+- **The IRC / MoRTH baseline is not an official clause library.** It is mined from one public reference DPR and a
+  public edition catalogue, so most "deviation" findings read "differs from the reference project". Verified rule packs
+  are supplied by the officer as a spreadsheet template.
+- **The benchmark is self-made.** The bundled sample carries 23 planted defects; three of them are known misses that
+  are listed on purpose (`server/demo/ground_truth.json`). That is a regression guard, not an accuracy claim.
+  Precision and recall on real DPRs have not been measured.
+- **Severity is calibrated by rules.** Confidence is the tool's own estimate, not a probability.
+- **Drawing geometry is not interpreted.** Sheets are read from text layers, title blocks and optional OCR.
+- **AI is an enhancer.** When a key is configured, short text excerpts (never uploaded files; page images only if the
+  operator opts in) go to Google's Gemini API to word observations or summarise a report. Exactly what is sent is
+  listed in [docs/ETHICS.md](docs/ETHICS.md#privacy-what-leaves-the-server).
+- **Sign-in is a demonstration.** Role and name, no password; roles are attribution, not access control, until
+  single sign-on is added ([docs/SECURITY.md](docs/SECURITY.md)).
 
 ## Architecture
 
@@ -51,12 +102,13 @@ flowchart LR
     LLM -.-> G[(Gemini API)]
 ```
 
-Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/TECHNICAL.md](docs/TECHNICAL.md), [docs/API.md](docs/API.md).
+Details: [docs/TECHNICAL.md](docs/TECHNICAL.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
+[docs/API.md](docs/API.md).
 
 ## Quick start
 
-Requirements: Python 3.11 or newer. Optional: the Tesseract binary (OCR of scanned pages). Node is needed only to rebuild
-the UI; `ui/dist` is included.
+Requirements: Python 3.11 or newer. Optional: the Tesseract binary (OCR of scanned pages). Node is needed only to
+rebuild the UI; `ui/dist` is included.
 
 **Windows**
 
@@ -64,7 +116,6 @@ the UI; `ui/dist` is included.
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-set GEMINI_API_KEY=            & rem optional
 python -m server.app
 ```
 
@@ -75,32 +126,38 @@ or double-click `START_DPR_DRISHTI.bat`. Open <http://localhost:8080>.
 ```sh
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-export GEMINI_API_KEY=...      # optional
 ./run.sh                       # or: gunicorn -w 1 --threads 8 -t 300 -b 0.0.0.0:8080 server.app:app
 ```
 
-Click **Try a sample DPR** on the home page for a guided run. Demonstration sign-in: pick a level, a role and a name
-(no password).
+Optional AI wording: `export GEMINI_API_KEY=...` before starting. The key is read from the environment only; it is
+never written to disk or sent to the browser.
 
-Rebuilding the UI: `NODE_PATH=<dir with react, react-dom, react-icons, esbuild, three> ESBUILD=<esbuild binary> sh ui/build.sh`.
+Demonstration sign-in: pick a level, a role and a name (no password).
+
+Rebuild the UI: `NODE_PATH=<dir with react, react-dom, react-icons, esbuild, three> ESBUILD=<esbuild binary> sh ui/build.sh`.
+
+Regenerate the sample files and their ground truth: `python -m server.demo.make_demo`, then
+`python -m server.showcase.build` to refresh the saved analyses.
 
 ## Configuration
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `GEMINI_API_KEY` | unset | Enables AI wording and summaries. Read from the environment only; never stored or sent to the browser. |
+| `GEMINI_API_KEY` | unset | Enables AI wording and summaries. |
 | `GEMINI_DAILY_CALLS` | 200 | Daily call cap; afterwards the AI state is `exhausted` and rules-only review continues. |
 | `GEMINI_RPM` | 10 | Requests per minute (token bucket). |
-| `GEMINI_CALL_BUDGET` | 60 | Calls per analysis job. |
+| `AI_CALLS_PER_RUN` | 12 | Calls one analysis may spend. |
+| `AI_SEND_IMAGES` | 0 | `1` lets drawing page images go to Gemini. Default keeps images on the server. |
 | `MAX_JOBS` | 2 | Concurrent analyses; others wait with a visible queue position. |
 | `MAX_UPLOAD_MB` | 3072 | Largest accepted request body. |
 | `MAX_PAGES_PER_RUN` | 3000 | Refuses larger DPR sets (split into volumes). |
 | `STORE_MAX_MB` | 4096 | Disk budget; oldest unpinned runs and orphaned uploads are pruned beyond it. |
-| `KEEP_RUNS` | 40 | Recent runs kept (pinned showcase runs always kept). |
+| `KEEP_RUNS` | 40 | Recent runs kept (pinned saved analyses are always kept). |
 | `CV_MAX_PAGES` | 400 | Computer-vision features are sampled beyond this many pages. |
 | `OCR_ENABLED` | 1 | Tesseract fallback for scanned pages. |
 | `DRISHTI_STORE` | `./store` | Data directory. |
-| `DRISHTI_WORKERS` | cpu - 1 | PDF page workers. |
+| `DRISHTI_SECRET` | generated | Signs bearer tokens and the audit chain; generated and kept in the store if unset. |
+| `DRISHTI_ALLOW_HEADER_AUTH` | unset | `1` accepts `X-Officer` headers (tests and local development only). |
 | `DRISHTI_MOCK_LLM` | unset | `1` swaps Gemini for an offline test double. |
 | `PORT` | 8080 | Port for `python -m server.app`. |
 
@@ -118,41 +175,43 @@ python -m pytest tests -q
 python tests/benchmark.py        # seeded-error sample benchmark, see docs/BENCHMARK.md
 ```
 
-The suite runs against an isolated temporary store with the offline AI double and includes the sample-run regression
-(all 11 planted defects found).
+The suite runs against an isolated temporary store with the offline AI double and includes the sample-run regression.
 
-## Ethics and limits
+## Documentation
 
-- The tool never approves anything. Observations are advisory and every one is marked for officer review.
-- Every claim cites its evidence; unsupported claims are not shown, and "insufficient evidence" is a legitimate result.
-- Confidence is the tool's own estimate and is shown so that the officer can weigh it.
-- Documents stay on the server; nothing is shared. The AI model, when enabled, receives only the text needed for a given
-  explanation, and its output is discarded if it contains a figure that is not in the evidence.
-- The IRC / MoRTH baseline comes from one public reference document and a public edition catalogue, not an official clause
-  library.
-- The benchmark is a small self-made sample, not a statistical claim about accuracy on real DPRs
-  ([docs/BENCHMARK.md](docs/BENCHMARK.md)). Drawing geometry is not interpreted.
-- Sign-in is a demonstration; production use needs single sign-on.
+| For | Read |
+|---|---|
+| Judges | [docs/EVALUATOR_GUIDE.md](docs/EVALUATOR_GUIDE.md) |
+| Section Officers, per approval level | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) |
+| Responsible use, privacy, bias, misuse | [docs/ETHICS.md](docs/ETHICS.md) |
+| Questions people ask | [docs/FAQ.md](docs/FAQ.md) |
+| How it works | [docs/TECHNICAL.md](docs/TECHNICAL.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| HTTP routes | [docs/API.md](docs/API.md) |
+| Running and cost | [docs/OPERATIONS.md](docs/OPERATIONS.md) |
+| Security | [docs/SECURITY.md](docs/SECURITY.md) |
+| Measured accuracy | [docs/BENCHMARK.md](docs/BENCHMARK.md) |
+| History | [CHANGELOG.md](CHANGELOG.md) |
 
 ## Project structure
 
 ```
 server/            Flask application
-  api/             HTTP blueprints (runs, verify, support, reports, approval, history, system, ...)
+  api/             HTTP blueprints (runs, verify, support, reports, approval, history, system, demo, ...)
   ingest/ cv/      PDF / Office / DXF / KML readers, page visuals, OCR
   intel/           outline, parameters, citations, chainages
   verify/          checks and cross-document validation
   llm/             Gemini client, quota budget, circuit breaker, cache
   report/          page renderer, XLSX / DOCX exports
   approval.py workflow.py officers.py history.py retention.py alignment.py registry.py insights.py
-  showcase/ demo/  pre-computed analyses and the bundled sample DPR
+  demo/            fictional sample project, its generator and ground truth
+  showcase/        pre-computed saved analyses of the sample
 ui/
   src/app/         shell, router, API client, i18n, motion, primitives
   src/pages/       Home, Review, Library, Report, Approvals, Standards, History
   src/features/    review, approval, library, report, geo (map, 3D), drawings, charts, structures, quality
   build.sh         esbuild bundling to ui/dist
-tests/             pytest suite and benchmark
-docs/              API, architecture, operations, technical notes, benchmark
+tests/             pytest suite, benchmark and seeded-defect corpus
+docs/              guides, API, architecture, operations, security, ethics, benchmark
 deploy/            VM setup script
 ```
 

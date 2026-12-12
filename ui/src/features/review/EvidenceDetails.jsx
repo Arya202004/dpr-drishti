@@ -43,21 +43,21 @@ export default function EvidenceDetails({ finding: f, evidenceIndex, onSelectEvi
   return <div className="ed stack">
     <p className="ed-desc">{f.description}</p>
     {isInsufficient(f) && <Callout tone="warn" icon="alert"><strong>Insufficient evidence.</strong> The quoted text could not be matched to the cited page, or no evidence is attached. Treat this as a prompt to check the source, not as a finding.</Callout>}
-    {f.ai_observation && <div className="ed-ai card flat"><h4><Icon name="sparkles" /> AI review <Chip tone="accent">grounded in evidence</Chip></h4>
+    {f.ai_observation && <div className="ed-ai card flat"><h3><Icon name="sparkles" /> AI review <Chip tone="accent">grounded in evidence</Chip></h3>
       <p>{f.ai_observation}</p>{f.ai_action && <p><strong>Suggested action:</strong> {f.ai_action}</p>}
       <p className="tiny muted">Drafted by an AI language model from the evidence shown; the officer decides.</p></div>}
     {aiSlot}
-    <section aria-label="Evidence"><h4>Evidence</h4>
+    <section aria-label="Evidence"><h3>Evidence</h3>
       {(f.evidence || []).length ? <ul className="ev-list">{f.evidence.map((e, i) => <EvidenceItem key={i} e={e} on={i === evidenceIndex} onSelect={() => onSelectEvidence(i)} />)}</ul>
         : <p className="muted small">No evidence items are attached to this observation.</p>}
     </section>
-    {rq.text && <section aria-label="Requirement"><h4>Basis relied on</h4>
+    {rq.text && <section aria-label="Requirement"><h3>Basis relied on</h3>
       <p className="small">{rq.text}</p><div className="row">{rq.status && <Chip tone="accent">{rq.status}</Chip>}{rq.source && <span className="tiny muted">{rq.source}</span>}</div>
       {rq.clause_note && <p className="small muted">{rq.clause_note}</p>}</section>}
     {f.severity_reason && <p className="small"><strong>{`Why ${f.severity}:`}</strong> {f.severity_reason}</p>}
-    <section aria-label="Confidence"><h4>Confidence</h4>
+    <section aria-label="Confidence"><h3>Confidence</h3>
       <div className="row small"><strong className="tnum">{conf}%</strong><span className="muted">{band(f.confidence ?? 0)} · check {f.check} · {f.grounded === true ? "all evidence verified in source" : f.grounded === false ? "some evidence unverified" : "derived by calculation"}</span></div>
       <Meter value={f.confidence ?? 0} label={`Confidence ${conf} percent`} /></section>
-    <section aria-label="Suggested action"><h4>Suggested compliance action</h4><p>{f.action}</p></section>
+    <section aria-label="Suggested action"><h3>Suggested compliance action</h3><p>{f.action}</p></section>
   </div>;
 }

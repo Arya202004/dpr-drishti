@@ -23,6 +23,7 @@ from ..intel import chainage as CH
 from ..intel.textutil import flat
 from .common import Ctx, ev, add, numclose
 from . import checks_integrity as I, checks_estimate as E
+from .schedule_match import register_items, match_registers
 from .evidence import enrich, verify_quotes, attach_reason
 
 CATEGORIES = [
@@ -291,7 +292,8 @@ def cross_extent(ctx: Ctx, dpr: List[Dict[str, Any]], supports: List[tuple]) -> 
     lo, hi = a * 1000 - 5, b * 1000 + 5
     for s, cat in supports:
         found = CH.project_extent(s["pages"])
-        diff = [x for x in found if abs(x[0] - a) > 0.01 or abs(x[1] - b) > 0.01]
+        # a supporting sheet may legitimately cover one reach; only a range that leaves the DPR's extent is a conflict
+        diff = [x for x in found if x[0] < a - 0.01 or x[1] > b + 0.01]
         if (
             found
             and len(diff) == len(found)
@@ -303,7 +305,7 @@ def cross_extent(ctx: Ctx, dpr: List[Dict[str, Any]], supports: List[tuple]) -> 
                 ctx,
                 "cross.extent",
                 "Cross-document",
-                "Advisory" if (x[0] >= a - 0.01 and x[1] <= b + 0.01) else "Major",
+                "Major",
                 f"Project extent differs: DPR km {a:g}–{b:g}, {s['name'][:40]} km {x[0]:g}–{x[1]:g}",
                 f"“{s['name']}” declares a different project extent from the DPR.",
                 [
@@ -689,22 +691,21 @@ def _structs(doc):
 
 
 def _reg_counts(doc):
+    """Count structure rows per class in a document (rows with a chainage and a structure type)."""
     n = collections.Counter()
-    for p in doc["pages"]:
-        for t in p.get("tables", []):
-            for r in t["rows"]:
-                j = " ".join(str(x or "") for x in r)
-                if CH.CH.search(j):
-                    for cls, rx in I.CLASSES:
-                        if re.search(rx, j, re.I):
-                            n[cls] += 1
-                            break
+    for it in register_items(doc):
+        n[it["cls"]] += 1
     return n
 
 
 def cross_schedule(ctx: Ctx, dpr: List[Dict[str, Any]], supports: List[tuple], info: Dict[str, Any]) -> None:
     """The technical schedules are the anchor: every other document is checked against the structures they
     list.
+
+    Each other document is matched to the schedule structure by structure
+    (:func:`server.verify.schedule_match.match_registers`) and the differences are reported under their own
+    heading: missing, extra, moved chainage, different type, different span. A schedule from which no structure
+    could be read is reported instead of being ignored silently.
 
     Args:
         ctx: Check context.
@@ -721,92 +722,139 @@ def cross_schedule(ctx: Ctx, dpr: List[Dict[str, Any]], supports: List[tuple], i
     info["docs"] = []
     if not sch:
         return
-    S = collections.defaultdict(list)
+    S, per_sched = [], {}
     for s in sch:
-        for x in _structs(s):
-            S[x["cls"]].append(dict(x, doc=s))
+        items = [dict(x, doc=s) for x in register_items(s)]
+        per_sched[s["id"]] = len(items)
+        S += items
+        if not items and s["kind"] != "kml":
+            add(
+                ctx,
+                "schedule.unreadable",
+                "Cross-document",
+                "Advisory",
+                f"No structures could be read from the schedule {s['name'][:40]}",
+                "The file was read, but no row combining a structure type with a chainage was found, so it could "
+                "not be compared with the DPR. The chainages may be written in an unusual style or the table may be "
+                "split across unrecognised columns.",
+                [ev(s, 1, (s["pages"][0].get("text") or "")[:160], "support")],
+                action="Check the file layout (one structure per row with chainage and type) and upload it again.",
+                conf=0.5,
+                tags=["schedule-anchor"],
+            )
     others = [(d, "dpr") for d in dpr] + [(s, c) for s, c in supports if c != "schedules"]
     counts = {}
     for d, c in others:
-        it = _structs(d)
+        items = register_items(d)
         counts[d["id"]] = _reg_counts(d)
-        info["docs"].append({"name": d["name"], "category": c, "structures": len(it)})
-        miss, extra = [], []
-        for cls, sitems in S.items():
-            ditems = [x for x in it if x["cls"] == cls]
-            if len(ditems) < 3:
-                continue
-            miss += [
-                (cls, x, ditems[0]) for x in sitems if not any(abs(y["ch"] - x["ch"]) <= 20 for y in ditems)
-            ]
-            extra += [
-                (cls, y, sitems[0]) for y in ditems if not any(abs(y["ch"] - x["ch"]) <= 20 for x in sitems)
-            ]
+        info["docs"].append({"name": d["name"], "category": c, "structures": len(items)})
+        if len(items) < 3 or not S:
+            continue
         role = "dpr" if c == "dpr" else "support"
-        if miss:
-            cls, x, y0 = miss[0]
-            by = collections.Counter(m[0] for m in miss)
+        m = match_registers(S, items)
+        nm = d["name"][:40]
+        req = {
+            "text": "Every structure in the technical schedule must be carried into the DPR, drawings and BOQ",
+            "source": "schedule-anchored cross-validation",
+            "status": "verified comparison",
+        }
+
+        def pair_ev(s_it, o_it, label):
+            return [
+                ev(s_it["doc"], s_it["page"], " | ".join(s_it["row"]), "support", value=label[0], table=s_it["table"]),
+                ev(d, o_it["page"], " | ".join(o_it["row"]), role, value=label[1], table=o_it["table"]),
+            ]
+
+        if m["missing"]:
+            x = m["missing"][0]
+            by = collections.Counter(i["cls"] for i in m["missing"])
             add(
                 ctx,
                 "schedule.missing",
                 "Cross-document",
                 "Major",
-                f"{len(miss)} structure(s) in the Technical Schedule are not found in {d['name'][:40]}",
-                (
-                    "Listed in the schedule but absent (by type and chainage ±20 m) from a register of the "
-                    "same type in this document: "
-                )
-                + ", ".join(f"{k} ×{v}" for k, v in by.most_common(4))
-                + f". First: {cls} at {CH.fmt(x['ch'])}.",
+                f"{len(m['missing'])} structure(s) in the Technical Schedule are not found in {nm}",
+                "Listed in the schedule but absent (by type and chainage ±20 m) from the register of this "
+                "document: " + ", ".join(f"{k} ×{v}" for k, v in by.most_common(4))
+                + f". First: {x['cls']} at {CH.fmt(x['ch'])}.",
                 [
-                    ev(
-                        x["doc"],
-                        x["page"],
-                        " | ".join(x["row"]),
-                        "support",
-                        value=CH.fmt(x["ch"]),
-                        table=x["table"],
-                    ),
-                    ev(d, y0["page"], " | ".join(y0["row"]), role, value="not listed", table=y0["table"]),
+                    ev(x["doc"], x["page"], " | ".join(x["row"]), "support", value=CH.fmt(x["ch"]), table=x["table"]),
+                    ev(d, items[0]["page"], " | ".join(items[0]["row"]), role, value="not listed", table=items[0]["table"]),
                 ],
-                requirement={
-                    "text": "Every structure in the technical schedule must be carried into the DPR, drawings and BOQ",
-                    "source": "schedule-anchored cross-validation",
-                    "status": "verified comparison",
-                },
+                requirement=req,
                 action="Confirm whether the structure was dropped or re-chainaged; update the document or the schedule.",
                 conf=0.55,
                 tags=["schedule-anchor"],
             )
-        if extra:
-            cls, y, x0 = extra[0]
-            by = collections.Counter(m[0] for m in extra)
+        if m["extra"]:
+            y = m["extra"][0]
+            by = collections.Counter(i["cls"] for i in m["extra"])
             add(
                 ctx,
                 "schedule.extra",
                 "Cross-document",
                 "Major",
-                f"{len(extra)} structure(s) in {d['name'][:40]} are not in the Technical Schedule",
-                "Present in this document but not in the schedule: "
-                + ", ".join(f"{k} ×{v}" for k, v in by.most_common(4))
-                + f". First: {cls} at {CH.fmt(y['ch'])}.",
+                f"{len(m['extra'])} structure(s) in {nm} are not in the Technical Schedule",
+                "Present in this document but not in the schedule: " + ", ".join(f"{k} ×{v}" for k, v in by.most_common(4))
+                + f". First: {y['cls']} at {CH.fmt(y['ch'])}.",
                 [
                     ev(d, y["page"], " | ".join(y["row"]), role, value=CH.fmt(y["ch"]), table=y["table"]),
-                    ev(
-                        x0["doc"],
-                        x0["page"],
-                        " | ".join(x0["row"]),
-                        "support",
-                        value="not listed",
-                        table=x0["table"],
-                    ),
+                    ev(S[0]["doc"], S[0]["page"], " | ".join(S[0]["row"]), "support", value="not listed", table=S[0]["table"]),
                 ],
-                requirement={
-                    "text": "Structures in the DPR, drawings and BOQ must be covered by the technical schedule",
-                    "source": "schedule-anchored cross-validation",
-                    "status": "verified comparison",
-                },
+                requirement=req,
                 action="Add the structure to the schedule or remove it from the other document.",
+                conf=0.55,
+                tags=["schedule-anchor"],
+            )
+        if m["shift"]:
+            s_it, o_it = m["shift"][0]
+            add(
+                ctx,
+                "schedule.chainage_shift",
+                "Cross-document",
+                "Major",
+                f"{len(m['shift'])} structure(s) sit at a different chainage in the schedule and in {nm} "
+                f"(e.g. {CH.fmt(s_it['ch'])} vs {CH.fmt(o_it['ch'])})",
+                f"The same type of structure is listed {abs(s_it['ch'] - o_it['ch']):.0f} m apart in the two documents "
+                f"({s_it['cls']}: schedule {CH.fmt(s_it['ch'])}, document {CH.fmt(o_it['ch'])}). A structure that moved is "
+                "reported here once instead of as one missing and one extra.",
+                pair_ev(s_it, o_it, (CH.fmt(s_it["ch"]), CH.fmt(o_it["ch"]))),
+                requirement=req,
+                action="Confirm the correct chainage and align the schedule and the document.",
+                conf=0.6,
+                tags=["schedule-anchor"],
+            )
+        if m["type"]:
+            s_it, o_it = m["type"][0]
+            add(
+                ctx,
+                "schedule.type_mismatch",
+                "Cross-document",
+                "Major",
+                f"{len(m['type'])} structure(s) have a different type in the schedule and in {nm} "
+                f"(e.g. {CH.fmt(s_it['ch'])}: {s_it['cls']} vs {o_it['cls']})",
+                f"At {CH.fmt(s_it['ch'])} the schedule lists a {s_it['cls']} and this document a {o_it['cls']}.",
+                pair_ev(s_it, o_it, (s_it["cls"], o_it["cls"])),
+                requirement=req,
+                action="Confirm the structure type; quantities and drawings depend on it.",
+                conf=0.6,
+                tags=["schedule-anchor"],
+            )
+        if m["span"]:
+            s_it, o_it = m["span"][0]
+            fs = lambda sp: " x ".join(f"{v:g}" for v in sp)  # noqa: E731
+            add(
+                ctx,
+                "schedule.span_mismatch",
+                "Cross-document",
+                "Major",
+                f"{len(m['span'])} structure(s) have a different span in the schedule and in {nm} "
+                f"(e.g. {CH.fmt(s_it['ch'])}: {fs(s_it['span'])} vs {fs(o_it['span'])} m)",
+                f"The {s_it['cls']} at {CH.fmt(s_it['ch'])} is {fs(s_it['span'])} m in the schedule and "
+                f"{fs(o_it['span'])} m in this document.",
+                pair_ev(s_it, o_it, (fs(s_it["span"]), fs(o_it["span"]))),
+                requirement=req,
+                action="Confirm the span; it drives the structure cost and the waterway.",
                 conf=0.55,
                 tags=["schedule-anchor"],
             )

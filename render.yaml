@@ -1,4 +1,4 @@
-﻿services:
+services:
   - type: web
     name: dpr-drishti
     runtime: python
@@ -10,3 +10,7 @@
         value: 3.11.9
       - key: GEMINI_API_KEY
         sync: false
+      - key: DRISHTI_SECRET
+        generateValue: true
+      - key: AI_SEND_IMAGES
+        value: "0"

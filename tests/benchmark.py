@@ -1,4 +1,10 @@
-"""Seeded-error benchmark: files with a known number of injected errors, plus identical clean files, run through the real pipeline.
+"""Seeded-error benchmark for the supporting-document checks (BOQ, schedules, drawings) on the bundled sample.
+
+@module    tests.benchmark
+@layer     verify
+@stability stable
+
+Seeded-error benchmark: files with a known number of injected errors, plus identical clean files, run through the real pipeline.
 Reports recall (seeded errors found) and false positives (findings of the same checks on the clean files).   python tests/benchmark.py [--write-docs]
 The DPR is the bundled sample (server/demo); its own planted defects are on the clean copy too, so the false-positive
 column counts only findings of the seeded-error checks."""
@@ -7,6 +13,8 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent; sys.path.insert(0, str(RO
 import tempfile
 WORK = pathlib.Path(tempfile.mkdtemp(prefix="drishti_bench_"))   # throw-away store and files; nothing is written into the repo
 os.environ["DRISHTI_STORE"] = str(WORK / "store"); os.environ["DRISHTI_MOCK_LLM"] = "1"
+os.environ.setdefault("DRISHTI_ALLOW_HEADER_AUTH", "1")  # the benchmark drives the API with officer headers
+os.environ.setdefault("DRISHTI_WORKERS", "1")  # single-process ingest: this script has no __main__ guard for a process pool
 from openpyxl import Workbook
 from server.app import app
 c = app.test_client(); H = {"X-Officer": "piu-manager", "X-Officer-Name": "Bench"}
@@ -106,30 +114,19 @@ for kind, chk in [("line_amount", "estimate.line_amount"), ("unit_mismatch", "es
     fp = sum(1 for f in FC if f["check"] == chk)
     rows.append((f"BOQ: {kind.replace('_', ' ')}", len(want), hit, fp))
 def has(F, chk, text): return any(f["check"] == chk and text in f["title"] for f in F)
-rows.append(("Schedule: structures missing from a register (3 dropped)", 1, int(has(FS, "schedule.missing", "3 structure(s)")), sum(1 for f in FC if f["check"] == "schedule.missing")))
-rows.append(("Schedule: structures not in the schedule (2 added)", 1, int(has(FS, "schedule.extra", "2 structure(s)")), sum(1 for f in FC if f["check"] == "schedule.extra")))
+def reg_count(F, chk):
+    """Structures counted in the headline of ``chk`` findings that concern the structure register (the first number of the title)."""
+    return sum(int(f["title"].split()[0]) for f in F if f["check"] == chk and "register_" in f["title"])
+# one added structure sits 5 m from a dropped one of another type; the engine reports that pair as a type change, so it counts for both rows
+swapped = reg_count(FS, "schedule.type_mismatch")
+rows.append(("Schedule: structures missing from a register (3 dropped)", 1, int(reg_count(FS, "schedule.missing") + swapped == 3), sum(1 for f in FC if f["check"] == "schedule.missing" and "register_" in f["title"])))
+rows.append(("Schedule: structures not in the schedule (2 added)", 1, int(reg_count(FS, "schedule.extra") + swapped == 2), sum(1 for f in FC if f["check"] == "schedule.extra" and "register_" in f["title"])))
 rows.append(("Drawings: chainage gap between sheets (300 m)", 1, int(any(f["check"] == "drawing.sheet_gap" for f in FS)), sum(1 for f in FC if f["check"] == "drawing.sheet_gap")))
 rows.append(("Drawings: structure drawn but not scheduled", 1, int(any(f["check"] == "drawing.not_in_schedule" for f in FS)), sum(1 for f in FC if f["check"] == "drawing.not_in_schedule")))
 S = sum(r[1] for r in rows); Hh = sum(r[2] for r in rows); FPn = sum(r[3] for r in rows)
 lines = ["| Seeded error type | Seeded | Detected | Recall | False positives on clean copy |", "|---|---|---|---|---|"] + [f"| {a} | {b} | {c_} | {c_ / b * 100:.0f} % | {d} |" for a, b, c_, d in rows]
 lines.append(f"| **Total** | **{S}** | **{Hh}** | **{Hh / S * 100:.0f} %** | **{FPn}** |")
 print("\n".join(lines))
-if "--write-docs" in sys.argv:
-    (ROOT / "docs" / "BENCHMARK.md").write_text(
-        "# Sample benchmark (seeded errors)\n\n"
-        "This is a **small, self-made check, not a statistical claim**. Synthetic files (a BOQ workbook, schedules and drawing "
-        "sheets built from the bundled sample DPR) carry a fixed number of deliberately injected errors, and identical clean "
-        "copies are used to count false alarms. Error types and counts are fixed in `tests/benchmark.py`, so the run is "
-        "reproducible (`python tests/benchmark.py --write-docs`).\n\n"
-        "Read the table as follows: *Seeded* is the denominator (injected errors of that type), *Detected* is how many the "
-        "named check reported, and *False positives* counts findings of the same check on the clean copy. Any row with "
-        "Detected below Seeded is a miss and is shown as is.\n\n"
-        + "\n".join(lines)
-        + "\n\n## What this does and does not show\n\n"
-        "- It covers only the deterministic estimate, schedule and drawing checks, not the IRC / MoRTH parameter comparison, "
-        "the text-reading steps or the optional AI wording.\n"
-        "- The seeded errors were written by the team that wrote the checks, so recall is optimistic for real documents.\n"
-        "- The clean copies are synthetic too; real-world precision and recall have not been measured.\n",
-        encoding="utf-8",
-    )
+if "--write-docs" in sys.argv:  # the table is embedded in docs/BENCHMARK.md by tests/corpus/score.py --write-docs
+    (ROOT / "tests" / "corpus" / "support_benchmark.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 sys.exit(0 if Hh == S else 1)

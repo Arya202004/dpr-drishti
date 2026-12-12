@@ -46,14 +46,16 @@ def run_structures(rid: str) -> ResponseReturnValue:
 def run_quality(rid: str) -> ResponseReturnValue:
     """Review-quality panel: evidence rate, decisions, officer precision, confidence mix and sample benchmark.
 
-    ``benchmark`` is non-null only for the bundled sample run (11 planted defects).
+    ``benchmark`` is non-null only for the bundled sample run (scored against server/demo/ground_truth.json).
     """
     run, err = _run_or_error(rid)
     if err:
         return err
     st = None
     try:
-        if (run.get("docs") or [{}])[0].get("name", "").startswith("Demo DPR"):
+        from ..demo.score import is_sample_run
+
+        if is_sample_run(run):
             st = registry.build_structures(run, extractions(rid))
     except Exception:
         st = None

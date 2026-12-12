@@ -10,9 +10,12 @@
  * Props: children (CTA buttons).
  */
 import { CountUp } from "../../app/motion";
+import { useBenchmark } from "../../app/useBenchmark";
 
-const STATS = [
-  { v: 11, of: "/ 11", label: "planted defects found in the built-in sample" },
+/** Stat tiles; the first one is read live from the scored sample analysis (empty until one is stored). */
+const statsFor = B => [
+  B ? { v: B.extended_found ?? B.found, of: "/ " + (B.extended_total ?? B.total), label: "planted defects found in the built-in sample (known misses shown)" }
+    : { v: 0, label: "planted-defect score appears once a sample analysis is stored", text: "-" },
   { v: 100, suffix: "%", label: "of observations cite page, table or clause" },
   { v: 4, label: "approval levels with a tamper-evident log" },
   { v: 0, label: "automatic approvals - the officer decides" },
@@ -30,6 +33,8 @@ function RouteArt() {
 }
 
 export default function Hero({ children }) {
+  const { B } = useBenchmark();
+  const STATS = statsFor(B);
   return <section className="hero" aria-labelledby="hero-title">
     <RouteArt />
     <div className="hero-copy">
@@ -39,7 +44,7 @@ export default function Hero({ children }) {
       <div className="row">{children}</div>
     </div>
     <dl className="stats">
-      {STATS.map(s => <div key={s.label} className="stat"><dt><CountUp value={s.v} />{s.suffix || ""}{s.of && <small> {s.of}</small>}</dt><dd>{s.label}</dd></div>)}
+      {STATS.map(s => <div key={s.label} className="stat"><dt>{s.text ? s.text : <CountUp value={s.v} />}{s.suffix || ""}{s.of && <small> {s.of}</small>}</dt><dd>{s.label}</dd></div>)}
     </dl>
     <p className="tiny muted hero-note">The sample benchmark is a self-made test document, not a statistical claim about real-world accuracy.</p>
   </section>;

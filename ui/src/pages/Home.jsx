@@ -8,11 +8,12 @@
  *        "Try a sample DPR" -> POST /api/demo -> poll job -> /review/:runId.
  * Side effects: stores `activeRun` in localStorage; marks the tour seen when finished/skipped.
  */
-import { useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { api, pollJob } from "../app/api";
 import { navigate } from "../app/router";
 import { Button, Callout } from "../app/ui";
-import Tour, { tourSeen } from "../app/Tour";
+import Tour, { useAutoTour } from "../app/Tour";
+import { friendlyError } from "../app/errors";
 import Hero from "./home/Hero";
 import Storyboard from "./home/Storyboard";
 import Upload from "./home/Upload";
@@ -22,7 +23,8 @@ export default function Home() {
   const [dpr, setDpr] = useState([]); const [sched, setSched] = useState([]);
   const [job, setJob] = useState(null); const [err, setErr] = useState(""); const [tour, setTour] = useState(false);
   const busy = job && !job.done;
-  useEffect(() => { if (!tourSeen()) { const t = setTimeout(() => setTour(true), 900); return () => clearTimeout(t); } return undefined; }, []);
+  const startTour = useCallback(() => setTour(true), []);
+  useAutoTour(startTour);
 
   const run = async start => {
     setErr(""); setJob({ stage: "queued", pct: 0, log: [], done: false });
@@ -31,7 +33,7 @@ export default function Home() {
       const j = await pollJob(r.job, setJob); if (j.error) throw new Error(j.error);
       const id = j.result.run_id; try { localStorage.setItem("activeRun", id); } catch { /* ignore */ }
       setDpr([]); setSched([]); navigate(`/review/${id}`);
-    } catch (e) { setErr(String(e.message || e)); setJob(null); }
+    } catch (e) { setErr(friendlyError(e.message, 0)); setJob(null); }
   };
   const analyse = () => run(() => { const f = new FormData(); dpr.forEach(x => f.append("files", x)); sched.forEach(x => f.append("schedules", x)); return api.post("/api/verify", f, true); });
   const sample = () => run(() => api.post("/api/demo", {}));

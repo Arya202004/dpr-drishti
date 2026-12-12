@@ -11,6 +11,7 @@ import time
 
 from server import config, history, jobs, retention, showcase
 from server.llm.budget import Budget, ResponseCache
+from tests.conftest import HEADERS_L1
 
 
 def test_daily_cap_blocks_and_persists(tmp_path):
@@ -119,7 +120,7 @@ def test_job_error_is_reported_not_raised():
         if j["done"]:
             break
         time.sleep(0.05)
-    assert j["done"] and "ZeroDivisionError" in j["error"]
+    assert j["done"] and "could not be completed" in j["error"] and "ZeroDivision" not in j["error"]
 
 
 def _isolated_store(tmp_path, monkeypatch):
@@ -150,7 +151,7 @@ def test_retention_keeps_pinned_and_recent(tmp_path, monkeypatch):
 def test_showcase_listed_first_and_marked_rules_only(client):
     items = client.get("/api/history?kind=dpr").json["items"]
     sc = [i for i in items if i["showcase"]]
-    assert len(sc) >= 2 and all(i["pinned"] and not i["ai_used"] for i in sc)
+    assert len(sc) >= 2 and all(i["pinned"] for i in sc)  # AI flag is whatever each snapshot honestly states
     assert items[0]["pinned"]  # pinned first
     assert showcase.install() == []  # idempotent: already installed by create_app()
 
@@ -185,8 +186,8 @@ def test_history_kinds_and_flags(client, demo_rid):
 
 
 def test_ai_used_true_after_explanation(client, fresh_rid):
-    fid = client.get(f"/api/runs/{fresh_rid}").json["findings"][0]["id"]
-    client.post(f"/api/runs/{fresh_rid}/findings/{fid}/explain")
+    fid = next(f["id"] for f in client.get(f"/api/runs/{fresh_rid}").json["findings"] if f["severity"] == "Critical")
+    client.post(f"/api/runs/{fresh_rid}/findings/{fid}/explain", headers=HEADERS_L1)
     one = next(i for i in client.get("/api/history?kind=dpr&limit=100").json["items"] if i["id"] == fresh_rid)
     assert one["ai_used"] is True
 

@@ -4,7 +4,7 @@
  * @stability stable
  *
  * Tiny hash router. Routes: `/`, `/review/:runId/:tab?`, `/library/:runId?`, `/report/:runId?`,
- * `/approvals`, `/standards`, `/history`. Hash-based so the Flask catch-all needs no changes.
+ * `/approvals`, `/standards`, `/history`, `/about/:section?`. Hash-based so the Flask catch-all needs no changes.
  *
  * Exports: useRoute() -> {name, params, path}; navigate(path); matchRoute(path); ROUTES; hrefTo(path).
  */
@@ -13,7 +13,7 @@ import { useSyncExternalStore } from "react";
 /** Route table: pattern -> route name. First match wins. `?` marks an optional segment. */
 export const ROUTES = [
   ["/", "home"], ["/review/:runId/:tab?", "review"], ["/library/:runId?", "library"],
-  ["/report/:runId?", "report"], ["/approvals", "approvals"], ["/standards", "standards"], ["/history", "history"],
+  ["/report/:runId?", "report"], ["/approvals", "approvals"], ["/standards", "standards"], ["/history", "history"], ["/about/:section?", "about"],
 ];
 
 /** Match a path against the table. @returns {{name:string, params:Object<string,string>, path:string}} */

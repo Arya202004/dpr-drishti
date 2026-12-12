@@ -226,6 +226,69 @@ def check_std_tables(ctx: Ctx) -> None:
         )
 
 
+_REF = re.compile(
+    r"(?:Table|Tab\.|Fig(?:ure)?\.?|Clause|Cl\.|Section|Sec\.|Annexure|Appendix|Para(?:graph)?|Chapter|No\.)\s*[\dA-Z][\d\.\-A-Za-z]*",
+    re.I,
+)
+# Things a requirement can be about that are not the design parameter it was filed under.
+_OTHER_OBJECT = re.compile(
+    r"guard\s*rail|crash\s*barrier|barrier|sign|marking|lighting|plantation|kerb|drain|fenc|utility|culvert|"
+    r"bridge|pipe|tree|stud|delineator|signal",
+    re.I,
+)
+_KEY_WORDS = {
+    "design_speed": ("design speed", "speed"),
+    "subgrade_cbr": ("cbr", "subgrade"),
+    "paved_shoulder": ("shoulder",),
+    "carriageway_width": ("carriageway", "lane width"),
+    "median_width": ("median",),
+    "row_width": ("right of way", "row"),
+    "design_life": ("design life", "design period"),
+    "min_radius": ("radius",),
+    "max_gradient": ("gradient",),
+    "camber": ("camber", "cross fall", "crossfall"),
+    "max_superelevation": ("superelevation", "super elevation"),
+    "vertical_clearance": ("clearance",),
+}
+
+
+def rule_grounded(r: dict) -> bool:
+    """True when a baseline rule really states its value for the parameter it is filed under.
+
+    Why: rules are mined from a reference document's text, tables included. A number that is only a table or
+    clause reference ("given in Table 6.14"), a value in a table row about something else, or a requirement
+    about a different object (a guard-rail offset filed under shoulder width) must never be turned into an
+    observation against the officer's DPR. The value has to appear in the rule text outside any clause
+    reference, with the parameter's own wording in the subject or just before the value, and the subject must
+    not be a different object.
+
+    Args:
+        r: Rule from the profile (``text``, ``subject``, ``value``, ``key``).
+
+    Returns:
+        True when the rule is usable as a comparison.
+    """
+    text = _REF.sub(" ", r.get("text") or "")
+    v = r.get("value")
+    if v is None:
+        return False
+    pos = [
+        m
+        for m in re.finditer(r"(?<![\d\.])(\d+(?:\.\d+)?)(?![\d])", text)
+        if abs(float(m.group(1)) - float(v)) < 1e-9
+    ]
+    if not pos:
+        return False
+    subj = (r.get("subject") or "").lower()
+    words = _KEY_WORDS.get(r.get("key"), ())
+    if _OTHER_OBJECT.search(subj) and not any(w in subj for w in words):
+        return False
+    if not words:
+        return True
+    window = " ".join(text[max(0, m.start() - 90) : m.start()].lower() for m in pos)
+    return any(w in subj or w in window for w in words)
+
+
 def check_rules(ctx: Ctx) -> None:
     """Check: Normative statements of the baseline (limits, minima) against values stated in the DPR.
 
@@ -246,6 +309,8 @@ def check_rules(ctx: Ctx) -> None:
         _lu = (_lx[2] if _lx and len(_lx) > 2 else "").strip().lower()
         if r.get("unit") and _lu and r["unit"].strip().lower() != _lu:
             continue  # garbled rule: unit does not match the parameter
+        if not rule_grounded(r):
+            continue  # the value is not really stated for this parameter in the rule text
         for d, f in tf.get(r["key"], []):
             ok = {
                 ">=": f["value"] >= r["value"] - 1e-9,

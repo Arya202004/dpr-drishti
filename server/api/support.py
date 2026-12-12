@@ -21,6 +21,8 @@ from ..profile import load_profile
 from ..verify.cross import cross_validate
 from .state import (
     SUPPORT_EXT,
+    UploadError,
+    check_upload,
     doc_for,
     ingest_support,
     llm_from_req,
@@ -43,16 +45,16 @@ def support_add(rid: str) -> ResponseReturnValue:
     """
     cat = request.form.get("category", "other")
     saved = []
+    try:
+        for f in request.files.getlist("files"):
+            check_upload(f, SUPPORT_EXT)
+    except UploadError as e:
+        return {"error": str(e), "code": "bad_file"}, 400
     for f in request.files.getlist("files"):
-        ext = pathlib.Path(f.filename).suffix.lower()
-        if ext not in SUPPORT_EXT:
-            return {
-                "error": f"{f.filename}: unsupported file type {ext or '(none)'} — use PDF, DOCX, XLSX, PPTX, KML/KMZ or CSV"
-            }, 400
         fid, dest = save_upload(f)
         saved.append((f.filename, dest))
     if not saved:
-        return {"error": "No file received"}, 400
+        return {"error": "No file received. Choose a file and try again.", "code": "bad_request"}, 400
 
     def work(prog):
         added = ingest_support(saved, cat, prog)

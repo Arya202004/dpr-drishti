@@ -19,25 +19,21 @@ from ..intel.textutil import sim, norm_tokens
 _ctr = itertools.count(1)
 STATUS = "For officer review"
 _RANK = {"Critical": 0, "Major": 1, "Minor": 2, "Advisory": 3}
+# Cost, length, extent and chainage-arithmetic conflicts are deliberately not capped here: they change the
+# approval basis, so an officer must see them at Major or above.
 # Calibration: ceilings for checks that compare against a *reference project* (not an official clause) or whose signal is heuristic.
 SEV_CEIL_EXACT = {
     "table.values": "Advisory",
     "table.missing": "Advisory",
-    "structure.missing_chapter": "Minor",
-    "chainage.extent_conflict": "Minor",
+    "structure.missing_items": "Minor",
     "chainage.outside_extent": "Minor",
     "cross.chainage_outside": "Minor",
-    "chainage.gap_overlap": "Minor",
     "xlsx.external": "Minor",
     "visual.hidden_text": "Minor",
     "visual.unreadable": "Minor",
-    "consistency.project_length": "Minor",
-    "consistency.civil_cost": "Minor",
-    "consistency.project_cost": "Minor",
     "geo.length_vs_dpr": "Minor",
     "register.count": "Minor",
     "contamination.nh": "Minor",
-    "chainage.length_mismatch": "Minor",
     "drawing.not_in_schedule": "Minor",
     "cross.fact.design_speed": "Advisory",
 }
@@ -92,15 +88,21 @@ def locate(doc: Dict[str, Any], page_n: Optional[int], needle: str) -> Optional[
     nt = set(norm_tokens(needle))
     if not nt:
         return None
-    best, bs = None, 0.0
+    best, bs, bcov = None, 0.0, 0.0
     for l in p["lines"]:
         lt = set(norm_tokens(l["t"]))
         if not lt:
             continue
-        s = len(nt & lt) / max(1, min(len(nt), len(lt)))
-        if s > bs and (nt & lt):
-            best, bs = l, s
-    if best and bs >= 0.34:
+        both = len(nt & lt)
+        if not both:
+            continue
+        # Share of the quote the line covers, with a small bonus for lines that hold little else. Dividing by the
+        # shorter side instead would let a one-token fragment ("14+200") outrank the real row.
+        cov = both / len(nt)
+        s = cov + 0.25 * both / len(lt)
+        if s > bs:
+            best, bs, bcov = l, s, cov
+    if best and bcov >= 0.34:
         return {"page_w": p["w"], "page_h": p["h"], "box": best["b"]}
     return None
 

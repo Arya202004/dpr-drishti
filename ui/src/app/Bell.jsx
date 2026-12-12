@@ -22,7 +22,8 @@ export default function Bell() {
     const f = () => api.get("/api/notifications").then(n => {
       if (!on || !n || !n.items) return; setN(n);
       const fresh = n.items.find(x => x.unread);
-      if (fresh && fresh.id !== last.current) { last.current = fresh.id; toast(fresh.text, { onClick: () => navigate(route(fresh)) }); }
+      if (last.current === null) last.current = fresh ? fresh.id : "";   // first load: remember, never toast old items
+      else if (fresh && fresh.id !== last.current) { last.current = fresh.id; toast(fresh.text, { onClick: () => navigate(route(fresh)), actionLabel: "Open" }); }
     }).catch(() => {});
     f(); const t = setInterval(f, 4000); return () => { on = false; clearInterval(t); };
   }, [toast]);
@@ -35,7 +36,7 @@ export default function Bell() {
   }, [open]);
   const read = () => api.post("/api/notifications/read").then(() => setN(n => ({ items: n.items.map(x => ({ ...x, unread: false })), unread: 0 })));
   return <div className="menu-wrap" ref={box}>
-    <Button variant="ghost" size="sm" icon="bell" label={`Notifications${N.unread ? ` (${N.unread} unread)` : ""}`} aria-expanded={open} onClick={() => { setOpen(!open); if (!open) read(); }}><Badge count={N.unread} /></Button>
+    <Button variant="ghost" size="sm" icon="bell" label={`Notifications${N.unread ? `, ${N.unread} unread` : ""}`} aria-expanded={open} onClick={() => { setOpen(!open); if (!open) read(); }}><Badge count={N.unread} /></Button>
     {open && <div className="menu" style={{ width: 340 }} role="region" aria-label="Notifications">
       <div style={{ padding: "6px 10px", fontWeight: 700 }}>Notifications</div>
       <div style={{ maxHeight: 360, overflow: "auto" }}>

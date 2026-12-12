@@ -45,7 +45,7 @@ def test_full_hand_off_with_conditions_and_audit(client, fresh_rid):
     assert client.post(f"/api/runs/{fresh_rid}/approval/forward", headers=HEADERS_L3, json={"note": "recommend sanction"}).status_code == 200
     # only the final authority concludes; conditions are mandatory for approve_with_conditions
     assert client.post(f"/api/runs/{fresh_rid}/approval/conclude", headers=HEADERS_L4, json={"decision": "approve_with_conditions"}).status_code == 400
-    r = client.post(f"/api/runs/{fresh_rid}/approval/conclude", headers=HEADERS_L4, json={"decision": "approve_with_conditions", "conditions": ["Correct the design speed", "Resubmit the BOQ"]})
+    r = client.post(f"/api/runs/{fresh_rid}/approval/conclude", headers=HEADERS_L4, json={"decision": "approve_with_conditions", "conditions": ["Correct the design speed", "Resubmit the BOQ"], "comment": "Critical items accepted; sanction subject to the listed conditions."})
     assert r.status_code == 200 and r.json["approval"]["state"] == "approved"
     assert r.json["approval"]["conditions"] == ["Correct the design speed", "Resubmit the BOQ"]
     tl = client.get(f"/api/runs/{fresh_rid}/approval/timeline").json
@@ -89,7 +89,7 @@ def test_escalation_and_dismissed_critical_reach_level_two(client, fresh_rid):
     client.patch(f"/api/runs/{fresh_rid}/findings/{crit}", headers=HEADERS_L1, json={"decision": "dismiss", "note": "wrong"})
     client.patch(f"/api/runs/{fresh_rid}/findings/{minor}", headers=HEADERS_L1, json={"escalate": True, "note": "please look"})
     items = {i["id"]: i for i in client.get(f"/api/runs/{fresh_rid}/approval/brief?level=2").json["review_items"]}
-    assert "dismissed Critical: second look" in items[crit]["why"]
+    assert "dismissed - second look" in items[crit]["why"]
     assert items[minor]["why"] == ["escalated by L1"] and items[minor]["escalation_note"] == "please look"
     f = next(x for x in client.get(f"/api/runs/{fresh_rid}").json["findings"] if x["id"] == minor)
     assert not f.get("decision")  # escalating must not decide the item

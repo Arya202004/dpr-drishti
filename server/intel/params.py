@@ -15,6 +15,9 @@ from typing import Any, Dict, List, Optional
 import re
 from .textutil import flat, to_num, norm, sim
 
+# A money amount: optional currency, a number (digit grouping allowed) and an optional unit word.
+_MONEY = r"(?:Rs\.?|INR|₹)?\s*(\d[\d,]*(?:\.\d+)?)\s*(crores?|cr\b|lakhs?|lacs?|million|mn\b|billion|bn\b)?"
+
 # klass: standard = design basis that should match the benchmark; project = project-specific quantity (plausibility + consistency only)
 LEX = [
     (
@@ -189,7 +192,7 @@ LEX = [
         "project",
         "Rs crore",
         [
-            r"total\s+(?:project|capital)\s+cost[^0-9\n]{0,70}?(?:Rs\.?|INR|₹)?\s*([\d,]{3,}(?:\.\d+)?)\s*(crore|cr\b|lakh|lac|lacs)?"
+            r"(?:total\s+)?(?:project|capital)\s+cost[^0-9\n]{0,70}?" + _MONEY
         ],
     ),
     (
@@ -198,7 +201,8 @@ LEX = [
         "project",
         "Rs crore",
         [
-            r"total\s+(?:civil|construction)\s+cost[^0-9\n]{0,70}?(?:Rs\.?|INR|₹)?\s*([\d,]{3,}(?:\.\d+)?)\s*(crore|cr\b|lakh|lac|lacs)?"
+            r"(?:total\s+)?(?:civil|construction)(?:\s+construction)?\s+cost[^0-9\n]{0,70}?" + _MONEY,
+            r"cost\s+of\s+(?:civil|construction)\s+works[^0-9\n]{0,70}?" + _MONEY,
         ],
     ),
     (
@@ -207,7 +211,7 @@ LEX = [
         "project",
         "Rs crore/km",
         [
-            r"(?:per\s+km|/\s*km)[^0-9\n]{0,40}?(?:Rs\.?|INR|₹)?\s*([\d,]{1,}(?:\.\d+)?)\s*(crore|cr\b|lakh|lac|lacs)?"
+            r"(?:per\s+km|/\s*km)[^0-9\n]{0,40}?" + _MONEY
         ],
     ),
     ("eirr", "EIRR", "project", "%", [r"\bEIRR[^0-9\n]{0,60}?(\d{1,2}(?:\.\d+)?)\s*(?:%|per\s*cent)"]),
@@ -242,7 +246,37 @@ LEX = [
 _C = [(k, lab, kl, u, [re.compile(p, re.I) for p in pats]) for k, lab, kl, u, pats in LEX]
 LEXMAP = {k: (lab, kl, u) for k, lab, kl, u, _ in LEX}
 
-SCALE = {"crore": 1.0, "cr": 1.0, "lakh": 0.01, "lac": 0.01, "lacs": 0.01}
+SCALE = {
+    "crore": 1.0,
+    "crores": 1.0,
+    "cr": 1.0,
+    "lakh": 0.01,
+    "lakhs": 0.01,
+    "lac": 0.01,
+    "lacs": 0.01,
+    "million": 0.1,
+    "mn": 0.1,
+    "billion": 100.0,
+    "bn": 100.0,
+}
+COST_KEYS = ("project_cost", "civil_cost", "cost_per_km")
+
+
+def to_crore(v: float, unit: Optional[str]) -> Optional[float]:
+    """Convert a stated money amount to Rs crore.
+
+    Args:
+        v: The number as written.
+        unit: The unit word that followed it (crore, lakh, million, ...) or None.
+
+    Returns:
+        Value in crore. A bare number of at least one lakh is read as rupees; a smaller bare number has no
+        recoverable unit, so None is returned instead of guessing.
+    """
+    sc = SCALE.get((unit or "").lower())
+    if sc is not None:
+        return v * sc
+    return v * 1e-7 if v >= 1e5 else None
 
 
 def lex_facts(
@@ -273,11 +307,10 @@ def lex_facts(
                     v = to_num(raw)
                     if v is None:
                         continue
-                    if key in ("project_cost", "civil_cost", "cost_per_km"):
-                        sc = SCALE.get((m.group(2) or "").lower())
-                        if sc is None and v > 5000:
-                            sc = 1e-7  # rupees -> crore
-                        v = v * (sc if sc is not None else 1.0)
+                    if key in COST_KEYS:
+                        v = to_crore(v, m.group(2))
+                        if v is None:
+                            continue
                     if key == "toll_plaza_nos" and v is None:
                         continue
                     out.append(
@@ -399,5 +432,10 @@ def collect_facts(doc: Dict[str, Any], outline: Dict[str, Any]) -> List[Dict[str
         if f["method"] == "table-kv":
             ck = canonical_key(f["label"])
             if ck and LEXMAP[ck][2] == f["unit"] or ck and not f["unit"]:
+                if ck in COST_KEYS:  # a bare figure in a cost table is in rupees
+                    cr = to_crore(f["value"], None)
+                    if cr is None:
+                        continue
+                    f["value"], f["unit"] = round(cr, 4), "Rs crore"
                 f["key"], f["klass"], f["method"] = ck, LEXMAP[ck][1], "table-kv→lexicon"
     return facts

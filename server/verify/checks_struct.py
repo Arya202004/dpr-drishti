@@ -14,6 +14,55 @@ from ..intel.textutil import sim
 from .common import add, ev
 
 
+def _grouped_missing(ctx: Ctx, doc: dict, n_headings: int, chapters: list, sections: list) -> None:
+    """Report every chapter and section of the reference outline that the target lacks as ONE observation.
+
+    Why: the reference outline is a single sample DPR, so a short document lacks dozens of its headings at once.
+    Dozens of separate Minor observations bury the real findings; one grouped observation with the full list
+    keeps the information and lets the officer judge it in a single decision.
+
+    Args:
+        ctx: Check context.
+        doc: Target document.
+        n_headings: Number of headings recognised in the target.
+        chapters: Reference chapters (level 1) with no counterpart.
+        sections: Reference sections (level 2) with no counterpart, outside the missing chapters.
+    """
+    ref_doc = ctx.profile["_doc"]
+    items = [
+        {"num": r["num"], "title": r["title"], "level": r["level"], "ref_page": r["page"]}
+        for r in chapters + sections
+    ]
+    ch_txt = "; ".join(f"{r['num']} {r['title']}" for r in chapters)
+    sec_txt = "; ".join(f"{r['num']} {r['title']}" for r in sections[:40]) + (
+        f"; and {len(sections) - 40} more" if len(sections) > 40 else ""
+    )
+    desc = (
+        "The reference outline (one sample DPR, not an official template) has headings the target does not. "
+        + (f"Chapters not found ({len(chapters)}): {ch_txt}. " if chapters else "")
+        + (f"Sections not found ({len(sections)}): {sec_txt}. " if sections else "")
+        + "A heading may be present under a different name or sit in another volume."
+    )
+    evs = [
+        ev(ref_doc, r["page"], r["num"] + " " + r["title"], "reference") for r in (chapters + sections)[:4]
+    ] + [ev(doc, 1, f"{n_headings} headings scanned; none matches the listed titles", "target")]
+    f = add(
+        ctx,
+        "structure.missing_items",
+        "Completeness",
+        "Minor",
+        f"{len(chapters)} chapter(s) and {len(sections)} section(s) of the reference outline not found",
+        desc,
+        evs,
+        action=(
+            "Check whether each topic is covered elsewhere (an annexure, another volume or a differently named "
+            "heading). Ask the consultant to add what is genuinely absent."
+        ),
+        conf=0.6,
+    )
+    f["items"] = items
+
+
 def check_structure(ctx: Ctx) -> None:
     """Check: Chapters and sections expected by the reference structure but missing, merged or very short
     in the DPR.
@@ -59,42 +108,14 @@ def check_structure(ctx: Ctx) -> None:
             matched[r["num"]] = t
         elif r["level"] == 1:
             miss_l1.append(r)
-    for r in miss_l1:
-        add(
-            ctx,
-            "structure.missing_chapter",
-            "Completeness",
-            "Major",
-            f"Chapter missing: {r['num']} {r['title']}",
-            f"The IRC / MoRTH baseline contains chapter {r['num']} '{r['title']}' (p. {r.get('label') or r['page']}). No equivalent chapter heading was found in the target.",
-            [
-                ev(ctx.profile["_doc"], r["page"], r["num"] + " " + r["title"], "reference"),
-                ev(doc, 1, f"{len(tsecs)} headings scanned; no match for '{r['title']}'", "target"),
-            ],
-            action=f"Confirm whether '{r['title']}' is covered elsewhere (e.g. as an annexure/volume). If not, request the consultant to add it.",
-            conf=0.75,
-        )
     missing_l1_nums = {r["num"] for r in miss_l1}
     miss_l2 = [
         r
         for r in ref["sections"]
         if r["level"] == 2 and r["num"] not in matched and r["num"].split(".")[0] not in missing_l1_nums
     ]
-    for r in miss_l2:
-        add(
-            ctx,
-            "structure.missing_section",
-            "Completeness",
-            "Minor",
-            f"Section missing: {r['num']} {r['title']}",
-            f"Baseline section {r['num']} '{r['title']}' (p. {r.get('label') or r['page']}) has no counterpart in the target outline.",
-            [ev(ctx.profile["_doc"], r["page"], r["num"] + " " + r["title"], "reference")],
-            action=(
-                "Check whether the topic is addressed under a differently named heading; add the section "
-                "if it is genuinely absent."
-            ),
-            conf=0.6,
-        )
+    if miss_l1 or miss_l2:
+        _grouped_missing(ctx, doc, len(tsecs), miss_l1, miss_l2)
 
     # size anomalies
     def spans(outline, npages):
@@ -165,24 +186,27 @@ def check_inventory(ctx: Ctx) -> None:
         if not ok:
             ch = r["no"].split(".")[0]
             by_chapter.setdefault((ch, r["kind"]), []).append(r)
-    for (ch, kind), items in sorted(by_chapter.items()):
-        if len(tgt) < 5:
-            break
-        evs = [
-            ev(ctx.profile["_doc"], it["page"], f"{kind.title()} {it['no']}: {it['title']}", "reference")
-            for it in items[:4]
-        ]
-        add(
-            ctx,
-            "structure.missing_" + kind,
-            "Completeness",
-            "Minor" if kind == "table" else "Advisory",
-            f"{len(items)} baseline {kind}{'s' if len(items) > 1 else ''} from chapter {ch} have no counterpart",
-            f"Baseline {kind}s without a similar caption in the target: "
-            + "; ".join(f"{it['no']} {it['title'][:50]}" for it in items[:6])
-            + ("…" if len(items) > 6 else "")
-            + ".",
-            evs,
-            action=f"Verify that the equivalent {kind}s exist (possibly under different captions) or request them.",
-            conf=0.5,
-        )
+    if len(tgt) < 5 or not by_chapter:
+        return
+    flat_items = [(ch, kind, it) for (ch, kind), its in sorted(by_chapter.items()) for it in its]
+    n_t = sum(1 for _c, k, _i in flat_items if k == "table")
+    n_f = len(flat_items) - n_t
+    listing = "; ".join(f"{k} {it['no']} {it['title'][:50]}" for _c, k, it in flat_items[:12])
+    f = add(
+        ctx,
+        "structure.missing_inventory",
+        "Completeness",
+        "Advisory",
+        f"{n_t} table(s) and {n_f} figure(s) of the reference have no similarly captioned counterpart",
+        "Reference tables and figures without a similar caption in the target: "
+        + listing
+        + (f"; and {len(flat_items) - 12} more" if len(flat_items) > 12 else "")
+        + ". Captions differ between documents, so this is a prompt to look, not a defect.",
+        [
+            ev(ctx.profile["_doc"], it["page"], f"{k.title()} {it['no']}: {it['title']}", "reference")
+            for _c, k, it in flat_items[:4]
+        ],
+        action="Verify that the equivalent tables and figures exist (possibly under different captions) or request them.",
+        conf=0.4,
+    )
+    f["items"] = [{"kind": k, "no": it["no"], "title": it["title"], "ref_page": it["page"]} for _c, k, it in flat_items]

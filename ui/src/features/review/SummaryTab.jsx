@@ -14,10 +14,11 @@ import { useApi } from "../../app/api";
 import { Button, Callout, Card, Chip, Icon, Meter, SeverityChip, Skeleton } from "../../app/ui";
 import { hrefTo } from "../../app/router";
 import LazyFeature from "./LazyFeature";
+import { runCounts, scopeLabel } from "./counts";
 
 /** Per-document severity counts. */
 function ByDocument({ documents }) {
-  return <div className="scroll-x"><table className="t">
+  return <div className="scroll-x" tabIndex={0} role="region" aria-label="Table (scrolls sideways when wide)"><table className="t">
     <thead><tr><th scope="col">Document</th><th scope="col">Type</th>{["Critical", "Major", "Minor", "Advisory"].map(s => <th key={s} scope="col">{s}</th>)}</tr></thead>
     <tbody>{documents.map((d, i) => <tr key={i}>
       <td title={d.doc}>{d.doc.slice(0, 44)}</td><td className="small muted">{d.category}</td>
@@ -33,13 +34,14 @@ export default function SummaryTab({ run, onOpenFinding }) {
   const { approval, summary: S } = data;
   const closed = approval.state !== "in_progress";
   const stage = data.stages?.[approval.current];
-  const decidedRatio = S.total ? S.decided / S.total : 0;
+  const cn = runCounts(run);                     // same selector as the hero and tabs, so counts always agree
+  const decidedRatio = cn.all.n ? cn.all.decided / cn.all.n : 0;
   return <div className="grid g2 sum-grid">
     <div className="stack">
       <Card>
         <h3><Icon name="sparkles" /> Consolidated summary</h3>
         <ul className="sum-points">{S.points.map((p, i) => <li key={i}>{p}</li>)}</ul>
-        <div className="small muted" style={{ marginTop: 12 }}>{`Officer decisions recorded: ${S.decided}/${S.total}`}</div>
+        <div className="small muted" style={{ marginTop: 12 }}>{`Officer decisions recorded: ${cn.all.decided}/${cn.all.n} (${scopeLabel(cn)})`}</div>
         <Meter value={decidedRatio} label="Officer decisions recorded" />
       </Card>
       <Card><h3>By document</h3><ByDocument documents={S.documents} /></Card>

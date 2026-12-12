@@ -78,10 +78,17 @@ def pick(preferred: str = "auto") -> Dict[str, Any]:
 def _render(doc, n, max_side=2400):
     import pypdfium2 as pdfium, numpy as np, cv2
 
-    page = pdfium.PdfDocument(doc["path"])[n - 1]
-    w, h = page.get_size()
-    sc = min(300 / 72, max_side / max(w, h))
-    img = np.array(page.render(scale=sc).to_pil().convert("RGB"))
+    from ..pdfium_lock import PDFIUM_LOCK
+
+    with PDFIUM_LOCK:
+        pdf = pdfium.PdfDocument(doc["path"])
+        try:
+            page = pdf[n - 1]
+            w, h = page.get_size()
+            sc = min(300 / 72, max_side / max(w, h))
+            img = np.array(page.render(scale=sc).to_pil().convert("RGB"))
+        finally:
+            pdf.close()
     return cv2.cvtColor(img, cv2.COLOR_RGB2BGR)
 
 

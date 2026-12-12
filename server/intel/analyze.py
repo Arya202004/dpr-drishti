@@ -154,7 +154,7 @@ def analyze_cached(doc: Dict[str, Any], rules: bool = False) -> Dict[str, Any]:
     import json, gzip
     from .. import config
 
-    f = config.STORE / "cache" / f"an_{doc['id']}_{int(rules)}_v1.json.gz"
+    f = config.STORE / "cache" / f"an_{doc['id']}_{int(rules)}_v3.json.gz"
     if f.exists():
         try:
             with gzip.open(f, "rt", encoding="utf8") as h:

@@ -4,13 +4,14 @@
  * @stability stable
  *
  * "Review in bulk": group the visible observations by severity or category and decide a whole group in
- * one click. Accept / dismiss ask for confirmation first (error prevention); reset needs none. Only
- * undecided observations are touched by accept / dismiss.
+ * one click. Accept / dismiss ask for confirmation first (error prevention) and list exactly what will change,
+ * with a warning and a required reason when Critical or Major observations are included; reset needs none.
+ * Only undecided observations are touched by accept / dismiss.
  *
- * Props: list (visible findings), onBulk(ids, decision) -> Promise<number>.
+ * Props: list (visible findings), onBulk(ids, decision, note) -> Promise<number>.
  */
 import { useState } from "react";
-import { Button, Chip, SeverityChip } from "../../app/ui";
+import { Button, Callout, Chip, SeverityChip } from "../../app/ui";
 import { SEVERITIES } from "./shared";
 
 /** Build the grouped summary rows for the chosen grouping. */
@@ -22,6 +23,19 @@ function groupFindings(list, by) {
   }).filter(g => g.items.length);
 }
 
+/** What exactly will change: counts by severity, the first titles, a warning and (for dismissals) a required reason. */
+function ConfirmList({ items, decision, note, setNote }) {
+  const heavy = items.filter(f => f.severity === "Critical" || f.severity === "Major");
+  const verb = decision === "accept" ? "accepted" : "dismissed";
+  return <div className="bulk-confirm" role="group" aria-label="Observations that will change">
+    <p className="small"><strong className="tnum">{items.length}</strong> observations will be marked <strong>{verb}</strong> under your name:</p>
+    <ul className="small">{items.slice(0, 6).map(f => <li key={f.id} lang="en"><SeverityChip sev={f.severity} /> <span className="tnum">{f.id}</span> {f.title}</li>)}
+      {items.length > 6 && <li className="muted">and {items.length - 6} more</li>}</ul>
+    {heavy.length > 0 && decision === "dismiss" && <Callout tone="warn" icon="alert"><strong>{heavy.length} Critical or Major observation{heavy.length > 1 ? "s" : ""} included.</strong> They stay visible to the next level as “dismissed - second look”. A reason is required.
+      <textarea className="ap-textarea" aria-label="Reason for dismissing Critical or Major observations" value={note} onChange={e => setNote(e.target.value)} style={{ marginTop: 8, minHeight: 64 }} /></Callout>}
+  </div>;
+}
+
 /** @param {{list: object[], onBulk: (ids:string[], d:string)=>Promise<number>}} props */
 export default function BulkBar({ list, onBulk }) {
   const [by, setBy] = useState("severity");
@@ -29,13 +43,17 @@ export default function BulkBar({ list, onBulk }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [open, setOpen] = useState(false);
+  const [note, setNote] = useState("");
   const groups = groupFindings(list, by);
   if (!groups.length) return null;
 
   const apply = async (group, decision) => {
-    setBusy(true);
     const target = decision === "" ? group.items.filter(f => f.decision) : group.pending;
-    const n = await onBulk(target.map(f => f.id), decision);
+    const heavy = decision === "dismiss" && target.some(f => f.severity === "Critical" || f.severity === "Major");
+    if (heavy && note.trim().length < 5) { setMsg("Write a reason (at least 5 characters) before dismissing Critical or Major observations."); return; }
+    setBusy(true);
+    const n = await onBulk(target.map(f => f.id), decision, heavy ? note.trim() : "");
+    setNote("");
     const verb = decision === "accept" ? "accepted" : decision === "dismiss" ? "dismissed" : "reset";
     setMsg(n ? `${n} observations ${verb}` : "");
     setAsk(null); setBusy(false);
@@ -63,10 +81,11 @@ export default function BulkBar({ list, onBulk }) {
           {asking
             ? <><span className="small">{ask.decision === "accept" ? "Accept" : "Dismiss"} {g.pending.length} observations?</span>
               <Button size="sm" loading={busy} onClick={() => apply(g, ask.decision)}>Yes, apply</Button>
-              <Button size="sm" variant="ghost" onClick={() => setAsk(null)}>Cancel</Button></>
+              <Button size="sm" variant="ghost" onClick={() => { setAsk(null); setMsg(""); }}>Cancel</Button></>
             : <><Button size="sm" icon="check" disabled={!g.pending.length} onClick={() => setAsk({ key: g.key, decision: "accept" })}>Accept all {g.pending.length}</Button>
               <Button size="sm" variant="secondary" disabled={!g.pending.length} onClick={() => setAsk({ key: g.key, decision: "dismiss" })}>Dismiss all</Button>
               <Button size="sm" variant="ghost" disabled={!g.items.some(f => f.decision)} onClick={() => apply(g, "")}>Reset</Button></>}
+          {asking && <ConfirmList items={g.pending} decision={ask.decision} note={note} setNote={setNote} />}
         </div>;
       })}
     </div>}

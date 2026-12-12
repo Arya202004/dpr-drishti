@@ -85,7 +85,7 @@ export default function StructuresRegister({ run }) {
         <input id="st-search" className="st-search" type="search" placeholder="Search chainage or document" value={text} onChange={e => setText(e.target.value)} />
       </div>
       <p className="viz-note" role="status" style={{ marginTop: 0, marginBottom: 8 }}>Showing {rows.length} of {S.total} structures.</p>
-      <div className="viz-table-wrap">
+      <div className="viz-table-wrap" tabIndex={0} role="region" aria-label="Structures table (scrolls sideways when wide)">
         <table className="viz-table st-table">
           <caption className="sr-only">Structures by chainage with cross-document status</caption>
           <thead><tr>{th("ch_m", "Chainage")}{th("type", "Type")}{th("status", "Status")}<th scope="col">Where it appears</th></tr></thead>

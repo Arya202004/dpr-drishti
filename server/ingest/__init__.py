@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Dict, Optional, Union
 
-import hashlib, json, gzip, pathlib
+import hashlib, json, gzip, os, pathlib, threading
 from .. import config
 from .pdf import ingest_pdf
 from .office import ingest_docx, ingest_xlsx, ingest_pptx
@@ -56,16 +56,24 @@ def ingest_file(
         ValueError: For an unsupported extension or a binary DXF.
     """
     path = pathlib.Path(path)
+    explicit_name = name
     name = name or path.name
     did = file_id(path)
-    cache = config.STORE / "ingest" / f"{did}.json.gz"
+    cache = config.STORE / "ingest" / f"{did}.v2.json.gz"  # v2: engine 1.1 page model; older caches are ignored
     if use_cache and cache.exists():
-        with gzip.open(cache, "rt", encoding="utf8") as f:
-            doc = json.load(f)
-        doc["path"] = str(
-            path
-        )  # a cached ingest may come from another machine or folder; always point at the file we were given
-        return doc
+        try:
+            with gzip.open(cache, "rt", encoding="utf8") as f:
+                doc = json.load(f)
+        except (OSError, EOFError, ValueError):
+            doc = None  # a half-written cache (the server was stopped mid-write) must never break the file for good
+            cache.unlink(missing_ok=True)
+        if doc is not None:
+            doc["path"] = str(
+                path
+            )  # a cached ingest may come from another machine or folder; always point at the file we were given
+            if explicit_name:
+                doc["name"] = explicit_name  # same bytes uploaded under a new name (e.g. the sample's display name)
+            return doc
     ext = path.suffix.lower()
     if ext == ".pdf":
         doc = ingest_pdf(path, name, progress)
@@ -93,6 +101,8 @@ def ingest_file(
         )
     doc["id"] = did
     doc["path"] = str(path)
-    with gzip.open(cache, "wt", encoding="utf8") as f:
+    tmp = cache.with_name(f"{cache.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    with gzip.open(tmp, "wt", encoding="utf8") as f:
         json.dump(doc, f, default=float)
+    os.replace(tmp, cache)  # atomic: readers see either the complete cache or none
     return doc

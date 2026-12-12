@@ -13,6 +13,7 @@
  *
  * Props: kind (string), limit (default 4), onOpen(item) (default: navigate to /review/:id), emptyText.
  */
+import { useId } from "react";
 import { useApi } from "./api";
 import { navigate } from "./router";
 import { Chip, Icon, Skeleton } from "./ui";
@@ -24,9 +25,10 @@ const toList = d => Array.isArray(d) ? d : Array.isArray(d?.items) ? d.items : [
 export default function RecentAnalyses({ kind, limit = 4, onOpen, emptyText = "Nothing analysed yet." }) {
   const { data, loading } = useApi(`/api/history?kind=${encodeURIComponent(kind)}&limit=${limit}`);
   const items = toList(data).slice(0, limit);
+  const hid = useId();
   const open = it => (onOpen ? onOpen(it) : navigate(`/review/${it.run_id || it.id}`));
-  return <div className="recent" aria-label="Recent analyses" role="region">
-    <div className="tiny muted" style={{ fontWeight: 700, textTransform: "uppercase", letterSpacing: ".05em" }}>Recent analyses</div>
+  return <section className="recent" aria-labelledby={hid}>
+    <div id={hid} className="tiny muted" style={{ fontWeight: 700, letterSpacing: ".03em" }}>Recent analyses<span className="sr-only"> for {kind}</span></div>
     {loading && <><Skeleton h={44} style={{ marginTop: 6 }} /><Skeleton h={44} style={{ marginTop: 6 }} /></>}
     {!loading && items.length === 0 && <div className="small muted" style={{ marginTop: 6 }}>{emptyText}</div>}
     {items.map(it => <button key={it.run_id || it.id} type="button" className="recent-item" onClick={() => open(it)}>
@@ -36,5 +38,5 @@ export default function RecentAnalyses({ kind, limit = 4, onOpen, emptyText = "N
       <Chip tone={it.ai_used ? "ok" : "neutral"} icon={it.ai_used ? "sparkles" : "cpu"}>{it.ai_used ? "AI used" : "Rules only"}</Chip>
       {(it.created || it.date) && <span className="tiny muted hide-sm">{it.created || it.date}</span>}
     </button>)}
-  </div>;
+  </section>;
 }

@@ -18,7 +18,7 @@ export function SectionHead({ n, title, sub }) {
 export function SevCounts({ counts, hideZero }) {
   const present = SEVERITIES.filter(k => !hideZero || counts?.[k]);
   if (!present.length) return <span className="small muted">No observations</span>;
-  return <span className="rp-counts">{present.map(k => <span key={k} style={{ opacity: counts?.[k] ? 1 : 0.45 }}><SeverityChip sev={k} count={counts?.[k] || 0} /></span>)}</span>;
+  return <span className="rp-counts">{present.map(k => <SeverityChip key={k} sev={k} count={counts?.[k] || 0} className={counts?.[k] ? "" : "zero"} />)}</span>;
 }
 
 /** One listed observation. @param {{item:{id:string,severity:string,title:string}, max?:number}} props */

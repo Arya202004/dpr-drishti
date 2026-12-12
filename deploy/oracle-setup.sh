@@ -9,6 +9,12 @@ cd ~/dpr-drishti && git pull
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 mkdir -p store
 [ -f ~/dpr-drishti.env ] || { echo "GEMINI_API_KEY=" > ~/dpr-drishti.env; echo ">> Put your key in ~/dpr-drishti.env, then: sudo systemctl restart dpr-drishti"; }
+# Server secret: signs sign-in tokens and keys the audit-log chain. Generated once, kept in the (private) env file.
+grep -q '^DRISHTI_SECRET=' ~/dpr-drishti.env || echo "DRISHTI_SECRET=$(python3 -c 'import secrets;print(secrets.token_hex(32))')" >> ~/dpr-drishti.env
+# Privacy and quota defaults (documented in docs/SECURITY.md and docs/OPERATIONS.md); edit to change.
+grep -q '^AI_SEND_IMAGES=' ~/dpr-drishti.env || echo "AI_SEND_IMAGES=0" >> ~/dpr-drishti.env
+grep -q '^AI_CALLS_PER_RUN=' ~/dpr-drishti.env || echo "AI_CALLS_PER_RUN=12" >> ~/dpr-drishti.env
+chmod 600 ~/dpr-drishti.env
 sudo tee /etc/systemd/system/dpr-drishti.service >/dev/null <<EOF
 [Unit]
 Description=DPR Drishti

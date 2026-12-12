@@ -42,11 +42,17 @@ def render_page(
         return b.getvalue()
     import pypdfium2 as pdfium
 
-    pdf = pdfium.PdfDocument(doc["path"])
-    page = pdf[n - 1]
-    w, h = page.get_size()
-    scale = width / w
-    img = page.render(scale=scale).to_pil().convert("RGB")
+    from ..pdfium_lock import PDFIUM_LOCK
+
+    with PDFIUM_LOCK:
+        pdf = pdfium.PdfDocument(doc["path"])
+        try:
+            page = pdf[n - 1]
+            w, h = page.get_size()
+            scale = width / w
+            img = page.render(scale=scale).to_pil().convert("RGB")
+        finally:
+            pdf.close()
     d = ImageDraw.Draw(img, "RGBA")
     for b in boxes or []:
         x0, y0, x1, y1 = [v * scale for v in b["box"]]

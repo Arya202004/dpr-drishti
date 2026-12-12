@@ -22,6 +22,7 @@ import { loadLeaflet } from "./loadLeaflet";
 import { TILES } from "./mapTiles";
 import { createPins, createTicks, drawAlignment } from "./mapLayers";
 import { formatChainage, parseChainage, pointAt } from "./chainage";
+import { takeFocus } from "../review/focus";
 import { GEO_CSS, GEO_CSS_ID } from "./geoStyles";
 
 injectStyles(GEO_CSS_ID, GEO_CSS);
@@ -81,6 +82,13 @@ export default function AlignmentMap({ run, onOpenFinding }) {
   }, [ready, tile]);
 
   useEffect(() => { live.current.pins?.setVisible(on); }, [on, ready]);
+
+  // "Show on map" from the evidence drawer: fly to the requested observation once the map is up
+  useEffect(() => {
+    if (!ready) return;
+    const fx = takeFocus("map"); const p = fx && D?.pins?.find(x => x.id === fx.id);
+    if (p) { live.current.map?.flyTo([p.lat, p.lon], 17, { animate: false }); live.current.pins?.highlight(p.id); setMsg(`Showing ${p.id} at chainage ${p.ch}.`); }
+  }, [ready]);                                   // eslint-disable-line react-hooks/exhaustive-deps
 
   const flyTo = (lat, lon, zoom = 16) => live.current.map?.flyTo([lat, lon], zoom, motion);
   const goto = e => {

@@ -1,0 +1,573 @@
+{
+ "about": "Defects deliberately planted in the fictional sample project. Used to score the sample run; this is a self-made test set, not a statistical measure of accuracy on real DPRs.",
+ "files": {
+  "dpr": "demo_dpr.pdf",
+  "schedule": "demo_schedule.xlsx",
+  "boq": "demo_boq.xlsx",
+  "drawings": "demo_drawings.pdf",
+  "alignment": "demo_alignment.kmz"
+ },
+ "defects": [
+  {
+   "id": "D01",
+   "title": "Design speed: 100 km/h in the summary vs 80 km/h in Chapter 3",
+   "kind": "internal",
+   "documents": [
+    {
+     "file": "demo_dpr.pdf",
+     "page": 3
+    },
+    {
+     "file": "demo_dpr.pdf",
+     "page": 6
+    }
+   ],
+   "chainage": null,
+   "chainage_m": null,
+   "expected_severity": "Major",
+   "category": "Consistency",
+   "detect": {
+    "regex": "design speed[^:]*: two different values"
+   },
+   "core": true,
+   "known_miss": false,
+   "note": ""
+  },
+  {
+   "id": "D02",
+   "title": "Project length: 12.000 km stated vs 11.200 km by chainage (ends 21+200)",
+   "kind": "internal",
+   "documents": [
+    {
+     "file": "demo_dpr.pdf",
+     "page": 3
+    },
+    {
+     "file": "demo_dpr.pdf",
+     "page": 4
+    }
+   ],
+   "chainage": "21+200",
+   "chainage_m": 21200,
+   "expected_severity": "Major",
+   "category": "Consistency",
+   "detect": {
+    "regex": "project extent|different chainages"
+   },
+   "core": true,
+   "known_miss": false,
+   "note": ""
+  },
+  {
+   "id": "D03",
+   "title": "Carriageway width: 7.5 m in the summary vs 7.0 m in Chapter 3",
+   "kind": "internal",
+   "documents": [
+    {
+     "file": "demo_dpr.pdf",
+     "page": 3
+    },
+    {
+     "file": "demo_dpr.pdf",
+     "page": 6
+    }
+   ],
+   "chainage": null,
+   "chainage_m": null,
+   "expected_severity": "Major",
+   "category": "Consistency",
+   "detect": {
+    "regex": "carriageway[^:]*: two different values"
+   },
+   "core": true,
+   "known_miss": false,
+   "note": ""
+  },
+  {
+   "id": "D04",
+   "title": "Design life: 20 years in the summary vs 15 years for traffic",
+   "kind": "internal",
+   "documents": [
+    {
+     "file": "demo_dpr.pdf",
+     "page": 3
+    },
+    {
+     "file": "demo_dpr.pdf",
+     "page": 5
+    }
+   ],
+   "chainage": null,
+   "chainage_m": null,
+   "expected_severity": "Major",
+   "category": "Consistency",
+   "detect": {
+    "regex": "design life[^:]*: two different values"
+   },
+   "core": true,
+   "known_miss": false,
+   "note": ""
+  },
+  {
+   "id": "D05",
+   "title": "Subgrade CBR: 8 % adopted vs 6 % in test results",
+   "kind": "internal",
+   "documents": [
+    {
+     "file": "demo_dpr.pdf",
+     "page": 7
+    }
+   ],
+   "chainage": "16+000",
+   "chainage_m": 16000,
+   "expected_severity": "Major",
+   "category": "Consistency",
+   "detect": {
+    "regex": "\\bcbr\\b[^:]*: two different values"
+   },
+   "core": true,
+   "known_miss": false,
+   "note": ""
+  },
+  {
+   "id": "D06",
+   "title": "Minor bridge chainage: 15+600 in the DPR vs 15+400 in the schedule",
+   "kind": "cross-document",
+   "documents": [
+    {
+     "file": "demo_dpr.pdf",
+     "page": 8
+    },
+    {
+     "file": "demo_schedule.xlsx",
+     "sheet": "Schedule B - Structures"
+    }
+   ],
+   "chainage": "15+600",
+   "chainage_m": 15600,
+   "expected_severity": "Major",
+   "category": "Cross-document",
+   "detect": {
+    "structures": "differs"
+   },
+   "core": true,
+   "known_miss": false,
+   "note": ""
+  },
+  {
+   "id": "D07",
+   "title": "Box culvert at 20+300 in the schedule, BOQ and drawings but not in the DPR",
+   "kind": "cross-document",
+   "documents": [
+    {
+     "file": "demo_schedule.xlsx",
+     "sheet": "Schedule B - Structures"
+    },
+    {
+     "file": "demo_dpr.pdf",
+     "page": 8
+    }
+   ],
+   "chainage": "20+300",
+   "chainage_m": 20300,
+   "expected_severity": "Major",
+   "category": "Cross-document",
+   "detect": {
+    "structures": "partial"
+   },
+   "core": true,
+   "known_miss": false,
+   "note": ""
+  },
+  {
+   "id": "D08",
+   "title": "Civil cost: Rs 185 crore stated vs Rs 34 crore total",
+   "kind": "internal",
+   "documents": [
+    {
+     "file": "demo_dpr.pdf",
+     "page": 3
+    },
+    {
+     "file": "demo_dpr.pdf",
+     "page": 10
+    }
+   ],
+   "chainage": null,
+   "chainage_m": null,
+   "expected_severity": "Major",
+   "category": "Consistency",
+   "detect": {
+    "regex": "civil construction cost[^:]*: conflicting values"
+   },
+   "core": true,
+   "known_miss": false,
+   "note": ""
+  },
+  {
+   "id": "D09",
+   "title": "Line amount differs from quantity x rate (granular sub-base, Rs 85,000,000 vs 81,000,000)",
+   "kind": "internal",
+   "documents": [
+    {
+     "file": "demo_dpr.pdf",
+     "page": 10
+    }
+   ],
+   "chainage": "14+200",
+   "chainage_m": 14200,
+   "expected_severity": "Critical",
+   "category": "Arithmetic",
+   "detect": {
+    "regex": "quantity . rate|quantity × rate",
+    "scope": "dpr"
+   },
+   "core": true,
+   "known_miss": false,
+   "note": ""
+  },
+  {
+   "id": "D10",
+   "title": "Column total does not equal the sum of items (cost abstract, Rs 340,000,000 vs 331,850,000)",
+   "kind": "internal",
+   "documents": [
+    {
+     "file": "demo_dpr.pdf",
+     "page": 10
+    }
+   ],
+   "chainage": null,
+   "chainage_m": null,
+   "expected_severity": "Critical",
+   "category": "Arithmetic",
+   "detect": {
+    "regex": "column total",
+    "scope": "dpr"
+   },
+   "core": true,
+   "known_miss": false,
+   "note": ""
+  },
+  {
+   "id": "D11",
+   "title": "Widening length does not match the chainage difference (3 reaches)",
+   "kind": "internal",
+   "documents": [
+    {
+     "file": "demo_dpr.pdf",
+     "page": 9
+    }
+   ],
+   "chainage": "14+200",
+   "chainage_m": 14200,
+   "expected_severity": "Major",
+   "category": "Arithmetic",
+   "detect": {
+    "regex": "length . chainage difference"
+   },
+   "core": true,
+   "known_miss": false,
+   "note": ""
+  },
+  {
+   "id": "D12",
+   "title": "Curve 5: length of curve 520 m stated, pi x R x delta / 180 gives 460 m",
+   "kind": "internal",
+   "documents": [
+    {
+     "file": "demo_dpr.pdf",
+     "page": 6
+    }
+   ],
+   "chainage": "16+860",
+   "chainage_m": 16860,
+   "expected_severity": "Major",
+   "category": "Technical validation",
+   "detect": {
+    "regex": "curves?: length"
+   },
+   "core": false,
+   "known_miss": false,
+   "note": ""
+  },
+  {
+   "id": "D13",
+   "title": "Construction period: 30 months in Chapter 6 vs 24 months in Chapter 7",
+   "kind": "internal",
+   "documents": [
+    {
+     "file": "demo_dpr.pdf",
+     "page": 10
+    },
+    {
+     "file": "demo_dpr.pdf",
+     "page": 11
+    }
+   ],
+   "chainage": null,
+   "chainage_m": null,
+   "expected_severity": "Major",
+   "category": "Consistency",
+   "detect": {
+    "regex": "construction period[^:]*: conflicting values"
+   },
+   "core": false,
+   "known_miss": false,
+   "note": ""
+  },
+  {
+   "id": "D14",
+   "title": "BOQ Reach A: dense bituminous macadam amount is Rs 39.6 lakh above quantity x rate",
+   "kind": "internal",
+   "documents": [
+    {
+     "file": "demo_boq.xlsx",
+     "sheet": "Reach A 10+000-14+200"
+    }
+   ],
+   "chainage": "10+000",
+   "chainage_m": 10000,
+   "expected_severity": "Critical",
+   "category": "Arithmetic",
+   "detect": {
+    "regex": "quantity . rate|quantity × rate",
+    "scope": "supporting"
+   },
+   "core": false,
+   "known_miss": false,
+   "note": ""
+  },
+  {
+   "id": "D15",
+   "title": "BOQ Reach B: stated total exceeds the sum of its lines by Rs 1.25 crore",
+   "kind": "internal",
+   "documents": [
+    {
+     "file": "demo_boq.xlsx",
+     "sheet": "Reach B 14+200-18+600"
+    }
+   ],
+   "chainage": "14+200",
+   "chainage_m": 14200,
+   "expected_severity": "Major",
+   "category": "Arithmetic",
+   "detect": {
+    "regex": "column total",
+    "scope": "supporting",
+    "also": "reach b"
+   },
+   "core": false,
+   "known_miss": false,
+   "note": ""
+  },
+  {
+   "id": "D16",
+   "title": "BOQ summary: total civil cost stated Rs 1,850,000,000 but the components add up to Rs 1,807,999,700",
+   "kind": "internal",
+   "documents": [
+    {
+     "file": "demo_boq.xlsx",
+     "sheet": "Summary"
+    }
+   ],
+   "chainage": null,
+   "chainage_m": null,
+   "expected_severity": "Major",
+   "category": "Arithmetic",
+   "detect": {
+    "regex": "column total",
+    "scope": "supporting",
+    "also": "summary"
+   },
+   "core": false,
+   "known_miss": false,
+   "note": "Reported as an Advisory today: a subtotal structure could explain the gap."
+  },
+  {
+   "id": "D17",
+   "title": "BOQ lists a pipe culvert at 11+010; the schedule has it at 11+100",
+   "kind": "cross-document",
+   "documents": [
+    {
+     "file": "demo_boq.xlsx",
+     "sheet": "Bridges and Culverts"
+    },
+    {
+     "file": "demo_schedule.xlsx",
+     "sheet": "Schedule B - Structures"
+    }
+   ],
+   "chainage": "11+100",
+   "chainage_m": 11100,
+   "expected_severity": "Major",
+   "category": "Cross-document",
+   "detect": {
+    "regex": "structure\\(s\\) in .*bill of quantities.* (are not in|not found)|not found in .*bill of quantities|different chainage in the schedule and in .*bill of quantities",
+    "scope": "cross"
+   },
+   "core": false,
+   "known_miss": false,
+   "note": ""
+  },
+  {
+   "id": "D18",
+   "title": "Drawing DRG-PP-02 shows the pipe culvert at 17+880; the schedule has it at 17+800",
+   "kind": "cross-document",
+   "documents": [
+    {
+     "file": "demo_drawings.pdf",
+     "page": 2
+    },
+    {
+     "file": "demo_schedule.xlsx",
+     "sheet": "Schedule B - Structures"
+    }
+   ],
+   "chainage": "17+800",
+   "chainage_m": 17800,
+   "expected_severity": "Major",
+   "category": "Cross-document",
+   "detect": {
+    "regex": "shown on drawings.*not in the technical schedule",
+    "scope": "cross",
+    "text_also": "pipe culvert at 17\\+880"
+   },
+   "core": false,
+   "known_miss": false,
+   "note": ""
+  },
+  {
+   "id": "D19",
+   "title": "Box culvert at 18+900 (scheduled) is not annotated on drawing DRG-PP-02",
+   "kind": "cross-document",
+   "documents": [
+    {
+     "file": "demo_drawings.pdf",
+     "page": 2
+    },
+    {
+     "file": "demo_schedule.xlsx",
+     "sheet": "Schedule B - Structures"
+    }
+   ],
+   "chainage": "18+900",
+   "chainage_m": 18900,
+   "expected_severity": "Minor",
+   "category": "Completeness",
+   "detect": {
+    "regex": "scheduled structure\\(s\\) within the sheet ranges",
+    "scope": "cross",
+    "text_also": "box culvert at 18\\+900"
+   },
+   "core": false,
+   "known_miss": false,
+   "note": ""
+  },
+  {
+   "id": "D20",
+   "title": "Drawing sheets leave 16+000 to 16+400 uncovered (a pipe culvert at 16+300 falls in the gap)",
+   "kind": "cross-document",
+   "documents": [
+    {
+     "file": "demo_drawings.pdf",
+     "page": 1
+    },
+    {
+     "file": "demo_drawings.pdf",
+     "page": 2
+    }
+   ],
+   "chainage": "16+000",
+   "chainage_m": 16000,
+   "expected_severity": "Major",
+   "category": "Completeness",
+   "detect": {
+    "regex": "chainage gap\\(s\\) between drawing sheets",
+    "scope": "cross"
+   },
+   "core": false,
+   "known_miss": false,
+   "note": ""
+  },
+  {
+   "id": "D21",
+   "title": "Bridge GAD shows 2 x 25 m at 12+350; the DPR and schedule say 2 x 30 m",
+   "kind": "cross-document",
+   "documents": [
+    {
+     "file": "demo_drawings.pdf",
+     "page": 3
+    },
+    {
+     "file": "demo_dpr.pdf",
+     "page": 8
+    },
+    {
+     "file": "demo_schedule.xlsx",
+     "sheet": "Schedule B - Structures"
+    }
+   ],
+   "chainage": "12+350",
+   "chainage_m": 12350,
+   "expected_severity": "Major",
+   "category": "Cross-document",
+   "detect": {
+    "regex": "major bridge[^.]*(span|size|dimension)",
+    "scope": "cross"
+   },
+   "core": false,
+   "known_miss": true,
+   "note": "Span text on a drawing is not compared with the schedule yet."
+  },
+  {
+   "id": "D22",
+   "title": "Executive summary counts 6 pipe culverts; Chapter 5 lists 7",
+   "kind": "internal",
+   "documents": [
+    {
+     "file": "demo_dpr.pdf",
+     "page": 3
+    },
+    {
+     "file": "demo_dpr.pdf",
+     "page": 8
+    }
+   ],
+   "chainage": null,
+   "chainage_m": null,
+   "expected_severity": "Minor",
+   "category": "Consistency",
+   "detect": {
+    "regex": "pipe culverts?[^:]*: (two different values|count)"
+   },
+   "core": false,
+   "known_miss": true,
+   "note": "Counts written in prose are not compared with register rows yet."
+  },
+  {
+   "id": "D23",
+   "title": "Right of way: 45 m in Chapter 3 vs 60 m in Chapter 9",
+   "kind": "internal",
+   "documents": [
+    {
+     "file": "demo_dpr.pdf",
+     "page": 6
+    },
+    {
+     "file": "demo_dpr.pdf",
+     "page": 13
+    }
+   ],
+   "chainage": null,
+   "chainage_m": null,
+   "expected_severity": "Major",
+   "category": "Consistency",
+   "detect": {
+    "regex": "right of way[^:]*: two different values"
+   },
+   "core": false,
+   "known_miss": true,
+   "note": "Only a difference from the reference DPR is raised, not the conflict between the chapters."
+  }
+ ]
+}

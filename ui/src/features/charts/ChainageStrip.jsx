@@ -37,7 +37,7 @@ export default function ChainageStrip({ timeline, run, onOpenFinding }) {
   const activate = (b, e) => { if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return; e.preventDefault(); setSel(b); };
   return (
     <div>
-      <div className="strip-scroll"><svg ref={ref} className={className} viewBox={`0 0 ${W} ${H}`} role="group" aria-label={label}>
+      <div className="strip-scroll" tabIndex={0} role="region" aria-label="Chainage strip (scrolls sideways when wide)"><svg ref={ref} className={className} viewBox={`0 0 ${W} ${H}`} role="group" aria-label={label}>
         <line className="axis" x1={PAD_L} x2={W - PAD_R} y1={BASE} y2={BASE} />
         {bins.map((b, i) => {
           const x = PAD_L + i * bw;

@@ -13,7 +13,7 @@ import { t } from "./t";
 import { HeatStrip, SeverityDonut } from "./charts";
 import AuditTimeline from "./AuditTimeline";
 import HandoffBar from "./handoff";
-import { H, QueueRail, Tile, VerdictChip, ViewError, ViewSkeleton } from "./ui";
+import { H, QueueRail, Tile, VerdictChip, ViewError, ViewSkeleton , SecondLook } from "./ui";
 
 const fmt = f => `${Number(f.value).toLocaleString("en-IN", { maximumFractionDigits: 2 })}${f.unit ? " " + f.unit : ""}`;
 
@@ -33,11 +33,12 @@ export default function DecisionBrief({ queue, rid, select, brief, refresh, perm
         <Callout tone={b.verdict.state === "valid" ? "info" : b.verdict.state === "revise" ? "warn" : "error"} icon={b.verdict.state === "valid" ? "ok" : "warn"}>
           <div><VerdictChip state={b.verdict.state} /><p style={{ margin: "6px 0 0" }}>{b.verdict.reason}</p>
             <p className="tiny muted" style={{ margin: "4px 0 0" }}>{t("Indicative only - the competent authority decides.")}</p></div></Callout>
+        <SecondLook items={b.second_look} />
         <div className="grid g4" style={{ margin: "var(--s-4) 0" }}>
           <Tile label="Critical" value={b.verdict.critical} tone={b.verdict.critical ? "var(--sev-critical-text)" : undefined} /><Tile label="Major" value={b.verdict.major} />
-          <Tile label="Decided by officers" value={`${b.meter.pct}%`} /><Tile label="Unresolved Critical/Major" value={b.unresolved.length} /></div>
+          <Tile label="Observations decided (all documents)" value={`${b.meter.decided}/${b.meter.total}`} /><Tile label="Unresolved Critical/Major" value={b.unresolved.length} /></div>
         {b.facts.length > 0 && <><H>Key figures stated in the DPR</H>
-          <dl className="grid g3" style={{ margin: 0 }}>{b.facts.map(f => <div key={f.key} className="ap-tile"><dt className="small muted">{f.label}</dt><dd style={{ margin: 0, fontWeight: 700, fontSize: 20 }} className="tnum">{fmt(f)}</dd><span className="tiny muted">p. {f.page}</span></div>)}</dl></>}
+          <dl className="grid g3" style={{ margin: 0 }}>{b.facts.map(f => <div key={f.key} className="ap-tile"><dt className="small muted">{f.label}</dt><dd style={{ margin: 0, fontWeight: 700, fontSize: 20 }} className="tnum">{fmt(f)}<span className="tiny muted" style={{ display: "block", fontWeight: 400, fontSize: 12 }}>p. {f.page}</span></dd></div>)}</dl></>}
         <H>Severity and corridor profile</H>
         <div className="grid g2"><SeverityDonut counts={b.charts.severity} /><div><div className="small muted" style={{ marginBottom: 6 }}>{t("Observations along the chainage")}</div><HeatStrip bins={b.charts.heat_strip} /></div></div>
         <H>Top risks</H>

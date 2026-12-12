@@ -24,6 +24,9 @@ _STORE = tempfile.mkdtemp(prefix="drishti_test_")
 os.environ["DRISHTI_STORE"] = _STORE
 os.environ["DRISHTI_MOCK_LLM"] = "1"
 os.environ.pop("GEMINI_API_KEY", None)
+os.environ["DRISHTI_ALLOW_HEADER_AUTH"] = "1"  # legacy header identity for the existing suite; test_security turns it off
+os.environ["RATE_LIMIT_SCALE"] = "50"  # the suite hammers the API; test_security restores real limits
+os.environ["DRISHTI_SECRET"] = "test-secret-not-for-production"
 
 HEADERS_L1 = {"X-Officer": "piu-manager", "X-Officer-Name": "Test Officer One"}
 HEADERS_L2 = {"X-Officer": "ro-regional-officer-cgm-gm", "X-Officer-Name": "Test Officer Two"}
@@ -58,7 +61,7 @@ def client(app):
 
 def make_demo_run(client) -> str:
     """Run the bundled sample through the pipeline and return the new run id."""
-    job = client.post("/api/demo").json["job"]
+    job = client.post("/api/demo", json={"new": True}).json["job"]  # the sample is idempotent unless a new one is asked for
     done = wait_job(client, job)
     assert done["error"] is None, done["error"]
     return done["result"]["run_id"]

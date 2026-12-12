@@ -23,7 +23,7 @@ export default function HistoryCard({ item, index, onOpen, onDelete }) {
       {item.showcase && <Chip tone="accent" icon="pin">Saved analysis</Chip>}
       <Chip tone={item.ai_used ? "ok" : ""} icon={item.ai_used ? "sparkles" : "cpu"}>{item.ai_used ? "AI used" : "Rules only"}</Chip>
     </div>
-    <h3>{item.title}</h3>
+    <h2 className="h-card">{item.title}</h2>
     <div className="small muted"><Icon name="clock" size={14} /> {item.created}{item.who ? ` · ${item.who}` : ""}{item.total != null ? ` · ${item.total} observations` : ""}</div>
     <div className="hist-counts">{SEVERITIES.filter(s => counts[s]).map(s => <SeverityChip key={s} sev={s} count={counts[s]} />)}</div>
     <div className="hist-actions">

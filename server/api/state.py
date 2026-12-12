@@ -20,19 +20,20 @@ import pathlib
 import re
 import shutil
 import threading
+import uuid
 from typing import Any, Callable, Dict, List, Optional, Tuple
-from urllib.parse import unquote
 
 from flask import abort, request
 from werkzeug.datastructures import FileStorage
 
-from .. import approval, config, officers
+from .. import approval, auth, config, officers
 from ..ingest import file_id, ingest_file
 from ..llm.gemini import Gemini
 
 RUN_ID = re.compile(r"^[0-9a-f]{6,16}$")
 UI_DIR = pathlib.Path(__file__).resolve().parent.parent.parent / "ui" / "dist"
 SUPPORT_EXT = (".pdf", ".docx", ".xlsx", ".xlsm", ".pptx", ".kml", ".kmz", ".dxf", ".csv")
+DPR_EXT = (".pdf", ".docx", ".xlsx")
 SCHEDULE_EXT = (".pdf", ".docx", ".xlsx", ".xlsm", ".csv")
 
 # One writer per run: uploads in quick succession must not overwrite each other's changes.
@@ -94,17 +95,22 @@ def recent_run_ids(limit: int) -> List[str]:
 
 def llm_from_req() -> Gemini:
     """Build the Gemini client. The key is configured on the server and never travels to the browser."""
-    return Gemini(api_key=config.GEMINI_KEY or None, model=None, budget=None)
+    return Gemini(api_key=config.GEMINI_KEY or None, model=None, budget=config.AI_CALLS_PER_RUN)
 
 
 def current_officer() -> Tuple[Optional[dict], str]:
-    """Identify the calling officer from the ``X-Officer`` / ``X-Officer-Name`` headers.
+    """Identify the calling officer from the signed bearer token (or, in dev/tests, the ``X-Officer`` headers).
 
     Returns:
-        ``(officer_record_or_None, display_name)``. Sign-in is a demo (role + name); production would use SSO.
+        ``(officer_record_or_None, display_name)``. A missing, expired or forged token yields ``(None, "")``;
+        the request gate in :mod:`server.auth` has already answered 401 for routes that require a token.
     """
-    o = officers.get(request.headers.get("X-Officer", ""))
-    return o, unquote(request.headers.get("X-Officer-Name", "")).strip()
+    try:
+        oid, name = auth.identity()
+    except auth.AuthError:
+        return None, ""
+    o = officers.get(oid or "")
+    return o, (name or "").strip()
 
 
 def officer_id() -> Optional[str]:
@@ -112,10 +118,75 @@ def officer_id() -> Optional[str]:
     return (current_officer()[0] or {}).get("id")
 
 
+_SAFE_NAME = re.compile(r"[^\w .()\-\[\]]+", re.UNICODE)
+_MAGIC = {".pdf": (b"%PDF",), ".docx": (b"PK",), ".xlsx": (b"PK",), ".xlsm": (b"PK",), ".pptx": (b"PK",), ".kmz": (b"PK",)}
+
+
+class UploadError(ValueError):
+    """A user-correctable upload problem; the message is safe to show verbatim (HTTP 400, ``bad_file``)."""
+
+
+def safe_name(name: str) -> str:
+    """Return a filesystem-safe file name (no path parts, no control or shell-special characters)."""
+    base = pathlib.Path((name or "").replace("\\", "/")).name
+    base = _SAFE_NAME.sub("_", base).strip(" .") or "upload"
+    return base[:150]
+
+
+def check_upload(f: FileStorage, allowed: Tuple[str, ...]) -> None:
+    """Validate an uploaded file by extension and by its first bytes.
+
+    Args:
+        f: The uploaded file (its stream position is restored).
+        allowed: Accepted extensions, lower case with dot.
+
+    Raises:
+        UploadError: with a plain-English reason when the file is empty, of the wrong type, or its content does not
+            match its extension (for example a renamed executable).
+    """
+    name = f.filename or ""
+    ext = pathlib.Path(name).suffix.lower()
+    if not name:
+        raise UploadError("A file arrived without a name. Please choose the file again.")
+    if ext not in allowed:
+        raise UploadError(
+            f"{name}: this file type ({ext or 'no extension'}) is not accepted here. Accepted: "
+            + ", ".join(e.lstrip(".").upper() for e in allowed) + "."
+        )
+    head = f.stream.read(8)
+    f.stream.seek(0)
+    if not head:
+        raise UploadError(f"{name} is empty. Please check the file and upload it again.")
+    magic = _MAGIC.get(ext)
+    if magic and not any(head.startswith(m) for m in magic):
+        raise UploadError(
+            f"{name} does not look like a real {ext.lstrip('.').upper()} file (it may be damaged or renamed). "
+            "Please open it, save it again as a PDF/Office file and retry."
+        )
+
+
+def _unique_tmp(name: str) -> pathlib.Path:
+    """A collision-free temp path (unique per call, so concurrent uploads of the same name never clash)."""
+    tmp = config.STORE / "uploads" / "_tmp"
+    tmp.mkdir(parents=True, exist_ok=True)
+    return tmp / f"{uuid.uuid4().hex}_{safe_name(name)}"
+
+
+def _commit(tmp: pathlib.Path, name: str) -> Tuple[str, pathlib.Path]:
+    """Move ``tmp`` into ``uploads/<content-hash>/<name>`` and return ``(file_id, path)``."""
+    fid = file_id(tmp)
+    d = config.STORE / "uploads" / fid
+    d.mkdir(parents=True, exist_ok=True)
+    dest = d / safe_name(name)
+    os.replace(tmp, dest)
+    return fid, dest
+
+
 def save_upload(f: FileStorage) -> Tuple[str, pathlib.Path]:
     """Store an uploaded file under ``uploads/<content-hash>/<name>``.
 
-    Why: content-addressed storage makes re-uploads free and lets ingest caches be shared between runs.
+    Why: content-addressed storage makes re-uploads free and lets ingest caches be shared between runs; the temp
+    name is unique per request so simultaneous uploads of equally named files cannot overwrite each other.
 
     Args:
         f: The uploaded file.
@@ -123,16 +194,9 @@ def save_upload(f: FileStorage) -> Tuple[str, pathlib.Path]:
     Returns:
         ``(file_id, destination_path)``.
     """
-    tmp = config.STORE / "uploads" / "_tmp"
-    tmp.mkdir(parents=True, exist_ok=True)
-    p = tmp / f"{os.getpid()}_{pathlib.Path(f.filename).name}"
-    f.save(p)
-    fid = file_id(p)
-    d = config.STORE / "uploads" / fid
-    d.mkdir(parents=True, exist_ok=True)
-    dest = d / pathlib.Path(f.filename).name
-    shutil.move(p, dest)
-    return fid, dest
+    tmp = _unique_tmp(f.filename or "upload")
+    f.save(tmp)
+    return _commit(tmp, f.filename or "upload")
 
 
 def stage_local_file(src: pathlib.Path, name: str) -> pathlib.Path:
@@ -145,16 +209,9 @@ def stage_local_file(src: pathlib.Path, name: str) -> pathlib.Path:
     Returns:
         The stored path.
     """
-    tmp = config.STORE / "uploads" / "_tmp"
-    tmp.mkdir(parents=True, exist_ok=True)
-    t = tmp / f"{os.getpid()}_{name}"
+    t = _unique_tmp(name)
     shutil.copy(src, t)
-    fid = file_id(t)
-    d = config.STORE / "uploads" / fid
-    d.mkdir(parents=True, exist_ok=True)
-    dest = d / name
-    shutil.move(t, dest)
-    return dest
+    return _commit(t, name)[1]
 
 
 def doc_for(docid: str) -> dict:
@@ -249,8 +306,8 @@ def after_verify(rid: str, oid: Optional[str]) -> None:
         approval.init(r)
         save_run(rid, r)
     v = approval.verdict(r)
-    nm = ", ".join(d["name"] for d in r["docs"])
-    nm = nm if len(nm) <= 70 else nm[:69] + "…"
+    nm = ", ".join(d["name"] for d in r["docs"] if d.get("category", "dpr") == "dpr") or ", ".join(d["name"] for d in r["docs"])
+    nm = nm if len(nm) <= 70 else nm[:69].rstrip(" .,-(") + "…"
     if oid:
         officers.notify(
             "verdict", rid, f"{nm}: {v['label']} — {v['critical']} Critical, {v['major']} Major.", to=[oid]

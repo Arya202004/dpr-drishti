@@ -66,6 +66,32 @@ from ..intel.codes import extract_codes
 SYNTH = re.compile(r"^(recomputed sum|\d+ headings scanned|calculated|page \d+ has)", re.I)
 
 
+def value_in_quote(value: float, quote: str) -> bool:
+    """True when ``value`` is written in ``quote`` (allowing a unit rescale such as rupees shown in crore).
+
+    Why: an observation that cites a figure must show it. A value that cannot be found in its own quote means
+    the extraction or the comparison picked the wrong number, and the officer should not rely on it.
+
+    Args:
+        value: Number the finding relies on.
+        quote: Evidence text.
+
+    Returns:
+        True when some number in the quote equals the value, or equals it times a power of ten.
+    """
+    nums = []
+    for m in re.finditer(r"(?<![\d\.])\d[\d,]*(?:\.\d+)?", quote or ""):
+        try:
+            nums.append(float(m.group(0).replace(",", "")))
+        except ValueError:
+            pass
+    for n in nums:
+        for k in (1, 10, 100, 1e3, 1e5, 1e6, 1e7, 1e-1, 1e-2, 1e-3, 1e-5, 1e-6, 1e-7):
+            if abs(n * k - value) <= max(0.006 * abs(value), 1e-6):
+                return True
+    return False
+
+
 def verify_quotes(findings: List[Dict[str, Any]], docs: List[Dict[str, Any]]) -> None:
     """Provenance guard: every quoted evidence string must be found on the cited page, otherwise the
     finding is tagged unverified.
@@ -81,6 +107,7 @@ def verify_quotes(findings: List[Dict[str, Any]], docs: List[Dict[str, Any]]) ->
     cache = {}
     for f in findings:
         ok_all = True
+        value_bad = False
         checked = 0
         for e in f["evidence"]:
             d = byid.get(e.get("docid"))
@@ -99,7 +126,14 @@ def verify_quotes(findings: List[Dict[str, Any]], docs: List[Dict[str, Any]]) ->
             e["verified"] = ok
             checked += 1
             ok_all &= ok
+            if isinstance(e.get("value"), (int, float)) and not isinstance(e.get("value"), bool):
+                e["value_in_quote"] = value_in_quote(e["value"], q)
+                if not e["value_in_quote"]:
+                    value_bad = True
         f["grounded"] = (True if ok_all else False) if checked else None
+        if value_bad:  # a requirement or finding must quote the number it relies on
+            f["confidence"] = round(f["confidence"] * 0.85, 2)
+            f.setdefault("tags", []).append("value-not-in-quote")
         if checked and not ok_all:
             f["confidence"] = round(f["confidence"] * 0.8, 2)
             f.setdefault("tags", []).append("evidence-unverified")
@@ -132,7 +166,16 @@ CHECK_REASON = {
     ),
     "contamination.nh": "Text from another project suggests copied content; its data may not apply to this corridor.",
     "geometry.curve_length": "Curve geometry feeds alignment, quantities and design-speed checks.",
-    "structure.missing_chapter": "Mandatory content expected in a DPR is absent.",
+    "structure.missing_items": "Content the reference outline expects may be absent; the list is a prompt, not a verdict.",
+    "consistency.cost_unit_slip": "A cost that is exactly a power of ten away from another is almost always a unit written wrongly; it changes the sanctioned amount.",
+    "consistency.civil_cost": "Two different civil costs put the sanctioned amount in doubt.",
+    "consistency.project_cost": "Two different project costs put the sanctioned amount in doubt.",
+    "consistency.structure_count": "The number of structures drives quantities, cost and the inspection list.",
+    "schedule.missing": "Structures in the schedule that the DPR does not carry are not designed or costed.",
+    "schedule.extra": "Structures the schedule does not list may be unapproved scope.",
+    "schedule.chainage_shift": "A structure at two chainages cannot be located, designed or costed reliably.",
+    "schedule.type_mismatch": "The structure type decides design, quantities and cost.",
+    "schedule.span_mismatch": "The span decides the structure cost and the waterway provided.",
     "code.mixed_edition": "Design basis may combine incompatible editions of a code.",
 }
 

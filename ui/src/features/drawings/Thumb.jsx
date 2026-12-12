@@ -26,10 +26,10 @@ export default function Thumb({ docid, page, count, current, onSelect }) {
   }, [docid, page]);
   return (
     <button ref={ref} type="button" className="dv-thumb" aria-current={current} onClick={onSelect}
-      aria-label={`Page ${page}${count ? `, ${count} observation${count > 1 ? "s" : ""}` : ""}`}>
+      >
       {src ? <img src={src} alt="" /> : <div className="ph" aria-hidden="true">{failed ? "n/a" : ""}</div>}
       <span>p. {page}</span>
-      {count > 0 && <span className="cnt" aria-hidden="true">{count}</span>}
+      {count > 0 && <><span className="cnt" aria-hidden="true">{count}</span><span className="sr-only">, {count} observation{count > 1 ? "s" : ""}</span></>}
     </button>
   );
 }

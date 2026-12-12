@@ -10,12 +10,13 @@
  * and degrades to a calm note when the language model is unavailable.
  *
  * Props: finding (current, from live run state), list (ordered findings used for J/K), onSelect(finding),
- * onClose, onDecide(finding, d), onUpdated(finding), runId.
+ * onClose, onDecide(finding, d), onUpdated(finding), runId, run, onGoTab(tabId) (opens a tab and closes the drawer).
  */
 import { useCallback, useEffect, useState } from "react";
 import { api, useApi } from "../../app/api";
 import { Button, Drawer, SeverityChip, useToast } from "../../app/ui";
 import DecisionBar from "./DecisionBar";
+import LocateLinks from "./LocateLinks";
 import EvidenceDetails from "./EvidenceDetails";
 import PageViewer from "./PageViewer";
 import { SEV_TEXT } from "./shared";
@@ -24,15 +25,18 @@ import { SEV_TEXT } from "./shared";
 const firstEvidence = f => Math.max(0, (f.evidence || []).findIndex(e => e.role === "target" || e.role === "dpr"));
 
 /** Is a keyboard event aimed at a text field (where shortcuts must not fire)? */
-const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable;
+const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable || !!e.target.closest?.(".modal");
 
 /** "Explain with AI" button with its own busy state. */
 function ExplainButton({ finding, runId, onUpdated }) {
   const { data: health } = useApi("/api/health");
+  const { data: sys } = useApi("/api/system/status");
+  const spent = sys?.ai && (sys.ai.state === "exhausted" || sys.ai.remaining === 0 || sys.ai.calls_per_run === 0);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   if (finding.ai_observation) return null;
   if (!health?.ai) return <p className="tiny muted">AI explanations are off on this server; the rule-based review is unaffected.</p>;
+  if (spent) return <p className="tiny muted">The AI wording allowance is used up for now. This observation keeps its rule-based wording; nothing else is affected.</p>;
   const run = async () => {
     setBusy(true);
     const res = await api.post(`/api/runs/${runId}/findings/${finding.id}/explain`).catch(e => ({ error: String(e.message || e) }));
@@ -44,7 +48,7 @@ function ExplainButton({ finding, runId, onUpdated }) {
 }
 
 /** @param {object} props see module header. */
-export default function EvidenceDrawer({ finding, list, onSelect, onClose, onDecide, onUpdated, runId }) {
+export default function EvidenceDrawer({ finding, list, onSelect, onClose, onDecide, onUpdated, runId, run, onGoTab }) {
   const [evIndex, setEvIndex] = useState(() => firstEvidence(finding));
   useEffect(() => setEvIndex(firstEvidence(finding)), [finding.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -70,7 +74,7 @@ export default function EvidenceDrawer({ finding, list, onSelect, onClose, onDec
   return <Drawer open wide onClose={onClose} title={title} footer={footer}>
     <div className="ed-grid">
       <EvidenceDetails finding={finding} evidenceIndex={evIndex} onSelectEvidence={setEvIndex}
-        aiSlot={<ExplainButton finding={finding} runId={runId} onUpdated={onUpdated} />} />
+        aiSlot={<>{run && <LocateLinks finding={finding} run={run} onGo={onGoTab} />}<ExplainButton finding={finding} runId={runId} onUpdated={onUpdated} /></>} />
       <PageViewer evidence={(finding.evidence || [])[evIndex]} />
     </div>
   </Drawer>;

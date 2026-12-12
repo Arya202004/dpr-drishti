@@ -33,25 +33,33 @@ _FACT_KEYS = (
     "design_speed",
     "carriageway_width",
 )
-_VERB = {"approve": "approved", "recommend": "commented on", "return": "returned", "reject": "rejected"}
+_VERB = {"approve": "forwarded", "recommend": "commented on", "return": "returned", "reject": "rejected"}
 
 
 def _payload(run: Dict[str, Any]) -> Dict[str, Any]:
-    """Standard response of the approval endpoints: approval state, consolidated summary and stage definitions."""
-    return {"approval": run["approval"], "summary": approval.summary(run), "stages": approval.STAGES}
+    """Standard response of the approval endpoints: state, summary, stage definitions and an accurate ``outcome``/``message``."""
+    return {
+        "approval": run["approval"],
+        "summary": approval.summary(run),
+        "stages": approval.STAGES,
+        **approval.outcome(run),
+    }
 
 
 def _notify_handoff(run: Dict[str, Any], rid: str, officer: Dict[str, Any]) -> None:
     """Notify the officers who are now responsible (next level on forward, previous level on return)."""
     a = run["approval"]
     e = a["log"][-1]
-    dpr = ", ".join(d["name"] for d in run["docs"] if d.get("category", "dpr") == "dpr")[:50]
+    dpr = ", ".join(d["name"] for d in run["docs"] if d.get("category", "dpr") == "dpr")
+    if len(dpr) > 50:
+        dpr = dpr[:49].rstrip(" .,-(") + "…"  # elide visibly; a mid-word cut read like a typo
     nxt = ""
     if a["state"] == "in_progress" and e["action"] in ("approve", "return"):
         nxt = " — now with " + approval.STAGES[a["current"]]["name"]
     elif a["state"] != "in_progress":
         nxt = " — workflow " + a["state"]
-    text = f"{e['actor']} ({e['role']}) {_VERB[e['action']]} “{dpr}”{nxt}." + (
+    verb = "gave final sanction to" if a["state"] == "approved" else _VERB[e["action"]]
+    text = f"{e['actor']} ({e['role']}) {verb} “{dpr}”{nxt}." + (
         f" Comment: {e['comment']}" if e["comment"] else ""
     )
     if e.get("conditions"):
@@ -84,7 +92,7 @@ def _act(rid: str, stage: Optional[int], action: str, comment: str, conditions: 
     """
     o, nm = current_officer()
     if not o:
-        return {"error": "Sign in as an officer to act on a DPR"}, 401
+        return {"error": "Sign in as an officer to act on a DPR", "code": "auth_required"}, 401
     with run_lock(rid):
         run = load_run(rid)
         if stage is None:
@@ -93,8 +101,10 @@ def _act(rid: str, stage: Optional[int], action: str, comment: str, conditions: 
             a = approval.act(
                 run, int(stage), action, o["role"], nm or o["role"], comment, conditions, o["id"]
             )
+        except approval.RuleError as e:
+            return {"error": str(e), "code": e.code, "blockers": e.blockers}, 400
         except ValueError as e:
-            return {"error": str(e)}, 400
+            return {"error": str(e), "code": "rule_violation"}, 400
         save_run(rid, run)
     _notify_handoff(run, rid, o)
     return jsonify(_payload(run))
@@ -123,8 +133,14 @@ def appr_act(rid: str) -> ResponseReturnValue:
     401 when not signed in; 400 ``{error}`` for rule violations (wrong stage, role, undecided Criticals,
     missing comment on return/reject, conditions on a non-final approval).
     """
-    b = request.get_json(force=True)
-    return _act(rid, int(b["stage"]), b["action"], b.get("comment", ""), b.get("conditions"))
+    b = request.get_json(silent=True, force=True)
+    try:
+        stage, action = int(b["stage"]), str(b["action"])
+    except (TypeError, KeyError, ValueError):
+        return {"error": "Send stage (number) and action.", "code": "bad_request"}, 400
+    if action not in ("approve", "recommend", "return", "reject"):
+        return {"error": "Unknown action.", "code": "bad_request"}, 400
+    return _act(rid, stage, action, str(b.get("comment", "")), b.get("conditions"))
 
 
 @bp.get("/api/approval/queue")
@@ -140,8 +156,10 @@ def appr_queue() -> ResponseReturnValue:
     o, _ = current_officer()
     level = request.args.get("level", type=int) or ((o["stage_idx"] + 1) if o else 1)
     if level not in workflow.LEVEL_TITLES:
-        return {"error": "level must be 1-4"}, 400
+        return {"error": "level must be 1-4", "code": "bad_request"}, 400
     runs = [load_run(i) for i in recent_run_ids(200)]
+    # a seeded sample copy belongs to the officer it was made for
+    runs = [r for r in runs if not r.get("seeded") or (o and r.get("seeded_for") == o["id"])]
     return jsonify(
         {"level": level, "title": workflow.LEVEL_TITLES[level], "items": workflow.queue(runs, level)}
     )
@@ -177,7 +195,7 @@ def appr_brief(rid: str) -> ResponseReturnValue:
     o, _ = current_officer()
     level = request.args.get("level", type=int) or (approval.init(run)["current"] + 1)
     if level not in workflow.LEVEL_TITLES:
-        return {"error": "level must be 1-4"}, 400
+        return {"error": "level must be 1-4", "code": "bad_request"}, 400
     since = request.args.get("since", type=float)
     if since is None:
         since = officers.last_visit_ts(o["id"], rid) if o else 0.0
@@ -204,7 +222,7 @@ def appr_forward(rid: str) -> ResponseReturnValue:
     """Hand the run to the next level. Body ``{note}`` (required). Equivalent to ``approve`` at the current stage."""
     note = (request.get_json(silent=True) or {}).get("note", "").strip()
     if not note:
-        return {"error": "A scrutiny note is required to forward to the next level"}, 400
+        return {"error": "A scrutiny note is required to forward to the next level", "code": "note_required"}, 400
     return _act(rid, None, "approve", note)
 
 
@@ -213,7 +231,7 @@ def appr_return(rid: str) -> ResponseReturnValue:
     """Return the run to the previous level. Body ``{reason}`` (required)."""
     reason = (request.get_json(silent=True) or {}).get("reason", "").strip()
     if not reason:
-        return {"error": "A reason is required to return"}, 400
+        return {"error": "A reason is required to return", "code": "note_required"}, 400
     return _act(rid, None, "return", reason)
 
 
@@ -222,19 +240,22 @@ def appr_conclude(rid: str) -> ResponseReturnValue:
     """Final-authority decision (level 4 only).
 
     Body: ``{decision:"approve"|"approve_with_conditions"|"reject", comment?, conditions?:[str]}``. Conditions are
-    required for ``approve_with_conditions``; a reason (``comment``) is required for ``reject``.
+    required for ``approve_with_conditions``; a reason (``comment``) is required for ``reject``. Plain ``approve`` is
+    refused (``final_blocked``) while a confirmed Critical is open or the verdict is "Not valid as submitted";
+    ``approve_with_conditions`` then needs a written rationale in ``comment`` (``rationale_required``), which is logged.
     """
     b = request.get_json(silent=True) or {}
     d = b.get("decision", "")
     if d not in ("approve", "approve_with_conditions", "reject"):
-        return {"error": "decision must be approve, approve_with_conditions or reject"}, 400
+        return {"error": "decision must be approve, approve_with_conditions or reject", "code": "bad_request"}, 400
     conds = [c for c in (b.get("conditions") or []) if str(c).strip()]
     if d == "approve_with_conditions" and not conds:
-        return {"error": "List at least one condition"}, 400
+        return {"error": "List at least one condition", "code": "rule_violation"}, 400
     run = load_run(rid)
     if approval.init(run)["current"] != len(approval.STAGES) - 1:
         return {
-            "error": "Only the final authority can conclude, after the earlier levels have forwarded the run"
+            "error": "Only the final authority can conclude, after the earlier levels have forwarded the run",
+            "code": "wrong_stage",
         }, 400
     return _act(
         rid,

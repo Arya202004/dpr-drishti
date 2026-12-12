@@ -33,7 +33,9 @@ def test_drawing_pins_endpoint(client, demo_rid, demo_run):
 
 
 def test_drawing_pins_filters(client, demo_rid):
-    assert client.get(f"/api/runs/{demo_rid}/drawing-pins?category=drawings").json["documents"] == []
+    drawings = client.get(f"/api/runs/{demo_rid}/drawing-pins?category=drawings").json["documents"]
+    assert drawings and all(d["category"] == "drawings" for d in drawings)
+    assert client.get(f"/api/runs/{demo_rid}/drawing-pins?category=boq").json["documents"] != drawings
     first = client.get(f"/api/runs/{demo_rid}/drawing-pins").json["documents"][0]["docid"]
     only = client.get(f"/api/runs/{demo_rid}/drawing-pins?docid={first}").json["documents"]
     assert [d["docid"] for d in only] == [first]

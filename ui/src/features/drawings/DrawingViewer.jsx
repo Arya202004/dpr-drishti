@@ -20,6 +20,7 @@ import { DRAWING_CSS, DRAWING_CSS_ID } from "./drawingStyles";
 import DrawingMeta from "./DrawingMeta";
 import PageStage from "./PageStage";
 import Thumb from "./Thumb";
+import { takeFocus } from "../review/focus";
 
 injectStyles(DRAWING_CSS_ID, DRAWING_CSS);
 
@@ -45,6 +46,8 @@ export default function DrawingViewer({ run, onOpenFinding }) {
 
   useEffect(() => {                                                // open the page with the most serious observation first
     if (!doc || docid === doc.id) return;
+    const fx = takeFocus("drawing");                               // "Show in drawing" from the evidence drawer
+    if (fx && docs.some(x => x.id === fx.docid)) { setDocid(fx.docid); setPage(Number(fx.page) || 1); return; }
     setDocid(doc.id);
     const first = Object.entries(doc.pinPages).sort((a, b) => worst(a[1]) - worst(b[1]) || a[0] - b[0])[0];
     setPage(first ? Number(first[0]) : 1);

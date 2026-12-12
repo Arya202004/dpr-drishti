@@ -15,7 +15,7 @@ from typing import Any, Dict, Tuple
 from flask.typing import ResponseReturnValue
 from flask import Blueprint, jsonify
 
-from .. import config, jobs, retention
+from .. import auth, config, jobs, ratelimit, retention
 from ..cv import engines as cv_engines
 from ..llm import budget
 from .state import llm_from_req
@@ -31,7 +31,7 @@ def health() -> Dict[str, Any]:
 
 @bp.post("/api/llm/ping")
 def ping() -> Tuple[Dict[str, Any], int] | Dict[str, Any]:
-    """Check the server-side Gemini key with one tiny call. 400 when no key or the call fails."""
+    """Check the server-side Gemini key with one tiny call (token required). 400 when no key or the call fails."""
     g = llm_from_req()
     if config.MOCK_LLM:
         return {"ok": True, "mock": True, "model": "offline-demo"}
@@ -55,6 +55,19 @@ def system_status() -> ResponseReturnValue:
     return jsonify(
         {
             "ai": budget.get_budget().status(),
+            "auth": {"header_auth": auth.header_auth_allowed(), "token_ttl_hours": config.TOKEN_TTL_SECS // 3600},
+            "privacy": {
+                "send_images": config.AI_SEND_IMAGES,
+                "sent_to_gemini": [
+                    "Short text excerpts: an observation's title, description and quoted evidence (only when an officer asks for AI wording).",
+                    "Up to four pages of extracted text at a time when reading parameters from pages the rules cannot parse.",
+                ]
+                + (["Page images of drawing sheets (AI_SEND_IMAGES=1 on this server)."] if config.AI_SEND_IMAGES else []),
+                "not_sent": ["Uploaded files themselves", "Names or roles of officers"]
+                + ([] if config.AI_SEND_IMAGES else ["Page images and drawings"]),
+                "note": "Documents stay on this server. When AI is on, the excerpts above go to Google's Gemini API; "
+                "AI wording can be switched off entirely by not configuring the AI service on the server.",
+            },
             "store": retention.usage(),
             "jobs": jobs.counts(),
             "limits": {
@@ -64,6 +77,9 @@ def system_status() -> ResponseReturnValue:
                 "store_max_mb": config.STORE_MAX_MB,
                 "max_pages_per_run": config.MAX_PAGES_PER_RUN,
                 "gemini_rpm": config.GEMINI_RPM,
+                "ai_calls_per_run": config.AI_CALLS_PER_RUN,
+                "ai_explain_top_n": config.AI_EXPLAIN_TOP_N,
+                "rate": ratelimit.describe(),
             },
             "watchdog": retention.watchdog(),
         }

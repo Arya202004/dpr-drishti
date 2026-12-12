@@ -16,7 +16,7 @@ import { t } from "./t";
 import { act } from "./api";
 import AuditTimeline from "./AuditTimeline";
 import ConcludeDialog from "./ConcludeDialog";
-import { H, NoteDialog, QueueRail, VerdictChip, ViewError, ViewSkeleton } from "./ui";
+import { H, NoteDialog, QueueRail, SecondLook, VerdictChip, ViewError, ViewSkeleton } from "./ui";
 
 function Integrity({ li }) {
   return <div className="ap-tile" role="status"><div className="row" style={{ flexWrap: "nowrap" }}>
@@ -33,7 +33,9 @@ export default function SanctionConsole({ queue, rid, select, brief, refresh, pe
   const back = async reason => { const r = await act.back(rid, reason); if (r.ok) { setRet(false); onDone(r, "Returned to"); refresh(); } return r; };
   const recommend = async text => { const r = await act.recommend(rid, 3, text); if (r.ok) refresh(); return r; };
   const openCrit = b ? b.meter.pending.Critical : 0, can = perm.ok && perm.canApprove;
-  const why = !perm.ok ? t(perm.why) : !perm.canApprove ? t("Only the Chairman can sanction; as Member you can recommend or return.") : openCrit ? `${openCrit} ${t("Critical observation(s) still need an officer decision, so sanction is disabled.")}` : "";
+  const gate = (b && b.final_gate) || { blocked: false, reasons: [], needs_rationale: false };
+  const noPlain = !can || !!openCrit || gate.blocked;                    // plain Approve
+  const why = !perm.ok ? t(perm.why) : !perm.canApprove ? t("Only the Chairman can sanction; as Member you can recommend or return.") : openCrit ? `${openCrit} ${t("Critical observation(s) still need an officer decision, so sanction is disabled.")}` : gate.blocked ? t("Plain approval is not available for this file.") : "";
   return <div className="ap-grid">
     <QueueRail items={queue.items} selected={rid} onSelect={select} />
     <div className="stack" style={{ minWidth: 0, gap: "var(--s-5)" }}>
@@ -49,6 +51,7 @@ export default function SanctionConsole({ queue, rid, select, brief, refresh, pe
           <ul style={{ margin: 0, paddingLeft: 18 }} className="small">{b.summary.slice(0, 4).map((p, i) => <li key={i}>{p}</li>)}</ul>
         </section>
         {b.state !== "in_progress" && <Callout tone="info" icon="ok"><b>{t(`Workflow ${b.state}.`)}</b>{b.conditions.length > 0 && <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{b.conditions.map((c, i) => <li key={i}>{c}</li>)}</ul>}</Callout>}
+        <SecondLook items={b.second_look} />
         <Integrity li={b.log_integrity} />
         <section aria-labelledby="rr-h"><H>Risk register</H>
           {b.risk_register.length === 0 ? <Callout tone="info" icon="ok">{t("No Critical or Major observation.")}</Callout>
@@ -58,16 +61,18 @@ export default function SanctionConsole({ queue, rid, select, brief, refresh, pe
                 <span role="cell" style={{ width: 90 }}>{f.decision ? <Chip tone={f.decision === "accept" ? "ok" : "major"}>{t(f.decision === "accept" ? "accepted" : "dismissed")}</Chip> : <Chip icon="clock">{t("undecided")}</Chip>}</span></div>)}</div>}
         </section>
         <Card><AuditTimeline run={{ id: rid }} events={b.timeline} integrity={b.log_integrity} /></Card>
-        <div className="ap-sticky stack" style={{ gap: 8 }}>
-          {why && <span className="small" style={{ color: openCrit && perm.ok ? "var(--sev-critical-text)" : "var(--muted)" }}>{why}</span>}
+        <div className="ap-sticky stack" style={{ gap: 8 }} id="l4-why">
+          {why && <span className="small" style={{ color: (openCrit || gate.blocked) && perm.ok ? "var(--sev-critical-text)" : "var(--muted)" }}>{why}</span>}
+          {can && !openCrit && gate.blocked && <ul className="small" style={{ margin: 0, paddingLeft: 18 }} aria-label={t("Why plain approval is blocked")}>{gate.reasons.map(r => <li key={r}>{r}</li>)}
+            <li>{t("You can still approve with conditions (a written rationale is mandatory and is logged), reject, or return the file.")}</li></ul>}
           {rec && <Callout tone="info" icon="ok">{t("Recommendation recorded in the audit trail.")}</Callout>}
           <div className="row" style={{ justifyContent: "flex-end" }}>
             <Button variant="ghost" icon="history" disabled={!perm.ok} onClick={() => setRet(true)}>{t("Return to Level 3")}</Button>
             {perm.ok && !perm.canApprove && <Button icon="verified" onClick={() => setMode("rec")}>{t("Record recommendation")}</Button>}
             <Button variant="danger" icon="fail" disabled={!can} onClick={() => setMode("reject")}>{t("Reject")}</Button>
             <Button variant="secondary" icon="alert" disabled={!can || !!openCrit} onClick={() => setMode("conditions")}>{t("Approve with conditions")}</Button>
-            <Button icon="gavel" disabled={!can || !!openCrit} onClick={() => setMode("approve")}>{t("Approve")}</Button></div></div>
-        <ConcludeDialog mode={["approve", "conditions", "reject"].includes(mode) ? mode : null} onClose={() => setMode(null)} onConfirm={conclude(mode === "approve" ? "approve" : mode === "conditions" ? "approve_with_conditions" : "reject")} />
+            <Button icon="gavel" disabled={noPlain} aria-describedby={noPlain ? "l4-why" : undefined} onClick={() => setMode("approve")}>{t("Approve")}</Button></div></div>
+        <ConcludeDialog gate={gate} mode={["approve", "conditions", "reject"].includes(mode) ? mode : null} onClose={() => setMode(null)} onConfirm={conclude(mode === "approve" ? "approve" : mode === "conditions" ? "approve_with_conditions" : "reject")} />
         <NoteDialog open={mode === "rec"} title={t("Record recommendation")} label={t("Recommendation (required)")} confirmLabel={t("Record")} onClose={() => setMode(null)} onConfirm={async x => { const r = await recommend(x); if (r.ok) { setMode(null); setRec(true); } return r; }} />
         <NoteDialog open={ret} variant="danger" title={t("Return to Level 3")} label={t("Reason for returning (required)")} confirmLabel={t("Return")} onClose={() => setRet(false)} onConfirm={back} />
       </>}

@@ -47,6 +47,7 @@ def test_approval_log_chain_verifies_and_detects_tampering(client, fresh_rid):
     r = client.post(f"/api/runs/{fresh_rid}/approval/forward", headers=HEADERS_L1, json={"note": "ok"})
     assert r.status_code == 200
     run = client.get(f"/api/runs/{fresh_rid}").json
-    assert approval.verify_log(run) == {"ok": True, "entries": 1}
+    v = approval.verify_log(run)
+    assert v["ok"] is True and v["entries"] == 1 and v["status"] == "verified"
     run["approval"]["log"][0]["comment"] = "edited afterwards"
     assert approval.verify_log(run)["ok"] is False

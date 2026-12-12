@@ -57,7 +57,7 @@ export default function EvidenceRegister({ findings, runId, onOpen }) {
       <Button variant="secondary" size="sm" icon="download" onClick={() => downloadCsv(rows, runId)}>Download CSV</Button>
     </div>
     {!rows.length ? <EmptyState icon="search" title="No rows match">Try a shorter search.</EmptyState> :
-      <div className="scroll-x reg-wrap"><table className="t reg">
+      <div className="scroll-x reg-wrap" tabIndex={0} role="region" aria-label="Table (scrolls sideways when wide)"><table className="t reg">
         <thead><tr>{HEAD.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
         <tbody>{rows.slice(0, cap).map(({ f, p, chapter, ref, compared, requirement }) => <tr key={f.id}>
           <td><button type="button" className="linklike" onClick={() => onOpen(f)}>{f.id}</button></td>

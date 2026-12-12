@@ -1,0 +1,243 @@
+{
+ "classes": {
+  "boq_line": {
+   "seeded": 3,
+   "detected": 3,
+   "fp_docs": 0,
+   "fp_findings": 0,
+   "fp_ids": []
+  },
+  "boq_total": {
+   "seeded": 3,
+   "detected": 1,
+   "fp_docs": 0,
+   "fp_findings": 0,
+   "fp_ids": []
+  },
+  "chainage_gap": {
+   "seeded": 2,
+   "detected": 0,
+   "fp_docs": 0,
+   "fp_findings": 0,
+   "fp_ids": []
+  },
+  "chainage_overlap": {
+   "seeded": 2,
+   "detected": 0,
+   "fp_docs": 0,
+   "fp_findings": 0,
+   "fp_ids": []
+  },
+  "chainage_reversed": {
+   "seeded": 2,
+   "detected": 2,
+   "fp_docs": 0,
+   "fp_findings": 0,
+   "fp_ids": []
+  },
+  "row_length": {
+   "seeded": 2,
+   "detected": 2,
+   "fp_docs": 0,
+   "fp_findings": 0,
+   "fp_ids": []
+  },
+  "project_length": {
+   "seeded": 3,
+   "detected": 0,
+   "fp_docs": 0,
+   "fp_findings": 0,
+   "fp_ids": []
+  },
+  "extent_conflict": {
+   "seeded": 2,
+   "detected": 2,
+   "fp_docs": 41,
+   "fp_findings": 41,
+   "fp_ids": [
+    "clean_01",
+    "clean_03",
+    "clean_05",
+    "clean_06",
+    "clean_07",
+    "clean_09",
+    "clean_14",
+    "clean_16",
+    "clean_17",
+    "clean_18",
+    "boq_line_1",
+    "boq_line_2",
+    "boq_total_3",
+    "chainage_gap_1",
+    "chainage_gap_2",
+    "chainage_reversed_1",
+    "row_length_1",
+    "row_length_2",
+    "struct_count_1",
+    "struct_count_2",
+    "struct_count_3",
+    "unit_slip_2",
+    "unit_slip_3",
+    "cost_conflict_1",
+    "cost_conflict_3",
+    "param_speed_1",
+    "param_width_1",
+    "param_width_2",
+    "param_life_1",
+    "param_life_2",
+    "param_cbr_1",
+    "sched_shift_2",
+    "sched_dropped_1",
+    "sched_dropped_2",
+    "sched_added_1",
+    "sched_type_1",
+    "sched_span_1",
+    "sched_span_2",
+    "missing_chapter_1",
+    "missing_chapter_2",
+    "missing_chapter_3"
+   ]
+  },
+  "struct_count": {
+   "seeded": 3,
+   "detected": 0,
+   "fp_docs": 0,
+   "fp_findings": 0,
+   "fp_ids": []
+  },
+  "unit_slip": {
+   "seeded": 3,
+   "detected": 0,
+   "fp_docs": 1,
+   "fp_findings": 1,
+   "fp_ids": [
+    "clean_03"
+   ]
+  },
+  "cost_conflict": {
+   "seeded": 3,
+   "detected": 2,
+   "fp_docs": 1,
+   "fp_findings": 1,
+   "fp_ids": [
+    "clean_03"
+   ]
+  },
+  "param_speed": {
+   "seeded": 2,
+   "detected": 1,
+   "fp_docs": 0,
+   "fp_findings": 0,
+   "fp_ids": []
+  },
+  "param_width": {
+   "seeded": 2,
+   "detected": 2,
+   "fp_docs": 0,
+   "fp_findings": 0,
+   "fp_ids": []
+  },
+  "param_life": {
+   "seeded": 2,
+   "detected": 1,
+   "fp_docs": 0,
+   "fp_findings": 0,
+   "fp_ids": []
+  },
+  "param_cbr": {
+   "seeded": 2,
+   "detected": 2,
+   "fp_docs": 0,
+   "fp_findings": 0,
+   "fp_ids": []
+  },
+  "sched_shift": {
+   "seeded": 2,
+   "detected": 0,
+   "fp_docs": 0,
+   "fp_findings": 0,
+   "fp_ids": []
+  },
+  "sched_dropped": {
+   "seeded": 2,
+   "detected": 0,
+   "fp_docs": 0,
+   "fp_findings": 0,
+   "fp_ids": []
+  },
+  "sched_added": {
+   "seeded": 1,
+   "detected": 0,
+   "fp_docs": 0,
+   "fp_findings": 0,
+   "fp_ids": []
+  },
+  "sched_type": {
+   "seeded": 1,
+   "detected": 0,
+   "fp_docs": 0,
+   "fp_findings": 0,
+   "fp_ids": []
+  },
+  "sched_span": {
+   "seeded": 2,
+   "detected": 0,
+   "fp_docs": 0,
+   "fp_findings": 0,
+   "fp_ids": []
+  },
+  "missing_chapter": {
+   "seeded": 4,
+   "detected": 4,
+   "fp_docs": 0,
+   "fp_findings": 0,
+   "fp_ids": []
+  }
+ },
+ "misses": [
+  "boq_total_1 (Stated BOQ total differs from the sum of its lines)",
+  "boq_total_3 (Stated BOQ total differs from the sum of its lines)",
+  "chainage_gap_1 (Gap between consecutive reaches in a table)",
+  "chainage_gap_2 (Gap between consecutive reaches in a table)",
+  "chainage_overlap_1 (Overlap between consecutive reaches in a table)",
+  "chainage_overlap_2 (Overlap between consecutive reaches in a table)",
+  "project_length_1 (Stated project length differs from the chainage extent)",
+  "project_length_2 (Stated project length differs from the chainage extent)",
+  "project_length_3 (Stated project length differs from the chainage extent)",
+  "struct_count_1 (Structure count in the summary differs from the structures table)",
+  "struct_count_2 (Structure count in the summary differs from the structures table)",
+  "struct_count_3 (Structure count in the summary differs from the structures table)",
+  "unit_slip_1 (Cost stated with a lakh / crore / million slip)",
+  "unit_slip_2 (Cost stated with a lakh / crore / million slip)",
+  "unit_slip_3 (Cost stated with a lakh / crore / million slip)",
+  "cost_conflict_2 (Civil cost in the text differs from the BOQ total)",
+  "param_speed_2 (Design speed given two different values)",
+  "param_life_2 (Design life given two different values)",
+  "sched_shift_1 (Schedule structure chainage shifted against the DPR)",
+  "sched_shift_2 (Schedule structure chainage shifted against the DPR)",
+  "sched_dropped_1 (Structure in the DPR missing from the schedule)",
+  "sched_dropped_2 (Structure in the DPR missing from the schedule)",
+  "sched_added_1 (Structure only in the schedule)",
+  "sched_type_1 (Structure type differs between DPR and schedule)",
+  "sched_span_1 (Structure span differs between DPR and schedule)",
+  "sched_span_2 (Structure span differs between DPR and schedule)"
+ ],
+ "fp_detail": [],
+ "clean": {
+  "docs": 18,
+  "core_per_doc": 1.11,
+  "docs_with_core": 18,
+  "baseline_per_doc": 80.0,
+  "total_per_doc": 81.7,
+  "docs_with_major_or_critical": 0,
+  "core_by_check": {
+   "chainage.extent_conflict": 10,
+   "chainage.outside_extent": 8,
+   "cross.chainage_outside": 2
+  }
+ },
+ "totals": {
+  "seeded_docs": 47,
+  "clean_docs": 18
+ }
+}

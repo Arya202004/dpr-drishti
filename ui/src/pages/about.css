@@ -1,0 +1,9 @@
+/* @module pages/about.css  @layer ui  @stability stable - About & trust page. Tokens only. */
+.about .lead { font-size: 17px; color: var(--text-2); max-width: 70ch; }
+.about-sec { scroll-margin-top: calc(var(--header-h) + 16px); }
+.about-sec h2 { display: flex; align-items: center; gap: var(--s-2); }
+.about-sec h3 { margin-top: var(--s-4); }
+.about-sec ul, .about-sec ol { line-height: 1.7; padding-left: 20px; max-width: 80ch; }
+.about-how li { margin-bottom: var(--s-2); }
+.about-fig { font-size: 18px; }
+.about code { padding: 1px 6px; border-radius: var(--r-sm); background: var(--surface-2); }

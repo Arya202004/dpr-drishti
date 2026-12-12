@@ -30,7 +30,9 @@ LEVEL_TITLES = {1: "Scrutiny desk", 2: "Technical review", 3: "Decision brief", 
 
 
 def _title(run: Dict[str, Any]) -> str:
-    """Names of the DPR documents of a run, comma separated."""
+    """Names of the DPR documents of a run, comma separated (a saved showcase carries its own title)."""
+    if run.get("showcase") and run.get("showcase_title"):
+        return str(run["showcase_title"])
     return ", ".join(d["name"] for d in run["docs"] if d.get("category", "dpr") == "dpr")[:120]
 
 
@@ -106,9 +108,12 @@ def queue(runs: List[Dict[str, Any]], level: int) -> List[Dict[str, Any]]:
                 ),
                 "pinned": bool(r.get("pinned")),
                 "showcase": bool(r.get("showcase")),
+                "seeded": bool(r.get("seeded")),
+                "second_look": sum(1 for f in r["findings"] if _second_look(f)),
             }
         )
-    out.sort(key=lambda i: i["created"])
+    # returned work first, your own runs before the saved sample, then oldest first
+    out.sort(key=lambda i: (i["returned"] is None, i["showcase"], i["created"]))
     return out
 
 
@@ -187,6 +192,16 @@ def changes_since(run: Dict[str, Any], since: float) -> Dict[str, Any]:
     }
 
 
+def _second_look(f: Dict[str, Any]) -> bool:
+    """True for a Critical or Major observation an officer dismissed: the next level must look at it again."""
+    return f["severity"] in ("Critical", "Major") and f.get("decision") == "dismiss"
+
+
+def second_look(run: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Dismissed Critical/Major observations, labelled "dismissed - second look" in the UI."""
+    return [dict(_slim(f), label="Dismissed - second look") for f in run["findings"] if _second_look(f)]
+
+
 def _slim(f: Dict[str, Any]) -> Dict[str, Any]:
     """Compact finding record used inside briefs."""
     return {
@@ -200,6 +215,7 @@ def _slim(f: Dict[str, Any]) -> Dict[str, Any]:
         "note": f.get("note", ""),
         "decided_name": f.get("decided_name", ""),
         "escalated": bool(f.get("escalated")),
+        "second_look": _second_look(f),
     }
 
 
@@ -246,6 +262,8 @@ def brief(
         "timeline": audit_timeline(run),
         "changes": changes_since(run, since),
         "log_integrity": approval.verify_log(run),
+        "second_look": second_look(run) if level >= 2 else [],
+        "final_gate": approval.final_gate(run) if level == 4 else None,
     }
     pending = [f for f in fs if not f.get("decision")]
     if level == 1:
@@ -268,8 +286,8 @@ def brief(
                 why.append("escalated by L1")
             if f["severity"] in ("Critical", "Major"):
                 why.append(f["severity"].lower())
-            if f["severity"] == "Critical" and f.get("decision") == "dismiss":
-                why.append("dismissed Critical: second look")
+            if _second_look(f):
+                why.append("dismissed - second look")
             if why:
                 items.append(dict(_slim(f), why=why, escalation_note=f.get("escalation_note", "")))
         out["review_items"] = items
@@ -281,6 +299,7 @@ def brief(
             "dismissed_critical": [
                 f["id"] for f in fs if f["severity"] == "Critical" and f.get("decision") == "dismiss"
             ],
+            "dismissed_critical_major": [f["id"] for f in fs if _second_look(f)],
         }
         out["cross_anomalies"] = [
             _slim(f) for f in sorted(fs, key=_sev_rank) if f.get("scope") in ("cross", "supporting")

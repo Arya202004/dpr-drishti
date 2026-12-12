@@ -106,6 +106,8 @@ def _finding_text(f: Dict[str, Any]) -> str:
     """Concatenate the text of a finding in which a chainage may be quoted."""
     bits = [f.get("title", ""), f.get("description", "")]
     for e in f.get("evidence", []) or []:
+        if e.get("role") == "reference":
+            continue  # a baseline document's own chainages say nothing about where this project's observation is
         bits += [str(e.get("value", "")), str(e.get("quote", ""))[:200]]
     return " ".join(b for b in bits if b)
 

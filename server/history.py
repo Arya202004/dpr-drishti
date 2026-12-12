@@ -112,6 +112,8 @@ def recent(kind: Optional[str] = None, limit: int = 20) -> List[Dict[str, Any]]:
             run = json.loads(f.read_text(encoding="utf-8"))
         except Exception:
             continue
+        if run.get("seeded"):
+            continue  # per-officer seeded copies live in the approval queue, not in the shared history
         if kind is None or kind in run_kinds(run):
             out.append(entry(run, kind or "dpr"))
     out.sort(key=lambda e: not e["pinned"])

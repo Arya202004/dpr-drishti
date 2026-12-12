@@ -7,10 +7,18 @@ noted. IDs: run ids are lower-case hex (6-16 chars); finding ids look like `OBS-
 
 **Conventions**
 
-- Officer identity: send `X-Officer: <officer id>` and `X-Officer-Name: <URL-encoded name>` (set by `/api/login`
-  flow in the UI). Routes that need it return `401` when missing; read routes work without it.
-- Errors: `{"error": "<message>"}` with 400 (bad input / rule violation), 401 (not signed in), 404 (unknown id or
-  path). An unknown run id is always 404, never 500. Unknown `/api/*` paths return 404 JSON (not the HTML shell).
+- **Authentication**: `POST /api/login` returns a signed bearer `token` (12 h). Send `Authorization: Bearer <token>`.
+  Every `POST`/`PATCH`/`DELETE` needs a valid token (401 otherwise) except `login`, `logout`, `demo`, `page`, `heartbeat`,
+  `visit` and `notifications/read`; all `GET`s are open (so evaluators can browse saved analyses). `X-Officer` headers are
+  honoured only when the server runs with `DRISHTI_ALLOW_HEADER_AUTH=1` (tests / local development). See `docs/SECURITY.md`.
+- **Errors** are always JSON `{"error": "<plain sentence>", "code": "<machine code>"}` and never a stack trace:
+  400 (`bad_request`, `bad_file`, `note_required`, `final_blocked`, `rationale_required`, `undecided_critical`, ...),
+  401 (`auth_required`, `token_expired`, `token_invalid`), 403 `forbidden`, 404 `not_found`, 413 `too_large`,
+  429 `rate_limited` (+ `Retry-After` header and `retry_after`), 500 `server_error`.
+  An unknown run id is always 404. Unknown `/api/*` paths return 404 JSON (not the HTML shell).
+- **Rate limits** (per signed-in officer, else per IP; per minute): login 20, analysis starts (verify/demo/support/reverify/
+  cross-validate/drawing-ocr) 12, AI routes 10, page images 240, exports 40, decisions 120, seed-sample 6. The active values
+  are in `GET /api/system/status` -> `limits.rate`.
 - Long work is a **job**: the POST returns `{"job": "<id>"}`; poll `GET /api/jobs/<id>` until `done`.
 - Severities: `Critical`, `Major`, `Minor`, `Advisory`. Decisions: `accept`, `dismiss`, or `""` (undecided).
 - Nothing here approves a DPR automatically; every decision is an officer action.
@@ -20,7 +28,7 @@ noted. IDs: run ids are lower-case hex (6-16 chars); finding ids look like `OBS-
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/api/health` | `{ok, ai, api}`. `ai` true when a key or the offline double is configured. |
-| POST | `/api/llm/ping` | One tiny Gemini call. `{ok, model}`; 400 `{ok:false, error}` when no key or the call fails. |
+| POST | `/api/llm/ping` | (token) One tiny Gemini call. `{ok, model}`; 400 `{ok:false, error}` when no key or the call fails. |
 | GET | `/api/system/status` | See below. |
 | GET | `/api/cv/status` | List of drawing-OCR engines `[{id, available, note, ...}]`. |
 
@@ -38,6 +46,12 @@ noted. IDs: run ids are lower-case hex (6-16 chars); finding ids look like `OBS-
 }
 ```
 
+Additions (security release): `ai` also carries `remaining`, `calls_per_run` (12), `send_images` (false),
+`analyses_left_estimate` and `mode_note`; `limits` carries `ai_calls_per_run`, `ai_explain_top_n`, `rate{...}`; new blocks
+`auth: {header_auth, token_ttl_hours}` and `privacy: {send_images, sent_to_gemini[], not_sent[], note}` (the exact data
+sent to Gemini; page images only when `AI_SEND_IMAGES=1`).
+
+
 `ai.state`: `ok` normal; `degraded` no key, circuit breaker open or recent failures; `exhausted` daily cap reached or the
 API reported the daily quota gone. In every state the rule-based review keeps working and saved analyses stay readable.
 
@@ -54,7 +68,7 @@ API reported the daily quota gone. In every state the rule-based review keeps wo
 | Method | Path | Notes |
 |---|---|---|
 | POST | `/api/verify` | multipart: `files` (1+ DPR PDF/DOCX), optional `schedules` (XLSX/PDF/DOCX/CSV), `profile`. Returns `{job}`. 400 if no file or a schedule has another type. |
-| POST | `/api/demo` | One-click sample (fictional DPR + schedule + alignment KMZ; 11 planted defects). Returns `{job}`; 404 if demo files absent. |
+| POST | `/api/demo` | One-click sample (fictional DPR + technical schedule + BOQ + drawing set + alignment KMZ; 23 planted defects, see `server/demo/ground_truth.json`). Returns `{job}`; 404 if demo files absent. Idempotent per store: when a sample run already exists the job is already finished with `result {run_id, reused:true}`; send `{"new": true}` to force a fresh analysis. |
 | GET | `/api/jobs/<jid>` | `{id, kind, stage, pct, msg, log[{stage,t}], result, error, done, queue_pos}`. `result.run_id` when a verify/ingest/cross job finishes. `queue_pos` > 0 means the job waits for a free slot (`MAX_JOBS`). 404 unknown. |
 | POST | `/api/runs/<rid>/reverify` | Re-run the DPR verification in place (keeps support, approval, owner, pins). Returns `{job}`. |
 
@@ -67,8 +81,9 @@ API reported the daily quota gone. In every state the rule-based review keeps wo
 | DELETE | `/api/runs/<rid>` | Deletes a saved analysis and the uploads / ingest caches no other run or profile uses. 403 for pinned showcase runs, 404 if unknown. Returns `{ok, files_removed}`. |
 | PATCH | `/api/runs/<rid>/findings/<fid>` | Body `{decision?, note?, escalate?}`. `decision` sets accept/dismiss/undecided and stamps `decided_by`, `decided_name`, `decided_at`. `escalate:true` flags the item for the next level without deciding it. Returns `{ok}`. |
 | POST | `/api/runs/<rid>/findings/bulk` | `{ids[], decision, note?}`; 400 on a bad decision. Returns `{ok, updated}`. |
-| POST | `/api/runs/<rid>/findings/<fid>/explain` | Optional AI wording (`ai_observation`, `ai_action`); kept only when its numbers appear in the evidence. 400 `{error}` when AI is off, over quota or rejected by the evidence check. Returns the finding. |
-| POST | `/api/page` | `{docid, page, width?=900, boxes?[{box:[x0,y0,x1,y1] (PDF points), role}]}` -> `image/png` of the page with evidence boxes. 404 unknown document. |
+| POST | `/api/runs/<rid>/findings/<fid>/explain` | On-demand AI wording (`ai_observation`, `ai_action`) for Critical, Major and the top-N (`AI_EXPLAIN_TOP_N`, default 6) other observations only (`ai_not_eligible` otherwise). Existing wording is returned without a call (`ai_cached: true`). Kept only when its numbers appear in the evidence and it contains no verdict language. Counted against `AI_CALLS_PER_RUN` (`ai_cap`). 400 `{error, code}` when AI is off (`ai_off`), over quota or rejected. Returns the finding. Token required. |
+| POST | `/api/runs/<rid>/explain-top` | Words every eligible observation in as few calls as possible (up to 12 per call). `{explained, calls, cached, skipped, remaining_run_calls}`. Token required. |
+| POST | `/api/page` | `{docid, page (1-based), width?=900 (clamped 300-1800), boxes?[{box:[x0,y0,x1,y1] (PDF points), role}]}` -> `image/png` of the page with evidence boxes. 404 unknown document. |
 
 A finding: `{id, check, category, severity, title, description, action, confidence (0-1), status, scope
 ("dpr"|"cross"|"supporting"), tags[], grounded, requirement{text, source, status}, severity_reason,
@@ -91,7 +106,7 @@ verified}], decision?, note?, decided_by?, decided_name?, decided_at?, escalated
 | GET | `/api/runs/<rid>/report` | Consolidated report `{verdict, verification, types, cross, classes, final, log_integrity, limitations, ai_summary, ...}`. `ai_summary` is null unless Gemini answered within `REPORT_AI_TIMEOUT` (8 s) and passed the number check. |
 | GET | `/api/runs/<rid>/extraction` | Extracted data per document (parameters, tables, codes, structures, chainages) with page refs. |
 | GET | `/api/runs/<rid>/extraction.xlsx` | Same as workbook. |
-| GET | `/api/runs/<rid>/export.<fmt>` | `fmt` = `json`, `xlsx`, `docx`, `report`, `summary`. `?scope=cross` limits to cross-validation findings. 404 for other formats. |
+| GET | `/api/runs/<rid>/export.<fmt>` | `fmt` = `json`, `csv` (observations, UTF-8 with BOM, formula-safe), `xlsx`, `docx`, `report`, `summary`. `?scope=cross` limits to cross-validation findings. 404 for other formats. |
 
 ## 7. Visual data (`api/alignment.py`, `api/structures.py`, `api/insights.py`)
 
@@ -100,7 +115,7 @@ verified}], decision?, note?, decided_by?, decided_name?, decided_at?, escalated
 | GET | `/api/runs/<rid>/alignment` | `{available:false, reason?}` or `{available:true, source, range[m,m], range_label, bounds, alignment[[lat,lon,ch_m]], lines, pins[{id, sev, title, category, scope, ch, ch_m, lat, lon, status}], unmapped, total}`. 400 bad id, 404 unknown. |
 | GET | `/api/runs/<rid>/observations.kmz` | KMZ for Google Earth; 404 `{error}` when no alignment file is attached. |
 | GET | `/api/runs/<rid>/structures` | `{documents, structures[{type, chainage, ch_m, status ("Consistent"|"Chainage differs"|"Not in all documents"), note, sources[], lat, lon}], summary{total, consistent, differs, partial}, by_type}`. |
-| GET | `/api/runs/<rid>/quality` | `{total, with_evidence, evidence_rate, decisions{accept,dismiss,pending}, officer_precision, confidence{high,medium,low}, benchmark}`. `benchmark {rows[{defect, found, by}], found, total}` only for the bundled sample (11 planted defects); otherwise null. This is a self-made sample, not a statistical claim. |
+| GET | `/api/runs/<rid>/quality` | `{total, with_evidence, evidence_rate, decisions{accept,dismiss,pending}, officer_precision, confidence{high,medium,low}, benchmark}`. `benchmark {rows[{id, defect, found, by, severity, expected_severity, known_miss}], found, total (core 11), extended_found, extended_total (all 23), severity_ok, known_misses[]}` only for the bundled sample (scored against `server/demo/ground_truth.json`); otherwise null. This is a self-made sample, not a statistical claim. |
 | GET | `/api/runs/<rid>/drawing-pins` | Query `category`, `docid`. `{documents[{docid, name, category, kind, npages, pages[{page, label, pins[{finding_id, severity, title, role, bbox, quote, value}]}]}], totals{pins, with_bbox, findings}}`. `bbox` = `[x0,y0,x1,y1]` normalised 0-1 (top-left origin) or `null` when the evidence has no location (page-level association only). Only pages with at least one pin are listed. |
 | GET | `/api/runs/<rid>/timeline` | Query `bin` (metres, 50-10000, default 500). `{bin_m, range[min,max]|null, bins[{start_m, end_m, label, counts{Critical,Major,Minor,Advisory}, total, ids[]}], located, unlocated, total}`. Observations are placed at the first chainage in their title/description/evidence; empty bins between first and last are included. |
 
@@ -124,14 +139,15 @@ role may forward); the log is hash-chained.
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/api/approval/config` | The four stage definitions. |
-| GET | `/api/runs/<rid>/approval` | `{approval{current, state, stages[], log[], conditions?}, summary, stages}`. |
-| POST | `/api/runs/<rid>/approval` | `{stage, action: approve|recommend|return|reject, comment?, conditions?[]}`; 401 not signed in; 400 `{error}` on rule violation. Returns the same payload. |
+| GET | `/api/runs/<rid>/approval` | `{approval{current, state, stages[], log[], conditions?}, summary (incl. `second_look[]`), stages}`. |
+| POST | `/api/runs/<rid>/approval` | `{stage, action: approve|recommend|return|reject, comment?, conditions?[]}`; 401 not signed in; 400 `{error, code, blockers[]}` on rule violation. Returns `{approval, summary, stages, outcome, message}` where `outcome` is `forwarded|returned|approved|approved_with_conditions|rejected|recommended` and `message` is the accurate sentence to show. |
+| POST | `/api/approval/seed-sample` | Token required, idempotent per officer. Clones the saved sample analysis into the caller's own queue at the caller's level (earlier levels simulated, labelled `Sample seed`). `{run_id, level, created, message}`. |
 | GET | `/api/approval/queue?level=1..4` | Runs waiting at that level (default: signed-in officer's level): `{level, title, items[{run_id, title, created, owner, verdict, total, decided, pct, critical_open, major_open, handoff, returned{reason,by,at}|null, pinned, showcase}]}`, oldest first. |
 | GET | `/api/runs/<rid>/approval/brief?level=N&since=<epoch>` | Purpose-built payload (below). `since` defaults to the officer's previous visit. |
-| GET | `/api/runs/<rid>/approval/timeline` | `{events[{ts, at, type: created|approval|decision, stage, role, actor, action, text, hash}], log_integrity{ok, entries|broken_at}}`. |
+| GET | `/api/runs/<rid>/approval/timeline` | `{events[{ts, at, type: created|approval|decision, stage, role, actor, action, text, hash}], log_integrity}`. `log_integrity` = `{ok, status: verified|legacy-unsigned|mixed, entries, legacy_unsigned, mode}` or `{ok:false, status:"tampered", broken_at, reason}`. Logs written before the keyed chain existed are `legacy-unsigned`, not tampered. |
 | POST | `/api/runs/<rid>/approval/forward` | `{note}` (required): hand over to the next level (an `approve` at the current stage). |
 | POST | `/api/runs/<rid>/approval/return` | `{reason}` (required): send back to the previous level (level 1: back to the submitter). |
-| POST | `/api/runs/<rid>/approval/conclude` | Level 4 only. `{decision: approve|approve_with_conditions|reject, comment?, conditions?[]}`; conditions required for `approve_with_conditions`; reject needs a comment. |
+| POST | `/api/runs/<rid>/approval/conclude` | Level 4 only. `{decision: approve|approve_with_conditions|reject, comment?, conditions?[]}`; conditions required for `approve_with_conditions`; reject needs a comment. Plain `approve` is refused (`final_blocked`) while a confirmed Critical is open or the verdict is "Not valid as submitted"; `approve_with_conditions` then also needs a written rationale (`comment`, >= 15 chars, `rationale_required`) that is logged as `override` in the hash-chained entry. The level-4 brief carries `final_gate{blocked, reasons[], needs_rationale}`. |
 
 Brief payloads share `level, title, run_id, name, stage, current_level, state, verdict, meter{decided,total,pct,pending},
 handoff, timeline, changes{since, events, decisions, approvals}, log_integrity` and add:
@@ -152,7 +168,8 @@ Hand-offs notify the officers of the next level (and the owner); other events no
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/api/officers` | `{officers[{id, role, stage_id, stage_idx, stage_name, office, final}], stages}`. |
-| POST | `/api/login` | `{id, name}` -> role entry + name; 400 unknown role / empty name. Demo sign-in (no password). |
+| POST | `/api/login` | `{id, name}` -> `{...officer, officer{...}, token, expires_at, expires_in}`; 400 `bad_login` for unknown role / empty name. Demo sign-in (role + name, no password); the token is HMAC-signed and expires in 12 h. |
+| GET | `/api/me` | `{officer, expires_at}`; 401 when the token is missing, expired or invalid. |
 | POST | `/api/logout`, `/api/heartbeat`, `/api/visit` | Presence; `{ok}`. Heartbeat body `{run?, view?}`; visit body `{run, tab}`. |
 | GET | `/api/notifications` | `{items[{id, ts, at, kind, run, text, to, by, unread}], unread}`. |
 | POST | `/api/notifications/read` | `{ok}`. |

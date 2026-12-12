@@ -3,23 +3,42 @@
  * @layer    ui
  * @stability stable
  *
- * HTTP client for the Flask backend. Every request carries the signed-in officer's identity in the
- * `X-Officer` / `X-Officer-Name` headers (read from localStorage key `officer`). JSON in, JSON out;
- * non-2xx responses resolve to the parsed body (the server always answers `{error}`) with
- * `__status` attached, so callers can test `res.error`. Network failures reject.
+ * HTTP client for the Flask backend. After sign-in every request carries `Authorization: Bearer <token>`
+ * (token in localStorage `token`, officer profile in `officer`). When the server issued no token (header-auth
+ * development mode) the legacy `X-Officer` / `X-Officer-Name` headers are sent instead. JSON in, JSON out;
+ * non-2xx responses resolve to the parsed body (the server always answers `{error}`) with `__status` attached
+ * and `error` rewritten into plain language, so callers can test `res.error`. A 401 on a signed-in session
+ * returns the user to the sign-in screen with a calm notice. Network failures reject.
  *
- * Exports: api.get/post/patch/del, pollJob, useApi, getOfficer, setOfficer, useOfficer.
+ * Exports: api.get/post/patch/del, pollJob, useApi, getOfficer, getToken, setOfficer, useOfficer,
+ * takeSessionNotice.
  */
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { friendlyError } from "./errors";
 
 /** @returns {{id:string,name:string,role:string,stage_id:string,stage_idx:number,stage_name:string,office:string,final:boolean}|null} */
 export const getOfficer = () => { try { return JSON.parse(localStorage.getItem("officer") || "null"); } catch { return null; } };
 
+/** @returns {string} the bearer token of the current session ("" when none, e.g. header-auth development mode). */
+export const getToken = () => { try { return localStorage.getItem("token") || ""; } catch { return ""; } };
+
 const listeners = new Set();
-/** Persist (or clear, with null) the signed-in officer and notify `useOfficer` subscribers. */
+/**
+ * Persist (or clear, with null) the signed-in officer and notify `useOfficer` subscribers.
+ * @param {null | object | {officer:object, token?:string}} o The `/api/login` response, a bare officer, or null to sign out.
+ */
 export function setOfficer(o) {
-  try { o ? localStorage.setItem("officer", JSON.stringify(o)) : localStorage.removeItem("officer"); } catch { /* storage blocked */ }
+  try {
+    const officer = o && o.officer ? o.officer : o;
+    officer ? localStorage.setItem("officer", JSON.stringify(officer)) : localStorage.removeItem("officer");
+    o && o.token ? localStorage.setItem("token", o.token) : localStorage.removeItem("token");
+  } catch { /* storage blocked */ }
   listeners.forEach(f => f());
+}
+
+/** Read and clear the one-time notice explaining why the user was returned to sign-in. @returns {string} */
+export function takeSessionNotice() {
+  try { const m = sessionStorage.getItem("session_notice") || ""; sessionStorage.removeItem("session_notice"); return m; } catch { return ""; }
 }
 const subscribe = cb => { listeners.add(cb); return () => listeners.delete(cb); };
 let cached = { raw: null, val: null };
@@ -39,8 +58,10 @@ export function useOfficer() {
   return o ? { ...o, level: (o.stage_idx ?? 0) + 1, isFinal: !!o.final } : null;
 }
 
-/** Identity headers for the current officer. */
+/** Identity headers: the bearer token when the server issued one, else the development identity headers. */
 export const authHeaders = () => {
+  const tok = getToken();
+  if (tok) return { Authorization: `Bearer ${tok}` };
   const o = getOfficer();
   return o ? { "X-Officer": o.id, "X-Officer-Name": encodeURIComponent(o.name) } : {};
 };
@@ -51,7 +72,13 @@ async function call(method, url, body, isForm) {
   const res = await fetch(url, { method, headers, body: body === undefined ? undefined : isForm ? body : JSON.stringify(body) });
   const ct = res.headers.get("content-type") || "";
   const data = ct.includes("json") ? await res.json().catch(() => ({})) : { __blob: res.ok ? await res.blob() : null };
-  if (data && typeof data === "object" && !res.ok) { data.__status = res.status; if (!data.error) data.error = `HTTP ${res.status}`; }
+  if (data && typeof data === "object" && !res.ok) {
+    data.__status = res.status; data.error = friendlyError(data.error, res.status, data);
+    if (res.status === 401 && getOfficer() && !url.startsWith("/api/login")) {
+      try { sessionStorage.setItem("session_notice", (data.code === "token_expired" ? "Your session expired. Please sign in again." : "Your session has ended. Please sign in again to continue.")); } catch { /* ignore */ }
+      setOfficer(null);
+    }
+  }
   return data;
 }
 

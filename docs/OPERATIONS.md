@@ -8,6 +8,7 @@ needs more: a single gunicorn worker, no queue service, no database, no autoscal
 ```sh
 pip install -r requirements.txt
 export GEMINI_API_KEY=...        # optional; without it every feature works rules-only
+export DRISHTI_SECRET=...        # signs sign-in tokens and keys the audit log (auto-generated under store/ if unset)
 gunicorn -w 1 --threads 8 -t 300 -b 0.0.0.0:8080 server.app:app
 ```
 
@@ -22,7 +23,14 @@ environment file, never in the repository). Health check: `GET /api/health`; sta
 | `GEMINI_API_KEY` | none | enables AI wording / summaries; read from the environment only |
 | `GEMINI_DAILY_CALLS` | 200 | daily cap; after it the AI state is `exhausted`, rules-only continues |
 | `GEMINI_RPM` | 10 | token-bucket calls per minute |
-| `GEMINI_CALL_BUDGET` | 60 | calls per analysis job |
+| `GEMINI_CALL_BUDGET` | 60 | legacy per-job ceiling (superseded by `AI_CALLS_PER_RUN`) |
+| `AI_CALLS_PER_RUN` | 12 | hard cap on Gemini calls one analysis may spend (analysis phase plus on-demand wording) |
+| `AI_EXPLAIN_TOP_N` | 6 | besides every Critical/Major, this many top-confidence observations may be worded by AI |
+| `AI_SEND_IMAGES` | 0 | `1` lets drawing page images go to Gemini; default keeps images on the server |
+| `DRISHTI_SECRET` | generated | HMAC secret for tokens and audit chain; persisted at `store/.secret` if not supplied |
+| `DRISHTI_ALLOW_HEADER_AUTH` | 0 | `1` trusts `X-Officer` headers (tests / local development only, never in production) |
+| `DRISHTI_TOKEN_TTL_HOURS` | 12 | lifetime of a sign-in token |
+| `RATE_LIMIT_SCALE` | 1.0 | multiplies the per-minute rate limits (see `docs/API.md`) |
 | `MAX_JOBS` | 2 | concurrent analyses; others wait with a visible queue position |
 | `MAX_UPLOAD_MB` | 3072 | largest request body |
 | `MAX_PAGES_PER_RUN` | 3000 | analysis refuses larger DPR sets (split into volumes) |
@@ -33,6 +41,23 @@ environment file, never in the repository). Health check: `GET /api/health`; sta
 | `DRISHTI_WORKERS` | cpu-1 | PDF page workers |
 | `REPORT_AI_TIMEOUT` | 8 | seconds the report waits for an AI summary |
 
+## AI quota maths (Gemini free tier, `GEMINI_DAILY_CALLS=200`)
+
+Goal: about 30 analyses a day inside 200 calls, i.e. an average of at most 6 calls per analysis.
+
+| Where calls go | Calls | Why it stays small |
+|---|---|---|
+| Analysis phase (reading parameters from pages the rule lexicon cannot parse; rule normalisation) | typically 2-4, never more than `AI_CALLS_PER_RUN` | only lexicon-blind pages, 4 pages per call; results cached by content hash, so re-running the same DPR costs 0 |
+| Optional AI wording | 1 per 12 observations | only Critical, Major and the top-N others are eligible, requested on demand (one batched call via `explain-top`, or one per observation); existing wording is never regenerated |
+| Report executive summary | 0 by default | a saved summary is served from the cache; a new one needs `?ai=1` |
+| Page images | 0 | never sent unless `AI_SEND_IMAGES=1` |
+
+Typical total about 4-6 calls per analysis, so 30 analyses use roughly 120-180 of the 200 calls. The hard ceiling is
+12 calls per analysis, which would allow only about 16 analyses a day if every one hit the ceiling. These are design
+estimates from the call structure, **not measured on live traffic** (no live Gemini load test has been run). The meter in
+`GET /api/system/status` (`ai.used_today`, `ai.cap`, `ai.remaining`, `ai.analyses_left_estimate`) shows the real figure; when
+the cap is reached the state becomes `exhausted`, wording pauses and the rule-based review continues unchanged.
+
 ## Cost guard behaviour
 
 - **AI quota**: persistent daily counter (`store/usage.json`), token bucket, back-off on 429, circuit breaker that opens
@@ -41,6 +66,8 @@ environment file, never in the repository). Health check: `GET /api/health`; sta
   continues; saved analyses are available".
 - **Disk**: retention runs at start and after every analysis; temp uploads older than an hour are removed. The watchdog in
   `/api/system/status` reports free disk (and memory if `psutil` is installed).
+- **Abuse**: sign-in tokens gate every mutating route and rate limits protect the expensive ones, so an anonymous visitor
+  cannot burn the AI quota or start analyses in a loop (see `docs/SECURITY.md`).
 - **CPU / memory**: heavy steps are opt-in or capped (OCR of drawings, vision reads, `CV_MAX_PAGES`, `MAX_JOBS`).
 
 ## Monthly cost estimate (approximate, USD; verify in the AWS pricing calculator)

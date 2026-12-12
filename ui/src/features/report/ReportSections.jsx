@@ -14,7 +14,7 @@ import { SectionHead, ObsLine, SevCounts } from "./ReportParts";
 export function VerificationSection({ report }) {
   return <section className="rp-sec">
     <SectionHead n="1" title="IRC / MoRTH verification" sub="the uploaded DPR against the built-in standards baseline and any rule-template packs" />
-    <div className="card scroll-x"><table className="t">
+    <div className="card scroll-x" tabIndex={0} role="region" aria-label="Observation table (scrolls sideways when wide)"><table className="t">
       <thead><tr><th scope="col">Verification area</th><th scope="col">Observations</th><th scope="col">Total</th></tr></thead>
       <tbody>{report.verification.areas.map(a => <tr key={a.area}>
         <td><strong>{a.area}</strong><div className="tiny muted">{a.hint}</div>{a.top.map(x => <ObsLine key={x.id} item={x} />)}</td>
@@ -39,7 +39,7 @@ export function TypesSection({ report }) {
   return <section className="rp-sec">
     <SectionHead n="2" title="Analysis summary by document type" sub="what was extracted and found in each uploaded document" />
     <div className="grid g2">{report.types.map(t => <div className="card" key={t.key}>
-      <h3>{t.label}{!t.supplied && <span className="chip" style={{ marginLeft: 8 }}>not supplied</span>}</h3>
+      <h2 className="h-card">{t.label}{!t.supplied && <span className="chip" style={{ marginLeft: 8 }}>not supplied</span>}</h2>
       {!t.supplied
         ? <span className="muted small">{t.key === "dpr" ? "" : "Upload it in the Library to include it in the cross-validation."}</span>
         : t.documents.map(d => <DocumentBlock key={d.name} d={d} isDpr={t.key === "dpr"} />)}

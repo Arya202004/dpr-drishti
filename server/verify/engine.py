@@ -22,7 +22,7 @@ from ..llm import gemini as G
 from ..llm.budget import get_budget
 from .common import Ctx
 from .evidence import enrich, verify_quotes, attach_reason, attach_clauses
-from . import checks_struct as S, checks_data as D, checks_integrity as I, checks_estimate as E
+from . import checks_struct as S, checks_data as D, checks_integrity as I, checks_estimate as E, checks_counts as K
 
 SEV_ORDER = {"Critical": 0, "Major": 1, "Minor": 2, "Advisory": 3, "Info": 4}
 
@@ -152,6 +152,7 @@ def verify(
             D.check_library,
         ]
         + I.ALL
+        + K.ALL
         + E.ALL
     )
     _run(ctx, fns, progress, 0.55, 0.35)

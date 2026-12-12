@@ -67,19 +67,19 @@ export default function StandardsPage({ route }) {
       <Button size="sm" variant="secondary" onClick={() => navigate(`/review/${runId}`)}>Back to review</Button></div></Callout>}
     <div className="std-grid">
       <Card>
-        <h3>1 · Download the template</h3>
+        <h2 className="h-card">1 · Download the template</h2>
         <p className="small muted">Fill one row per code edition and one row per checkable requirement (code, clause, parameter, operator, value, unit, severity). Dropdowns guide each column; a ParameterKeys sheet lists what can be checked.</p>
         <Button icon="download" href="/api/library/template.xlsx">Standards Pack Template (.xlsx)</Button>
-        <h3 style={{ marginTop: 24 }}>2 · Upload</h3>
+        <h2 className="h-card" style={{ marginTop: 24 }}>2 · Upload</h2>
         <DropZone id="drop-pack" label="Filled template (.xlsx/.csv) or an IRC/MoRTH PDF" accept=".xlsx,.csv,.pdf,.docx" hint="One file at a time" onFiles={upload} />
         <div className="small" role="status" aria-live="polite" style={{ marginTop: 8 }}>{busy && !busy.startsWith("Re-") && busy}</div>
         {msg && <Callout tone={msg.tone}>{msg.text}</Callout>}
       </Card>
       <Card>
-        <h3><Icon name="shield" /> How it is used</h3>
+        <h2 className="h-card"><Icon name="shield" /> How it is used</h2>
         <ul className="std-list small">{HOW.map(([b, t]) => <li key={b}><strong>{b}</strong> {t}</li>)}</ul>
       </Card>
     </div>
-    <Card><h3>Packs</h3>{loading && !data ? <Skeleton h={60} /> : <PackList packs={packs} onPatch={patch} onDelete={remove} />}</Card>
+    <Card><h2 className="h-card">Packs</h2>{loading && !data ? <Skeleton h={60} /> : <PackList packs={packs} onPatch={patch} onDelete={remove} />}</Card>
   </div>;
 }

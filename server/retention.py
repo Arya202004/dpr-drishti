@@ -1,0 +1,184 @@
+"""Storage retention and a small disk/memory watchdog for single-instance deployments.
+
+@module   server.retention
+@layer    api
+@stability stable
+
+Policy (keeps a small cloud disk from filling up, never touches pinned showcase analyses):
+
+1. keep the ``KEEP_RUNS`` most recent runs plus every run flagged ``pinned``;
+2. delete uploads and ingest caches that no kept run (or profile) references, once they are older than
+   six hours (younger files may belong to a job that is still running);
+3. if the store still exceeds ``STORE_MAX_MB``, drop the oldest unpinned runs one by one (never fewer than
+three);
+4. remove stale temporary upload files.
+"""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import shutil
+import time
+from typing import Any, Dict, Iterable, Set, Tuple
+
+from . import config
+
+_GRACE_SECS = 6 * 3600
+_usage_cache: Tuple[float, Dict[str, Any]] = (0.0, {})
+
+
+def _dir_bytes(p: pathlib.Path) -> int:
+    """Total size in bytes of all files under ``p`` (0 if missing)."""
+    total = 0
+    if p.is_file():
+        return p.stat().st_size
+    for f in p.rglob("*"):
+        try:
+            if f.is_file():
+                total += f.stat().st_size
+        except OSError:
+            pass
+    return total
+
+
+def _run_refs(run: Dict[str, Any]) -> Set[str]:
+    """Return the document ids a run depends on (DPR documents and supporting documents)."""
+    ids = {d["id"] for d in run.get("docs", []) if d.get("id")}
+    ids |= {s["id"] for s in run.get("support", []) if s.get("id")}
+    return ids
+
+
+def _profile_refs() -> Set[str]:
+    """Upload ids referenced by stored profiles (reference DPRs)."""
+    out: Set[str] = set()
+    for f in (config.STORE / "profiles").glob("*.json"):
+        try:
+            sid = json.loads(f.read_text(encoding="utf-8")).get("source", {}).get("id")
+            if sid:
+                out.add(sid)
+        except Exception:
+            pass
+    return out
+
+
+def _load_runs() -> list:
+    """Return ``[(mtime, path, run_dict)]`` for every stored run, newest first."""
+    rows = []
+    for f in (config.STORE / "runs").glob("*.json"):
+        try:
+            rows.append((f.stat().st_mtime, f, json.loads(f.read_text(encoding="utf-8"))))
+        except Exception:
+            continue
+    rows.sort(key=lambda r: -r[0])
+    return rows
+
+
+def _old(p: pathlib.Path, grace: float = _GRACE_SECS) -> bool:
+    """True when ``p`` was last modified more than ``grace`` seconds ago."""
+    try:
+        return time.time() - p.stat().st_mtime > grace
+    except OSError:
+        return False
+
+
+def _sweep_unreferenced(keep_ids: Iterable[str]) -> int:
+    """Delete old upload folders and ingest caches not in ``keep_ids``; return the number removed."""
+    keep = set(keep_ids)
+    n = 0
+    for d in (config.STORE / "uploads").iterdir():
+        if d.name == "_tmp" or d.name in keep or not d.is_dir() or not _old(d):
+            continue
+        shutil.rmtree(d, ignore_errors=True)
+        n += 1
+    for f in (config.STORE / "ingest").glob("*.json.gz"):
+        if f.name.split(".")[0] not in keep and _old(f):
+            f.unlink(missing_ok=True)
+            n += 1
+    return n
+
+
+def prune(keep_runs: int | None = None, max_mb: int | None = None) -> Dict[str, Any]:
+    """Apply the retention policy.
+
+    Args:
+        keep_runs: Recent unpinned runs to keep (default ``config.KEEP_RUNS``).
+        max_mb: Store size budget in MB (default ``config.STORE_MAX_MB``).
+
+    Returns:
+        ``{"runs_removed": int, "files_removed": int, "mb": float}``.
+    """
+    keep_runs = config.KEEP_RUNS if keep_runs is None else keep_runs
+    max_mb = config.STORE_MAX_MB if max_mb is None else max_mb
+    rows = _load_runs()
+    pinned = [r for r in rows if r[2].get("pinned")]
+    other = [r for r in rows if not r[2].get("pinned")]
+    removed = 0
+    for _, path, _run in other[keep_runs:]:
+        path.unlink(missing_ok=True)
+        removed += 1
+    other = other[:keep_runs]
+
+    def refs(rs: list) -> Set[str]:
+        out = _profile_refs()
+        for r in rs:
+            out |= _run_refs(r[2])
+        return out
+
+    files = _sweep_unreferenced(refs(pinned + other))
+    while _dir_bytes(config.STORE) > max_mb * 1024 * 1024 and len(other) > 3:
+        _, path, _run = other.pop()
+        path.unlink(missing_ok=True)
+        removed += 1
+        files += _sweep_unreferenced(refs(pinned + other))
+    tmp = config.STORE / "uploads" / "_tmp"
+    if tmp.exists():
+        for f in tmp.iterdir():
+            if _old(f, 3600):
+                f.unlink(missing_ok=True)
+    return {
+        "runs_removed": removed,
+        "files_removed": files,
+        "mb": round(_dir_bytes(config.STORE) / 1048576, 1),
+    }
+
+
+def usage() -> Dict[str, Any]:
+    """Return ``{runs, pinned, mb, max_mb}``; the size walk is cached for 30 s."""
+    global _usage_cache
+    now = time.time()
+    if now - _usage_cache[0] > 30:
+        runs = list((config.STORE / "runs").glob("*.json"))
+        pinned = 0
+        for f in runs:
+            try:
+                pinned += bool(json.loads(f.read_text(encoding="utf-8")).get("pinned"))
+            except Exception:
+                pass
+        _usage_cache = (
+            now,
+            {
+                "runs": len(runs),
+                "pinned": pinned,
+                "mb": round(_dir_bytes(config.STORE) / 1048576, 1),
+                "max_mb": config.STORE_MAX_MB,
+            },
+        )
+    return dict(_usage_cache[1])
+
+
+def watchdog() -> Dict[str, Any]:
+    """Report free disk space (and process memory when ``psutil`` is installed).
+
+    Returns:
+        ``{disk_free_mb, ok, memory_mb?}``; ``ok`` is False when under 500 MB of disk is left.
+    """
+    free = shutil.disk_usage(config.STORE).free / 1048576
+    out: Dict[str, Any] = {"disk_free_mb": round(free), "ok": free > 500}
+    try:
+        import psutil  # optional
+
+        out["memory_mb"] = round(psutil.Process().memory_info().rss / 1048576)
+    except Exception:
+        pass
+    return out

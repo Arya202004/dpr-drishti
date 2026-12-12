@@ -1,0 +1,84 @@
+"""Shared pytest fixtures: an isolated store, the offline AI double and a ready-made sample run.
+
+@module   tests.conftest
+@layer    api
+@stability stable
+
+Environment variables are set *before* ``server`` is imported because :mod:`server.config` reads them at import
+time. The store is a temporary directory, so tests never touch real data and never call Gemini.
+"""
+
+from __future__ import annotations
+
+import os
+import pathlib
+import sys
+import tempfile
+import time
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+_STORE = tempfile.mkdtemp(prefix="drishti_test_")
+os.environ["DRISHTI_STORE"] = _STORE
+os.environ["DRISHTI_MOCK_LLM"] = "1"
+os.environ.pop("GEMINI_API_KEY", None)
+
+HEADERS_L1 = {"X-Officer": "piu-manager", "X-Officer-Name": "Test Officer One"}
+HEADERS_L2 = {"X-Officer": "ro-regional-officer-cgm-gm", "X-Officer-Name": "Test Officer Two"}
+HEADERS_L3 = {"X-Officer": "hq-gm-cgm-tech", "X-Officer-Name": "Test Officer Three"}
+HEADERS_L4 = {"X-Officer": "apex-chairman", "X-Officer-Name": "Test Chairman"}
+
+
+def wait_job(client, job_id: str, timeout: float = 120.0) -> dict:
+    """Poll ``/api/jobs/<id>`` until the job is done and return its final record."""
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        r = client.get("/api/jobs/" + job_id).json
+        if r["done"]:
+            return r
+        time.sleep(0.1)
+    raise TimeoutError(job_id)
+
+
+@pytest.fixture(scope="session")
+def app():
+    """The Flask application under test."""
+    from server.app import create_app
+
+    return create_app()
+
+
+@pytest.fixture(scope="session")
+def client(app):
+    """A Flask test client."""
+    return app.test_client()
+
+
+def make_demo_run(client) -> str:
+    """Run the bundled sample through the pipeline and return the new run id."""
+    job = client.post("/api/demo").json["job"]
+    done = wait_job(client, job)
+    assert done["error"] is None, done["error"]
+    return done["result"]["run_id"]
+
+
+@pytest.fixture(scope="session")
+def demo_rid(client) -> str:
+    """One shared sample run for read-only tests."""
+    return make_demo_run(client)
+
+
+@pytest.fixture(scope="session")
+def demo_run(client, demo_rid) -> dict:
+    """The stored sample run as saved on the server (the API strips file paths; the alignment code needs them)."""
+    from server.api.state import load_run
+
+    return load_run(demo_rid)
+
+
+@pytest.fixture()
+def fresh_rid(client) -> str:
+    """A private sample run that a test may modify (decisions, approvals)."""
+    return make_demo_run(client)

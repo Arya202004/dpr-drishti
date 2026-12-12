@@ -1,0 +1,13 @@
+store/
+store_*/
+__pycache__/
+*.pyc
+*.zip
+.env
+.venv/
+node_modules/
+testdata/
+.vercel/
+*.map
+vendor/edocr2/
+models/

@@ -1,0 +1,38 @@
+/*
+ * @module   features/library/library.css
+ * @layer    ui
+ * @stability stable
+ *
+ * Library, Standards and History page styles: category cards, uploaded-document rows, result numbers,
+ * pack list, switch control and history cards. Tokens only.
+ */
+.lib { display: flex; flex-direction: column; gap: var(--s-5); }
+.lib-grid { display: grid; gap: var(--s-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); align-items: start; }
+.lib-sec { display: flex; align-items: center; gap: var(--s-3); margin: 0 0 var(--s-3); }
+.lib-n { width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: var(--on-primary); display: grid; place-items: center; font-size: 14px; font-weight: 700; flex: none; }
+.lib-cat h3 { display: flex; align-items: center; gap: var(--s-2); } .lib-hint { min-height: 40px; }
+.lib-docs { list-style: none; margin: var(--s-3) 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.lib-doc { display: flex; align-items: center; gap: var(--s-2); padding: 6px var(--s-2) 6px var(--s-3); border-radius: var(--r-md); background: var(--surface-2); animation: row-in var(--d-slow) var(--ease) both; }
+.lib-doc-body { flex: 1; min-width: 0; display: flex; flex-direction: column; } .lib-doc-body strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lib-results { margin: var(--s-4) 0; } .lib-result { display: flex; flex-direction: column; } .lib-result strong { font: 800 32px/1.1 var(--font-display); }
+.lib-cat .recent-item { flex-wrap: wrap; } .lib-cat .recent-item .ttl { flex: 1 1 150px; white-space: normal; overflow-wrap: anywhere; } .lib-cat .recent-item .chip { white-space: nowrap; }
+.lib-head { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+
+/* switch */
+.switch { position: relative; width: 48px; height: 28px; flex: none; border-radius: 14px; border: 2px solid var(--border-strong); background: var(--surface-3); cursor: pointer; padding: 0; transition: background var(--d-base), border-color var(--d-base); }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: var(--text-2); transition: transform var(--d-base) var(--ease), background var(--d-base); }
+.switch[aria-checked="true"] { background: var(--ok); border-color: var(--ok); } .switch[aria-checked="true"]::after { transform: translateX(20px); background: #fff; }
+.switch-wrap { display: inline-flex; min-height: 44px; align-items: center; }
+
+/* standards packs */
+.pack { border-top: 1px solid var(--border); padding: var(--s-3) 0; } .pack:first-of-type { border-top: 0; }
+.pack-row { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+.pack-rules { margin-top: var(--s-3); animation: page-in var(--d-base) var(--ease); }
+.std-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--s-4); }
+.std-list { padding-left: 18px; line-height: 1.9; margin: 0; }
+
+/* history */
+.hist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--s-4); }
+.hist-card { display: flex; flex-direction: column; gap: var(--s-3); animation: row-in var(--d-slow) var(--ease) both; border-top: 4px solid var(--c, var(--border-strong)); }
+.hist-card h3 { font-size: 16px; overflow-wrap: anywhere; margin: 0; }
+.hist-counts { display: flex; gap: var(--s-2); flex-wrap: wrap; } .hist-actions { display: flex; gap: var(--s-2); margin-top: auto; }

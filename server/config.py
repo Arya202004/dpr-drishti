@@ -1,0 +1,95 @@
+"""Central configuration for DPR Drishti.
+
+@module   server.config
+@layer    api
+@stability stable
+
+Every setting is read once, at import time, from an environment variable so that the same code runs on a
+laptop,
+in a container or on a single small cloud VM without edits. The Gemini API key is read **only** from the
+``GEMINI_API_KEY`` environment variable; it is never written to disk or sent to the browser.
+
+Environment variables
+---------------------
+``DRISHTI_STORE``        Data directory (runs, uploads, caches).
+``DRISHTI_MOCK_LLM``     ``1`` swaps Gemini for a deterministic offline double (tests).
+``DRISHTI_WORKERS``      Process-pool size for PDF page analysis.
+``GEMINI_API_KEY``       Optional. Without it every feature still works in rules-only mode.
+``GEMINI_DAILY_CALLS``   Daily cap on Gemini calls (default 200, below the free-tier ceiling).
+``GEMINI_RPM``           Requests per minute (token bucket).
+``MAX_JOBS``             Concurrent analysis jobs (default 2); the rest wait in a visible queue.
+``MAX_UPLOAD_MB``        Largest accepted request body.
+``STORE_MAX_MB``         Disk budget for the store; oldest unpinned data is pruned beyond it.
+``KEEP_RUNS``            Recent runs kept by the retention policy (pinned runs are always kept).
+"""
+
+from __future__ import annotations
+
+import os
+import pathlib
+import threading
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def env(name: str, default: str = "") -> str:
+    """Read an environment variable.
+
+    Args:
+        name: Preferred variable name (``DRISHTI_*``).
+        default: Value used when the variable is unset.
+
+    Returns:
+        The variable's value, or ``default``.
+    """
+    if name in os.environ:
+        return os.environ[name]
+    return default
+
+
+STORE = pathlib.Path(env("DRISHTI_STORE", str(ROOT / "store")))
+for _d in ("uploads", "ingest", "profiles", "runs", "cache"):
+    (STORE / _d).mkdir(parents=True, exist_ok=True)
+
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+GEMINI_FALLBACK_MODELS = [
+    m
+    for m in os.environ.get("GEMINI_FALLBACKS", "gemini-flash-lite-latest,gemini-3.1-flash-lite").split(",")
+    if m
+]
+GEMINI_RPM = int(os.environ.get("GEMINI_RPM", "10"))  # free-tier friendly
+GEMINI_DAILY_CALLS = int(os.environ.get("GEMINI_DAILY_CALLS", "200"))
+GEMINI_CALL_BUDGET = int(os.environ.get("GEMINI_CALL_BUDGET", "60"))  # per job
+MOCK_LLM = env("DRISHTI_MOCK_LLM", "") == "1"
+
+CV_MAX_PAGES = int(os.environ.get("CV_MAX_PAGES", "400"))  # computer vision is sampled beyond this
+OCR_ENABLED = os.environ.get("OCR_ENABLED", "1") == "1"
+WORKERS = int(env("DRISHTI_WORKERS", str(max(1, (os.cpu_count() or 2) - 1))))
+
+MAX_JOBS = max(1, int(os.environ.get("MAX_JOBS", "2")))
+MAX_UPLOAD_MB = int(os.environ.get("MAX_UPLOAD_MB", "3072"))
+STORE_MAX_MB = int(os.environ.get("STORE_MAX_MB", "4096"))
+KEEP_RUNS = int(os.environ.get("KEEP_RUNS", "40"))
+MAX_PAGES_PER_RUN = int(os.environ.get("MAX_PAGES_PER_RUN", "3000"))
+
+
+def _load_key() -> str:
+    """Return the Gemini API key from the environment (empty string when none is configured)."""
+    return os.environ.get("GEMINI_API_KEY", "").strip()
+
+
+GEMINI_KEY = _load_key()
+
+
+def write_atomic(path: pathlib.Path, text: str) -> None:
+    """Write text to ``path`` via a temp file and rename.
+
+    Why: a crash or a concurrent reader must never observe a half-written run file.
+
+    Args:
+        path: Destination file.
+        text: Full file content (UTF-8).
+    """
+    tmp = path.with_name(path.name + f".{os.getpid()}.{threading.get_ident()}.tmp")
+    tmp.write_text(text, encoding="utf-8")
+    os.replace(tmp, path)

@@ -1,0 +1,34 @@
+#!/bin/bash
+# DPR Drishti on an Ubuntu VM (Oracle Always Free or any VPS). Run once:  bash oracle-setup.sh
+# Optional: DOMAIN=your.duckdns.org bash oracle-setup.sh   (gets automatic HTTPS via Caddy)
+set -e
+sudo apt-get update
+sudo apt-get install -y python3-venv python3-pip git tesseract-ocr libgl1 libglib2.0-0
+[ -d ~/dpr-drishti ] || git clone https://github.com/YOUR-ORG/dpr-drishti.git ~/dpr-drishti
+cd ~/dpr-drishti && git pull
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+mkdir -p store
+[ -f ~/dpr-drishti.env ] || { echo "GEMINI_API_KEY=" > ~/dpr-drishti.env; echo ">> Put your key in ~/dpr-drishti.env, then: sudo systemctl restart dpr-drishti"; }
+sudo tee /etc/systemd/system/dpr-drishti.service >/dev/null <<EOF
+[Unit]
+Description=DPR Drishti
+After=network.target
+[Service]
+User=$USER
+WorkingDirectory=$HOME/dpr-drishti
+EnvironmentFile=$HOME/dpr-drishti.env
+Environment=PORT=8080
+ExecStart=$HOME/dpr-drishti/.venv/bin/gunicorn -w 1 --threads 8 -t 300 -b 0.0.0.0:8080 server.app:app
+Restart=always
+[Install]
+WantedBy=multi-user.target
+EOF
+sudo systemctl daemon-reload && sudo systemctl enable --now dpr-drishti
+# open the OS firewall (Oracle images block ports by default); also open 80/443/8080 in the VCN security list
+sudo iptables -I INPUT -p tcp -m multiport --dports 80,443,8080 -j ACCEPT || true
+if [ -n "$DOMAIN" ]; then
+  sudo apt-get install -y caddy
+  printf '%s {\n  reverse_proxy localhost:8080\n}\n' "$DOMAIN" | sudo tee /etc/caddy/Caddyfile >/dev/null
+  sudo systemctl restart caddy
+fi
+echo "Done. Health check: curl localhost:8080/api/health"

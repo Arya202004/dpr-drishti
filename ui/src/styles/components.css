@@ -184,3 +184,19 @@
 @keyframes iris-in { from { transform: scale(.2); opacity: 0; } }
 @keyframes road-run { to { stroke-dashoffset: -12; } }
 @keyframes sun-pop { from { transform: scale(0); } }
+
+/* Read-only saved analyses: banner with the one-click copy action */
+.ro-banner{margin:var(--s-3) 0}
+.ro-row{display:flex;gap:var(--s-3);align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ro-row .btn{flex:none}
+/* Client-side upload pre-check message under a drop zone */
+.drop-err{margin-top:var(--s-2);display:grid;gap:2px}
+/* Hindi-only note that observation text stays English */
+.hi-note{display:flex;gap:6px;align-items:flex-start;margin:var(--s-2) 0}
+.hi-note svg{flex:none;margin-top:2px}
+/* Windows high-contrast: background colours are replaced by the system, so selected state needs a border/underline that survives */
+@media (forced-colors: active) {
+  .tab[aria-selected="true"]::after, .nav a[aria-current="page"]::after { background: Highlight; forced-color-adjust: none; height: 4px; }
+  .seg button[aria-pressed="true"], .qbtn[aria-pressed="true"], .chip[aria-pressed="true"], .frow-item.sel { border: 2px solid Highlight; background: Highlight; color: HighlightText; forced-color-adjust: none; }
+  .tab[aria-selected="true"] { text-decoration: underline; }
+}

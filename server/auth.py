@@ -12,7 +12,7 @@ single sign-on) but identity is now *proven* on every later request:
   can no longer claim another role by setting a header.
 * ``X-Officer`` headers are honoured only when ``DRISHTI_ALLOW_HEADER_AUTH=1`` (tests and local development).
 * :func:`install` registers a ``before_request`` gate: every ``POST/PATCH/PUT/DELETE`` under ``/api/`` needs a valid
-  token except a short public list (login, sample run, page images, presence pings), and applies rate limits.
+  token except a short public list (login, page images, presence pings), and applies rate limits.
 
 The server secret comes from ``DRISHTI_SECRET`` or is generated once and persisted at ``store/.secret``. It also keys
 the audit-log chain (see :mod:`server.approval`).
@@ -41,13 +41,40 @@ _SECRET: Optional[bytes] = None
 PUBLIC_POST = {
     "/api/login",
     "/api/logout",
-    "/api/demo",
     "/api/page",
     "/api/heartbeat",
     "/api/visit",
     "/api/notifications/read",
 }
 MUTATING = ("POST", "PUT", "PATCH", "DELETE")
+
+#: Hosts the map and 3D views fetch imagery from (satellite and street tiles). Nothing else is reachable from a page.
+TILE_HOSTS = "https://server.arcgisonline.com https://tile.openstreetmap.org https://*.tile.openstreetmap.org"
+#: Content-Security-Policy: scripts only from this origin; inline *styles* are allowed because the UI sets style
+#: attributes (chart geometry, map markers); blob:/data: cover generated page images, drawings and the 3D worker.
+CSP = "; ".join(
+    [
+        "default-src 'self'",
+        "script-src 'self'",
+        "style-src 'self' 'unsafe-inline'",
+        f"img-src 'self' data: blob: {TILE_HOSTS}",
+        f"connect-src 'self' {TILE_HOSTS}",
+        "font-src 'self' data:",
+        "worker-src 'self' blob:",
+        "media-src 'self' blob:",
+        "object-src 'none'",
+        "base-uri 'self'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    ]
+)
+SECURITY_HEADERS = {
+    "Content-Security-Policy": CSP,
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "same-origin",
+    "Permissions-Policy": "geolocation=(), camera=(), microphone=(), payment=(), usb=()",
+}
 
 
 class AuthError(Exception):
@@ -121,7 +148,13 @@ def header_auth_allowed() -> bool:
     return os.environ.get("DRISHTI_ALLOW_HEADER_AUTH", "") == "1"
 
 
-def issue_token(officer_id: str, name: str, now: Optional[float] = None, ttl: Optional[int] = None) -> Tuple[str, int]:
+def issue_token(
+    officer_id: str,
+    name: str,
+    now: Optional[float] = None,
+    ttl: Optional[int] = None,
+    vid: Optional[str] = None,
+) -> Tuple[str, int]:
     """Create a signed bearer token.
 
     Args:
@@ -129,13 +162,18 @@ def issue_token(officer_id: str, name: str, now: Optional[float] = None, ttl: Op
         name: Display name of the officer.
         now: Override for the issue time (tests).
         ttl: Lifetime in seconds (default ``config.TOKEN_TTL_SECS``, 12 h).
+        vid: Visitor id. Many people sign in with the same role, so the role id alone cannot say whose analysis is
+            whose; the visitor id (random, kept by the browser) separates them. Optional for API clients.
 
     Returns:
         ``(token, expires_at_epoch)``.
     """
     iat = int(now if now is not None else time.time())
     exp = iat + (ttl if ttl is not None else config.TOKEN_TTL_SECS)
-    payload = _b64(json.dumps({"sub": officer_id, "name": name, "iat": iat, "exp": exp}, separators=(",", ":")).encode())
+    claims: Dict[str, Any] = {"sub": officer_id, "name": name, "iat": iat, "exp": exp}
+    if vid:
+        claims["vid"] = vid
+    payload = _b64(json.dumps(claims, separators=(",", ":")).encode())
     sig = _b64(hmac.new(derive_key("token"), payload.encode(), hashlib.sha256).digest())
     return f"{payload}.{sig}", exp
 
@@ -157,7 +195,13 @@ def verify_token(token: str, now: Optional[float] = None) -> Dict[str, Any]:
         raise AuthError("token_invalid", "Your session is not valid. Please sign in again.")
     if (now if now is not None else time.time()) >= exp:
         raise AuthError("token_expired", "Your session has expired. Please sign in again.")
-    return {"sub": sub, "name": str(data.get("name", "")), "exp": exp, "iat": int(data.get("iat", 0))}
+    return {
+        "sub": sub,
+        "name": str(data.get("name", "")),
+        "exp": exp,
+        "iat": int(data.get("iat", 0)),
+        "vid": str(data.get("vid", "")) or None,
+    }
 
 
 def identity() -> Tuple[Optional[str], str]:
@@ -167,24 +211,62 @@ def identity() -> Tuple[Optional[str], str]:
         AuthError: when an ``Authorization`` header is present but invalid or expired (a bad token never silently
             degrades to anonymous).
     """
+    return identity_full()[:2]
+
+
+def identity_full() -> Tuple[Optional[str], str, Optional[str]]:
+    """Like :func:`identity` but also returns the visitor id (``None`` for header auth and legacy tokens)."""
     h = request.headers.get("Authorization", "")
     if h.lower().startswith("bearer "):
         d = verify_token(h[7:])
-        return d["sub"], d["name"]
+        return d["sub"], d["name"], d.get("vid")
     if header_auth_allowed() and request.headers.get("X-Officer"):
         from urllib.parse import unquote
 
-        return request.headers.get("X-Officer", ""), unquote(request.headers.get("X-Officer-Name", "")).strip()
-    return None, ""
+        return request.headers.get("X-Officer", ""), unquote(request.headers.get("X-Officer-Name", "")).strip(), None
+    return None, "", None
+
+
+def owner_key() -> Optional[str]:
+    """Stable key of the caller for ownership, notifications and AI allowance: visitor id, else role id, else None."""
+    try:
+        oid, _n, vid = identity_full()
+    except AuthError:
+        return None
+    return vid or oid or None
+
+
+#: Reverse proxies we trust to set ``X-Forwarded-For`` (the Caddy on the same host).
+TRUSTED_PROXIES = ("127.0.0.1", "::1")
+
+
+def client_ip() -> str:
+    """Return the caller's IP address.
+
+    ``X-Forwarded-For`` is believed only when the TCP peer is a trusted proxy (Caddy on localhost); then the *last*
+    entry is used, because that is the one the trusted proxy appended itself - earlier entries are client-supplied
+    and could be forged to dodge the rate limits.
+    """
+    peer = request.remote_addr or "?"
+    if peer in TRUSTED_PROXIES:
+        xff = [p.strip() for p in request.headers.get("X-Forwarded-For", "").split(",") if p.strip()]
+        if xff:
+            return xff[-1][:64]
+    return peer
 
 
 def client_key() -> str:
-    """Rate-limit key: the token's officer when signed in, else the client IP."""
+    """Rate-limit key: visitor (or role) plus client IP, so neither a shared role nor a shared NAT is throttled together.
+
+    Anonymous callers are keyed by IP alone.
+    """
     try:
-        oid, _ = identity()
+        oid, _n, vid = identity_full()
     except AuthError:
-        oid = None
-    return f"o:{oid}" if oid else f"ip:{request.remote_addr or '?'}"
+        oid, vid = None, None
+    ip = client_ip()
+    who = vid or oid
+    return f"o:{who}@{ip}" if who else f"ip:{ip}"
 
 
 def _err(status: int, code: str, message: str, **extra: Any):
@@ -222,9 +304,8 @@ def install(app: Flask) -> None:
 
     @app.after_request
     def _headers(r):
-        r.headers.setdefault("X-Content-Type-Options", "nosniff")
-        r.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
-        r.headers.setdefault("Referrer-Policy", "same-origin")
+        for k, v in SECURITY_HEADERS.items():
+            r.headers.setdefault(k, v)
         return r
 
     @app.errorhandler(AuthError)

@@ -11,7 +11,7 @@
 
 /** [pattern, message] pairs; the first match wins. */
 const RULES = [
-  [/unsupported file type|not a supported|unsupported (extension|format)/i, "This file type is not supported. Use PDF, DOCX, XLSX, PPTX or CSV files."],
+  [/unsupported file type|not a supported|unsupported (extension|format)/i, "This file type is not accepted here. Choose one of the types listed next to the upload box."],
   [/pdfium|failed to load document|not a pdf|corrupt|cannot open|bad zip|badzipfile|password/i, "This file could not be read. It may be damaged, password-protected or not a real PDF. Try re-saving it and upload again."],
   [/no (file|document)s?|missing file|empty/i, "Choose at least one document to analyse."],
   [/too large|payload|max_content_length|exceeds|413/i, "This upload is larger than the server accepts. Split the document or ask the administrator to raise the limit."],
@@ -37,7 +37,8 @@ const readable = m => /^[A-Z].{8,}$/.test(m) && !/(Error|Exception|Traceback|err
  */
 export function friendlyError(message, status, extra = {}) {
   const raw = String(message || "").trim();
-  if (status === 429 || extra.code === "rate_limited") return `Too many requests just now. Please wait ${Math.max(1, Math.round(extra.retry_after || 5))} s and try again.`;
+  // 429 also carries the AI allowance messages (ai_allowance / ai_reserve): those are written for people and shown as sent
+  if ((status === 429 && !extra.code) || extra.code === "rate_limited") return `Too many requests just now. Please wait ${Math.max(1, Math.round(extra.retry_after || 5))} s and try again.`;
   if (extra.code === "token_expired") return "Your session expired. Please sign in again.";
   if (status === 401) return BY_STATUS[401];
   if (extra.code && raw) return raw;

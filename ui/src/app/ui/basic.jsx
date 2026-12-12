@@ -6,15 +6,23 @@
  * Basic primitives: Button, Card, Chip, Badge, SeverityChip, Skeleton, EmptyState, Callout, Field, Meter.
  */
 import { Icon } from "./Icon";
+import { useToast } from "./toast";
+import { download } from "../api";
 
 /**
- * Button (or link when `href` is given).
+ * Button (or link when `href` is given). Links into `/api/` are downloads: they are fetched with the bearer token
+ * (a plain link cannot send it) and saved as a file; a failure is shown as a toast.
  * @param {{variant?:"primary"|"secondary"|"ghost"|"signal"|"danger", size?:"md"|"sm", icon?:string, iconOnly?:boolean,
  *  loading?:boolean, href?:string, label?:string}} props Icon-only buttons need `label` (aria-label + title).
  */
 export function Button({ variant = "primary", size = "md", icon, iconOnly, loading, href, label, className = "", children, ...rest }) {
+  const toast = useToast();
   const cls = `btn ${variant === "primary" ? "" : variant} ${size === "sm" ? "sm" : ""} ${iconOnly ? "icon" : ""} ${className}`;
   const inner = <>{(loading || icon) && <Icon name={loading ? "spinner" : icon} className={loading ? "spin" : ""} />}{!iconOnly && children}</>;
+  if (href && href.startsWith("/api/")) {
+    const go = async e => { e.preventDefault(); const r = await download(href); if (r.error) toast(r.error, { tone: "error" }); };
+    return <a className={cls} href={href} aria-label={label} onClick={go} {...rest}>{inner}</a>;
+  }
   if (href) return <a className={cls} href={href} aria-label={label} {...rest}>{inner}</a>;
   return <button type="button" className={cls} aria-label={label} title={label} disabled={loading || rest.disabled} {...rest}>{inner}</button>;
 }

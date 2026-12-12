@@ -40,3 +40,4 @@
 @media (pointer: coarse) { .qbtn { width: 44px; height: 44px; } .fchip { min-height: 44px; } }
 @media (max-width: 640px) { .fb-chips { gap: 6px; } .rv-sticky { margin: 0 calc(var(--s-3) * -1); padding: 0 var(--s-3); } }
 @media (forced-colors: active) { .vh-stat { border-top: 4px solid CanvasText; } .meter > i { background: Highlight; } .fgroup.attention { border-color: CanvasText; } }
+@media (max-width: 640px) { .frow-item { content-visibility: visible; } }

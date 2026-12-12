@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, List, Optional
 
-from . import approval, config
+from . import access, approval, config
 
 KINDS = ("dpr", "schedules", "support", "drawings", "boq", "alignment", "reports", "other")
 _SUPPORT_CATS = ("schedules", "drawings", "boq", "alignment", "reports", "other")
@@ -45,9 +45,9 @@ def run_kinds(run: Dict[str, Any]) -> List[str]:
 
 
 def _title(run: Dict[str, Any]) -> str:
-    """Human title of a run: its DPR document names (pinned showcase runs carry their own ``showcase_title``)."""
-    if run.get("showcase_title"):
-        return run["showcase_title"]
+    """Human title of a run: its DPR document names (showcase runs and copies carry their own title)."""
+    if run.get("copy_title") or run.get("showcase_title"):
+        return run.get("copy_title") or run["showcase_title"]
     names = [d["name"] for d in run.get("docs", []) if d.get("category", "dpr") == "dpr"]
     return ", ".join(names)[:140] or run.get("id", "")
 
@@ -86,6 +86,7 @@ def entry(run: Dict[str, Any], kind: str = "dpr") -> Dict[str, Any]:
         "ai_state_at_run": run.get("ai_state_at_run") or ("ok" if ai_used(run) else "off"),
         "pinned": bool(run.get("pinned")),
         "showcase": bool(run.get("showcase")),
+        "copy_of": run.get("cloned_from"),
         "documents": (
             docs
             if kind != "dpr"
@@ -94,12 +95,14 @@ def entry(run: Dict[str, Any], kind: str = "dpr") -> Dict[str, Any]:
     }
 
 
-def recent(kind: Optional[str] = None, limit: int = 20) -> List[Dict[str, Any]]:
-    """List recent runs for a history section.
+def recent(kind: Optional[str] = None, limit: int = 20, who: Optional[access.Principal] = None) -> List[Dict[str, Any]]:
+    """List recent runs for a history section: the saved showcase analyses plus the caller's own runs.
 
     Args:
         kind: One of :data:`KINDS`; ``None`` or ``"all"`` means every run (as ``dpr`` entries).
         limit: Maximum items (pinned showcase runs always come first).
+        who: The signed-in caller (None for an anonymous visitor, who sees the showcase only). Other people's runs
+            are never listed, not even when they were routed to the caller (those appear in the approval queue).
 
     Returns:
         History entries, pinned first, then newest first.
@@ -108,6 +111,9 @@ def recent(kind: Optional[str] = None, limit: int = 20) -> List[Dict[str, Any]]:
     files = sorted((config.STORE / "runs").glob("*.json"), key=lambda p: -p.stat().st_mtime)
     out = []
     for f in files:
+        m = access.meta(f.stem)
+        if not m or not (m["showcase"] or access.is_owner(m, who)):
+            continue
         try:
             run = json.loads(f.read_text(encoding="utf-8"))
         except Exception:

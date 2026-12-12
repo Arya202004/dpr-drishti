@@ -7,13 +7,22 @@
  * was used, a "Saved analysis" badge for pinned showcase runs, and Open / Delete. Opening a saved analysis
  * never re-runs the analysis or calls the language model.
  *
- * Props: item (GET /api/history item), index (stagger delay), onOpen(item), onDelete(item).
+ * Saved (read-only) analyses offer "Make my copy" instead of Delete. Props: item (GET /api/history item), index (stagger
+ * delay), onOpen(item), onDelete(item).
  */
 import { Button, Card, Chip, Icon, SeverityChip } from "../../app/ui";
+import { navigate } from "../../app/router";
+import { cloneRun } from "../../app/api";
+import { useToast } from "../../app/ui";
 import { SEVERITIES, VERDICT_STYLE } from "../review/shared";
 
 /** @param {{item:object, index:number, onOpen:Function, onDelete:Function}} props */
 export default function HistoryCard({ item, index, onOpen, onDelete }) {
+  const toast = useToast();
+  const copy = async () => {
+    const r = await cloneRun(item.run_id || item.id).catch(() => ({ error: "Could not reach the server. Please try again." }));
+    if (r.error) toast(r.error, { tone: "error" }); else { toast("Your copy is ready.", { tone: "ok" }); navigate(`/review/${r.run_id}`); }
+  };
   const style = VERDICT_STYLE[item.verdict];
   const counts = item.counts || {};
   const locked = item.pinned || item.showcase;
@@ -28,7 +37,8 @@ export default function HistoryCard({ item, index, onOpen, onDelete }) {
     <div className="hist-counts">{SEVERITIES.filter(s => counts[s]).map(s => <SeverityChip key={s} sev={s} count={counts[s]} />)}</div>
     <div className="hist-actions">
       <Button size="sm" icon="eye" onClick={() => onOpen(item)}>Open</Button>
-      {!locked && <Button size="sm" variant="ghost" icon="close" onClick={() => onDelete(item)}>Delete</Button>}
+      {locked ? <Button size="sm" variant="secondary" icon="copy" onClick={copy}>Make my copy</Button>
+        : <Button size="sm" variant="ghost" icon="close" onClick={() => onDelete(item)}>Delete</Button>}
     </div>
   </Card>;
 }

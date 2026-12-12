@@ -6,9 +6,11 @@
  * Notification bell. Polls GET /api/notifications every 4 s, shows an unread badge, a dropdown list,
  * and a toast for the newest unread item. Clicking an item routes by `kind`
  * (template -> standards, cross -> library, otherwise -> review). POST /api/notifications/read marks all read.
+ * The accessible names are translated here (the Hindi switch only rewrites visible text, not aria-label).
  */
 import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
+import { t, useLang } from "./i18n";
 import { navigate } from "./router";
 import { Badge, Button, useToast } from "./ui";
 
@@ -16,7 +18,7 @@ const route = n => n.kind === "template" ? "/standards" : n.kind === "cross" ? `
 
 export default function Bell() {
   const [N, setN] = useState({ items: [], unread: 0 }); const [open, setOpen] = useState(false);
-  const last = useRef(null); const box = useRef(null); const toast = useToast();
+  const last = useRef(null); const box = useRef(null); const toast = useToast(); useLang();
   useEffect(() => {
     let on = true;
     const f = () => api.get("/api/notifications").then(n => {
@@ -36,8 +38,8 @@ export default function Bell() {
   }, [open]);
   const read = () => api.post("/api/notifications/read").then(() => setN(n => ({ items: n.items.map(x => ({ ...x, unread: false })), unread: 0 })));
   return <div className="menu-wrap" ref={box}>
-    <Button variant="ghost" size="sm" icon="bell" label={`Notifications${N.unread ? `, ${N.unread} unread` : ""}`} aria-expanded={open} onClick={() => { setOpen(!open); if (!open) read(); }}><Badge count={N.unread} /></Button>
-    {open && <div className="menu" style={{ width: 340 }} role="region" aria-label="Notifications">
+    <Button variant="ghost" size="sm" icon="bell" label={`${t("Notifications")}${N.unread ? `, ${N.unread} ${t("unread")}` : ""}`} aria-expanded={open} onClick={() => { setOpen(!open); if (!open) read(); }}><Badge count={N.unread} /></Button>
+    {open && <div className="menu" style={{ width: 340 }} role="region" aria-label={t("Notifications")}>
       <div style={{ padding: "6px 10px", fontWeight: 700 }}>Notifications</div>
       <div style={{ maxHeight: 360, overflow: "auto" }}>
         {N.items.length === 0 && <div className="muted small" style={{ padding: 12 }}>Nothing yet.</div>}

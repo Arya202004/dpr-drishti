@@ -3,6 +3,34 @@
 All notable changes to DPR Drishti. The version shown in the app footer is kept in step with this file
 (`ui/src/app/version.js`). Dates are release dates.
 
+## [1.2.0] - 2026-12-13
+
+Access, privacy and rate-limit hardening after the final review panel.
+
+### Changed
+
+- **Runs are private.** Every `/api/runs/<id>` route needs a token. Non-sample runs are readable and changeable only by
+  their owner (a per-browser visitor id in the token, else the role id) and, once forwarded, by officers at or above the
+  current approval stage. Others get 404. History, queue, notifications and dashboard list only what the caller may open.
+- **Saved samples are read only for everyone** (`403 read_only`). New `POST /api/runs/<id>/clone` ("Make my copy": an
+  owned, editable deep copy, rate limited, max 8 per visitor); the review, library, report and approvals screens show a
+  *Saved analysis - read only* banner with a one-click copy. `POST /api/demo` and *Load the sample into my queue* now use
+  the same copy mechanism.
+- **Data-handling wording corrected everywhere** (tour, About, upload page, README, ETHICS, SECURITY, FAQ): text excerpts
+  only, only while AI is on, page images only with `AI_SEND_IMAGES=1`, AI optional. PPTX is no longer advertised for the DPR.
+- **Upload types come from the server** (`limits.allowed_types`); drop zones and pickers read them, show the server's
+  friendly message, and check size, type and emptiness in the browser first (no console 400s).
+- **Rate-limit keys** are token subject + client IP (last `X-Forwarded-For` entry, trusted only from the local proxy).
+- **AI allowance**: `AI_CALLS_PER_TOKEN_DAY` (25) per visitor, per-IP cap and a team reserve (`AI_RESERVE_CALLS`), with
+  clear messages in the UI and `429 ai_allowance` / `ai_reserve`.
+- **Security headers**: CSP (self plus the two map tile hosts), nosniff, frame denial, referrer and permissions policies;
+  the theme bootstrap moved to a script file so no inline script is needed. Downloads use an authenticated fetch.
+- **Heartbeat** is in memory only and sent every 20 s from visible tabs; the usage walk runs in the background. Deploy
+  docs now set `--keep-alive 75 --graceful-timeout 30` (likely cause of the sporadic 502s) and Caddy keepalive hints.
+- Hindi interface: visible note that observation text stays English; Hindi notification labels.
+- Map: cluster markers no longer stack on each other (a CSS position override), 24 px minimum targets verified; selected
+  states survive forced-colors mode; phone layout rows no longer overlap group headers.
+
 ## [1.1.0] - 2026-12-13
 
 A hardening and content release after four independent reviews (product, user experience, engineering, role-played

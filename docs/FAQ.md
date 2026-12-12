@@ -36,7 +36,7 @@ reasonableness are outside the tool.
 ## Documents and formats
 
 **Which files can I upload?**
-DPR: PDF, DOCX, XLSX, PPTX. Schedules and BOQ: XLSX (sheets are read separately; hidden sheets are flagged), also PDF or
+DPR: PDF, DOCX, XLSX. Schedules and BOQ: XLSX (sheets are read separately; hidden sheets are flagged), also PDF or
 DOCX. Drawings: PDF or ASCII DXF. Alignment: KML, KMZ or CSV with chainage markers.
 
 **What are the size limits?**

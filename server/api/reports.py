@@ -19,7 +19,7 @@ from flask import Blueprint, abort, jsonify, request, send_file
 from .. import approval
 from .. import extract as extractor
 from ..report import export
-from .state import doc_for, llm_from_req, load_run, public_run
+from .state import doc_for, llm_from_req, load_run, public_run, settle_ai
 
 bp = Blueprint("reports", __name__)
 
@@ -46,7 +46,9 @@ def run_report(rid: str) -> ResponseReturnValue:
     """
     from ..llm import gemini as G
 
-    R = approval.report(load_run(rid))
+    run = load_run(rid)
+    R = approval.report(run)
+    R["readonly"] = bool(run.get("showcase") or run.get("pinned"))  # saved analyses: the UI offers "Make my copy"
     R["ai_summary"] = None
     g = llm_from_req()
     if g.enabled:
@@ -66,6 +68,7 @@ def run_report(rid: str) -> ResponseReturnValue:
             float(os.environ.get("REPORT_AI_TIMEOUT", "8"))
         )  # never let a slow Gemini call block the report
         R["ai_summary"] = box.get("v")
+        settle_ai(g)
     return jsonify(R)
 
 

@@ -51,13 +51,12 @@ export const GEO_CSS = `
 .tick-icon { pointer-events: none; }
 .tick-dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--ink); border: 2px solid var(--surface); }
 .tick-label { position: absolute; transform: translate(8px, -22px); white-space: nowrap; background: var(--primary); color: var(--on-primary); font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: var(--r-pill); box-shadow: var(--sh-1); }
-.pin-icon { background: none; border: 0; filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)); transition: transform var(--d-fast) var(--ease); }
-.pin-icon:hover, .pin-icon:focus-visible { transform: scale(1.18); }
+.pin-icon { background: none; border: 0; filter: drop-shadow(0 1px 2px rgba(0,0,0,.55)); transition: scale var(--d-fast) var(--ease); }
+.pin-icon:hover, .pin-icon:focus-visible { scale: 1.18; }
 .pin-icon:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 50%; }
 .pin-icon.is-hot svg { animation: pinpulse 1.2s var(--ease) 2; }
 @keyframes pinpulse { 50% { transform: scale(1.45); } }
 @media (prefers-reduced-motion: reduce) { .pin-icon.is-hot svg { animation: none; } .pin-icon { transition: none; } }
-.pin-icon.cluster { position: relative; }
 .cluster-n { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 13px; text-shadow: 0 1px 2px rgba(0,0,0,.6); pointer-events: none; padding-top: 2px; }
 .cl-minor .cluster-n { color: var(--ink); text-shadow: none; }
 .pin-tip { background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--r-md); box-shadow: var(--sh-2); font-size: 12.5px; white-space: normal; max-width: 260px; }

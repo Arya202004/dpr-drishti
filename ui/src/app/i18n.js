@@ -19,7 +19,12 @@ const n = x => x;
 const SEVHI = { Critical: "अति गंभीर", Major: "प्रमुख", Minor: "मामूली", Advisory: "सलाहात्मक" };
 const PAT = [
   r(/^(\d+) awaiting (officer )?decision$/, a => `${a} निर्णय लंबित`), r(/^(\d+) DPR \+ (\d+) cross-document = (\d+) observations$/, (a, b, c) => `${a} DPR + ${b} अंतर-दस्तावेज़ = ${c} अवलोकन`),
-  r(/^(\d+) analyses$/, a => `${a} विश्लेषण`), r(/^Section missing: (.+)$/, a => `अनुभाग अनुपस्थित: ${a}`), r(/^Chapter missing: (.+)$/, a => `अध्याय अनुपस्थित: ${a}`),
+  r(/^(\d+) analyses$/, a => `${a} विश्लेषण`),
+  r(/^(.+) — drag & drop or click$/, a => `${a} — खींचकर छोड़ें या क्लिक करें`),
+  r(/^(.+): this file type \((.+)\) is not accepted here\. Accepted: (.+)\.$/, (f, e, l) => `${f}: इस प्रकार की फ़ाइल (${e}) यहाँ स्वीकार्य नहीं है। स्वीकार्य: ${l}।`),
+  r(/^(.+) is empty\. Please check the file and choose it again\.$/, f => `${f} खाली है। कृपया फ़ाइल जाँचें और फिर चुनें।`),
+  r(/^(.+) is larger than the (\d+) MB limit\. Split it or upload fewer files at once\.$/, (f, m) => `${f} ${m} MB सीमा से बड़ी है। इसे बाँटें या एक बार में कम फ़ाइलें अपलोड करें।`),
+  r(/^(\d+) of (\d+) AI calls left today for you\.$/, (a, b) => `आज आपके लिए ${b} में से ${a} AI कॉल शेष हैं।`), r(/^Section missing: (.+)$/, a => `अनुभाग अनुपस्थित: ${a}`), r(/^Chapter missing: (.+)$/, a => `अध्याय अनुपस्थित: ${a}`),
   r(/^Explore Level (\d)$/, a => `स्तर ${a} देखें`), r(/^(\d+) Critical awaiting decision$/, a => `${a} अति गंभीर, निर्णय लंबित`),
   r(/^(\d+) pages? · (\d+) tables · (\d+) parameters · (\d+) structure rows$/, (a, b, c, d) => `${a} पृष्ठ · ${b} तालिकाएँ · ${c} पैरामीटर · ${d} संरचना पंक्तियाँ`),
   r(/^· (\d+) tables · (\d+) parameters · (\d+) structure rows$/, (a, b, c) => `· ${a} तालिकाएँ · ${b} पैरामीटर · ${c} संरचना पंक्तियाँ`),

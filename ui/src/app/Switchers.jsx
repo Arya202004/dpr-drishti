@@ -13,8 +13,8 @@ import { Button } from "./ui";
 export function LangToggle() {
   const [lang, setLang] = useLang();
   return <div className="seg" role="group" aria-label="Language / भाषा">
-    <button type="button" aria-pressed={lang === "en"} aria-label="English" onClick={() => setLang("en")}><span className="lg-full">English</span><span className="lg-short" aria-hidden="true">EN</span></button>
-    <button type="button" aria-pressed={lang === "hi"} aria-label="हिन्दी" lang="hi" onClick={() => setLang("hi")}><span className="lg-full">हिन्दी</span><span className="lg-short" aria-hidden="true">हि</span></button></div>;
+    <button type="button" aria-pressed={lang === "en"} onClick={() => setLang("en")}><span className="lg-full">English</span><span className="lg-short" >EN</span></button>
+    <button type="button" aria-pressed={lang === "hi"} lang="hi" onClick={() => setLang("hi")}><span className="lg-full">हिन्दी</span><span className="lg-short" >हि</span></button></div>;
 }
 
 /** Toggles explicit light/dark (starting from the effective theme). */

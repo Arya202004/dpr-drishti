@@ -8,11 +8,14 @@
  * 4 Sanction console (features/approval/*, lazy-loaded). This container owns the queue, the selected run, the
  * per-level brief and the hand-off confirmation, and offers a discreet "View as level" switcher for evaluators
  * that changes only what is shown - actions still follow the signed-in officer's real level and role.
- * Props: `{route}` (optional `route.params.runId` preselects a run).
+ * Saved sample analyses in a queue are read only (banner with "Make my copy"; "Load the sample into my queue" makes a
+ * seeded copy through the same mechanism). Props: `{route}` (optional `route.params.runId` preselects a run).
  */
 import { Suspense, lazy, useEffect, useState } from "react";
 import { api, useOfficer } from "../app/api";
 import { Button, Callout, EmptyState, Skeleton, useToast } from "../app/ui";
+import HindiNote from "../app/HindiNote";
+import ReadOnlyBanner from "../app/ReadOnlyBanner";
 import { t } from "../features/approval/t";
 import { useBrief, useQueue } from "../features/approval/api";
 import { ApStyles, HandoffDone, ViewError, ViewSkeleton, canAct } from "../features/approval/ui";
@@ -69,6 +72,8 @@ export default function ApprovalsPage({ route }) {
         <select id="ap-view" value={view} onChange={e => setView(Number(e.target.value))}><option value={0}>{t("My level")} ({me.level})</option>{[1, 2, 3, 4].map(n => <option key={n} value={n}>{n} - {t(TITLE[n])}</option>)}</select></div>
     </div>
     {preview && <Callout tone="info" className="ap-sw">{t("Preview: you are viewing the Level")} {level} {t("screen. This changes the layout only; actions still follow your own level and role.")} <Button size="sm" variant="ghost" onClick={() => setView(0)}>{t("Back to my level")}</Button></Callout>}
+    <HindiNote />
+    {items.some(i => i.run_id === rid && (i.showcase || i.pinned)) && <ReadOnlyBanner run={{ id: rid, showcase: true }} />}
     {done && <div style={{ margin: "var(--s-3) 0" }}><HandoffDone result={done.r} verb={done.verb} onNext={() => setDone(null)} /></div>}
     <div style={{ marginTop: "var(--s-4)" }}>
       {queue.loading && !queue.data && <ViewSkeleton />}

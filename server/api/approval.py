@@ -17,11 +17,11 @@ from typing import Any, Dict, List, Optional
 from flask.typing import ResponseReturnValue
 from flask import Blueprint, jsonify, request
 
-from .. import approval, officers, registry, workflow
+from .. import access, approval, auth, officers, registry, workflow
 from ..ingest import ingest_file
 from ..intel.analyze import analyze_cached
 from .reports import extractions
-from .state import current_officer, load_run, recent_run_ids, run_lock, save_run
+from .state import current_officer, load_run, run_lock, save_run
 
 bp = Blueprint("approval", __name__)
 
@@ -47,7 +47,11 @@ def _payload(run: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _notify_handoff(run: Dict[str, Any], rid: str, officer: Dict[str, Any]) -> None:
-    """Notify the officers who are now responsible (next level on forward, previous level on return)."""
+    """Notify the officers who are now responsible (next level on forward, previous level on return).
+
+    Recipients are addressed by role id (everyone signed in at the receiving level, who are routed the run) and by the
+    ownership key of the run's owner and of the acting officer. Nobody else is told: the text names the DPR.
+    """
     a = run["approval"]
     e = a["log"][-1]
     dpr = ", ".join(d["name"] for d in run["docs"] if d.get("category", "dpr") == "dpr")
@@ -64,16 +68,12 @@ def _notify_handoff(run: Dict[str, Any], rid: str, officer: Dict[str, Any]) -> N
     )
     if e.get("conditions"):
         text += " Conditions: " + "; ".join(e["conditions"]) + "."
+    roles_acted = {x.get("role") for x in a["log"]}
     if a["state"] == "in_progress" and e["action"] in ("approve", "return"):
-        to: Any = list(
-            {
-                *officers.ids_at_stage(a["current"]),
-                *([run["owner"]] if run.get("owner") else []),
-                officer["id"],
-            }
-        )
-    else:
-        to = "all"
+        who = officers.ids_at_stage(a["current"])
+    else:  # closed: everyone who handled the run learns the outcome
+        who = [o["id"] for o in officers.directory() if o["role"] in roles_acted]
+    to: Any = list({*who, officer["id"], auth.owner_key() or officer["id"], *([run["owner_key"]] if run.get("owner_key") else [])})
     officers.notify("approval", rid, text, to=to, by=officer["id"])
 
 
@@ -120,8 +120,11 @@ def appr_cfg() -> ResponseReturnValue:
 def appr_get(rid: str) -> ResponseReturnValue:
     """Approval state, consolidated summary and stage definitions of a run (initialises approval if needed)."""
     run = load_run(rid)
-    approval.init(run)
-    save_run(rid, run)
+    if "approval" not in run:  # first look at an older run; showcase and finished runs already carry theirs
+        with run_lock(rid):
+            run = load_run(rid)
+            approval.init(run)
+            save_run(rid, run)
     return jsonify(_payload(run))
 
 
@@ -157,9 +160,8 @@ def appr_queue() -> ResponseReturnValue:
     level = request.args.get("level", type=int) or ((o["stage_idx"] + 1) if o else 1)
     if level not in workflow.LEVEL_TITLES:
         return {"error": "level must be 1-4", "code": "bad_request"}, 400
-    runs = [load_run(i) for i in recent_run_ids(200)]
-    # a seeded sample copy belongs to the officer it was made for
-    runs = [r for r in runs if not r.get("seeded") or (o and r.get("seeded_for") == o["id"])]
+    # only runs the caller may open: the saved samples, their own runs and runs routed to their level
+    runs = [load_run(i) for i in access.visible_ids(access.principal(), 200)]
     return jsonify(
         {"level": level, "title": workflow.LEVEL_TITLES[level], "items": workflow.queue(runs, level)}
     )

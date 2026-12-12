@@ -22,11 +22,11 @@ def test_queue_lists_new_run_at_level_one(client, fresh_rid):
     assert client.get("/api/approval/queue?level=9").status_code == 400
 
 
-def test_forward_requires_note_and_decided_criticals(client, fresh_rid):
+def test_forward_requires_note_and_decided_criticals(client, anon_client, fresh_rid):
     assert client.post(f"/api/runs/{fresh_rid}/approval/forward", headers=HEADERS_L1, json={}).status_code == 400
     r = client.post(f"/api/runs/{fresh_rid}/approval/forward", headers=HEADERS_L1, json={"note": "n"})
     assert r.status_code == 400 and "Critical" in r.json["error"]
-    assert client.post(f"/api/runs/{fresh_rid}/approval/forward", json={"note": "n"}).status_code == 401
+    assert anon_client.post(f"/api/runs/{fresh_rid}/approval/forward", json={"note": "n"}).status_code == 401
 
 
 def test_full_hand_off_with_conditions_and_audit(client, fresh_rid):
@@ -56,13 +56,21 @@ def test_full_hand_off_with_conditions_and_audit(client, fresh_rid):
 
 
 def test_only_level_four_can_conclude(client, fresh_rid):
+    _accept_criticals(client, fresh_rid)
+    client.post(f"/api/runs/{fresh_rid}/approval/forward", headers=HEADERS_L1, json={"note": "scrutiny done"})  # now routed to L2
     r = client.post(f"/api/runs/{fresh_rid}/approval/conclude", headers=HEADERS_L4, json={"decision": "reject", "comment": "no"})
     assert r.status_code == 400
 
 
 def test_wrong_role_cannot_act(client, fresh_rid):
+    # a run nobody has forwarded is invisible to other levels (404), not merely refused
     r = client.post(f"/api/runs/{fresh_rid}/approval", headers=HEADERS_L4, json={"stage": 0, "action": "recommend", "comment": "x"})
-    assert r.status_code == 400 and "not an authorised role" in r.json["error"]
+    assert r.status_code == 404
+    _accept_criticals(client, fresh_rid)
+    client.post(f"/api/runs/{fresh_rid}/approval/forward", headers=HEADERS_L1, json={"note": "scrutiny done"})
+    # routed to level 2: the L2 officer can open it, but the approval rules still stop acting at a stage that is not theirs
+    r = client.post(f"/api/runs/{fresh_rid}/approval", headers=HEADERS_L2, json={"stage": 0, "action": "recommend", "comment": "x"})
+    assert r.status_code == 400 and "current stage" in r.json["error"]
 
 
 def test_legacy_approval_endpoint_still_works(client, fresh_rid):

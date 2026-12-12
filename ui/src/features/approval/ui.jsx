@@ -117,6 +117,7 @@ export function QueueRail({ items, selected, onSelect }) {
  */
 export function canAct(me, brief, viewLevel) {
   if (!me || !brief) return { ok: false, why: "Sign in as an officer to act.", canApprove: false };
+  if (brief.readonly) return { ok: false, why: "This is a saved analysis (read only). Make my copy to decide, forward or approve.", canApprove: false };
   if (brief.state !== "in_progress") return { ok: false, why: "This workflow is already closed.", canApprove: false };
   if (me.level !== viewLevel) return { ok: false, why: `You are signed in at Level ${me.level}; this is a read-only preview of the Level ${viewLevel} view.`, canApprove: false };
   if (brief.current_level !== viewLevel) return { ok: false, why: brief.current_level > viewLevel ? "This run has moved on to a later level." : "This run has not reached your level yet.", canApprove: false };

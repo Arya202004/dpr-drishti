@@ -8,7 +8,6 @@
 from __future__ import annotations
 
 import io
-import json
 import shutil
 import threading
 import time
@@ -17,10 +16,21 @@ from typing import Any, Dict, List, Optional
 from flask.typing import ResponseReturnValue
 from flask import Blueprint, abort, jsonify, request, send_file
 
-from .. import approval, config, retention
-from ..llm import gemini as G
+from .. import access, approval, auth, clone, config, retention
+from ..llm import allowance, gemini as G
 from ..report import render
-from .state import current_officer, doc_for, llm_from_req, load_run, public_run, run_lock, run_path, save_run
+from .state import (
+    current_officer,
+    doc_for,
+    llm_from_req,
+    load_run,
+    owner_ctx,
+    public_run,
+    run_lock,
+    run_path,
+    save_run,
+    settle_ai,
+)
 
 bp = Blueprint("runs", __name__)
 MIN_DISMISS_NOTE = 5
@@ -42,16 +52,14 @@ def run_flags(r: Dict[str, Any]) -> Dict[str, Any]:
 
 @bp.get("/api/runs")
 def runs() -> ResponseReturnValue:
-    """List the 30 most recent runs.
+    """List the 30 most recent runs the caller may open: showcase analyses, the caller's own and routed ones.
 
     Returns:
         A list of ``{id, created, profile, docs, stats, verdict, state}`` plus ``pinned``, ``showcase`` and
-        ``ai_used`` flags.
+        ``ai_used`` flags. Anonymous callers receive the showcase analyses only.
     """
     out = []
-    files = sorted((config.STORE / "runs").glob("*.json"), key=lambda p: -p.stat().st_mtime)[:30]
-    for f in files:
-        r = json.loads(f.read_text(encoding="utf-8"))
+    for _f, r in access.visible_runs(access.principal(), 30):
         out.append(
             {
                 "id": r["id"],
@@ -79,7 +87,8 @@ def run_get(rid: str) -> ResponseReturnValue:
 def run_delete(rid: str) -> ResponseReturnValue:
     """Delete a saved analysis together with the uploads and ingest caches no other run or profile uses.
 
-    Pinned and showcase analyses are protected (HTTP 403). Returns ``{ok, files_removed}``; 404 if unknown.
+    Only the owner (or an officer the run was routed to) may delete; pinned and showcase analyses are protected
+    (HTTP 403 ``read_only``, enforced by :mod:`server.access`). Returns ``{ok, files_removed}``; 404 if unknown.
     """
     with run_lock(rid):
         r = load_run(rid)
@@ -99,6 +108,31 @@ def run_delete(rid: str) -> ResponseReturnValue:
             cache.unlink(missing_ok=True)
             removed += 1
     return {"ok": True, "files_removed": removed}
+
+
+@bp.post("/api/runs/<rid>/clone")
+def run_clone(rid: str) -> ResponseReturnValue:
+    """Make the caller an owned, editable copy of a run (the way to work on a read-only showcase analysis).
+
+    The copy has a fresh id, the caller as owner, no pin or showcase flags, cleared decisions and approval state and
+    the title "Copy of ...". Nothing is re-analysed and no AI call is made. Token required; rate limited; at most
+    :data:`server.clone.MAX_COPIES_PER_OWNER` copies per owner (409 ``clone_limit``).
+
+    Returns:
+        ``{ok, run_id, title}``; 404 for an unknown run.
+    """
+    oid, key = owner_ctx()
+    mine = sum(1 for _f, r in access.visible_runs(access.principal()) if r.get("cloned_from") and r.get("owner_key") == key)
+    if mine >= clone.MAX_COPIES_PER_OWNER:
+        return {
+            "error": f"You already have {mine} copies. Delete one you no longer need, then make a new copy.",
+            "code": "clone_limit",
+        }, 409
+    src = load_run(rid)
+    new = clone.make_copy(src, oid, key)
+    with run_lock(new["id"]):
+        save_run(new["id"], new)
+    return {"ok": True, "run_id": new["id"], "title": new["copy_title"]}
 
 
 def _body() -> Dict[str, Any]:
@@ -211,6 +245,19 @@ def _ai_gate(run: Dict[str, Any]):
             "The rule-based review is unaffected.",
             "code": "ai_off",
         }, 400)
+    st = allowance.status(auth.owner_key(), auth.client_ip())
+    if st["state"] == "reserve":
+        return None, ({
+            "error": "AI wording is paused for visitors today to keep a reserve for the team. The rule-based review "
+            "and every saved analysis keep working; AI wording returns when the daily quota resets.",
+            "code": "ai_reserve",
+        }, 429)
+    if st["state"] == "allowance_used":
+        return None, ({
+            "error": f"You have used today's AI allowance ({st['allowance']} calls per visitor). The rule-based review "
+            "and saved AI wording stay available; your allowance renews tomorrow.",
+            "code": "ai_allowance",
+        }, 429)
     spent = int((run.get("llm") or {}).get("ai_calls", 0))
     if spent >= config.AI_CALLS_PER_RUN:
         return None, ({
@@ -218,7 +265,7 @@ def _ai_gate(run: Dict[str, Any]):
             "saved AI wording stays available.",
             "code": "ai_cap",
         }, 400)
-    g.budget = config.AI_CALLS_PER_RUN - spent
+    g.budget = min(g.budget, config.AI_CALLS_PER_RUN - spent)  # never above the visitor's remaining allowance
     return g, None
 
 
@@ -235,6 +282,7 @@ def _record_spend(rid: str, g: Any, findings: List[Dict[str, Any]]) -> None:
         llm["ai_calls"] = int(llm.get("ai_calls", 0)) + g.calls
         llm["cached"] = int(llm.get("cached", 0)) + g.cached
         save_run(rid, run)
+    settle_ai(g)
 
 
 @bp.post("/api/runs/<rid>/findings/<fid>/explain")
@@ -262,6 +310,7 @@ def explain(rid: str, fid: str) -> ResponseReturnValue:
     try:
         G.llm_explain(g, [f])
     except Exception as e:
+        settle_ai(g)
         return {"error": "The AI service could not be reached: " + str(e)[:120], "code": "ai_error"}, 400
     if not f.get("ai_observation"):
         why = (
@@ -291,6 +340,7 @@ def explain_top(rid: str) -> ResponseReturnValue:
     try:
         n = G.llm_explain(g, todo) if todo else 0
     except Exception as e:
+        settle_ai(g)
         return {"error": "The AI service could not be reached: " + str(e)[:120], "code": "ai_error"}, 400
     _record_spend(rid, g, todo)
     spent = int(load_run(rid).get("llm", {}).get("ai_calls", 0))

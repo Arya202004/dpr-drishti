@@ -8,16 +8,21 @@ noted. IDs: run ids are lower-case hex (6-16 chars); finding ids look like `OBS-
 **Conventions**
 
 - **Authentication**: `POST /api/login` returns a signed bearer `token` (12 h). Send `Authorization: Bearer <token>`.
-  Every `POST`/`PATCH`/`DELETE` needs a valid token (401 otherwise) except `login`, `logout`, `demo`, `page`, `heartbeat`,
-  `visit` and `notifications/read`; all `GET`s are open (so evaluators can browse saved analyses). `X-Officer` headers are
-  honoured only when the server runs with `DRISHTI_ALLOW_HEADER_AUTH=1` (tests / local development). See `docs/SECURITY.md`.
+  Every `POST`/`PATCH`/`DELETE` needs a valid token (401 otherwise) except `login`, `logout`, `page`, `heartbeat`, `visit`
+  and `notifications/read`. **Run data needs a token too**: every `/api/runs/<id>...` call returns 401 without one.
+  `X-Officer` headers are honoured only when the server runs with `DRISHTI_ALLOW_HEADER_AUTH=1` (tests / local development).
+  See `docs/SECURITY.md`.
+- **Access to runs**: saved sample analyses (`showcase`/pinned) are readable by any signed-in caller and **read only**:
+  every change returns `403 {code:"read_only"}` ("Make my copy" via `POST /api/runs/<id>/clone`). Other runs are readable
+  and changeable by their owner (token `vid`, else role id) and, once forwarded, by officers at or above the current
+  approval stage; anyone else gets `404`. `GET /api/history` and `GET /api/runs` list the samples plus the caller's own runs.
 - **Errors** are always JSON `{"error": "<plain sentence>", "code": "<machine code>"}` and never a stack trace:
   400 (`bad_request`, `bad_file`, `note_required`, `final_blocked`, `rationale_required`, `undecided_critical`, ...),
   401 (`auth_required`, `token_expired`, `token_invalid`), 403 `forbidden`, 404 `not_found`, 413 `too_large`,
-  429 `rate_limited` (+ `Retry-After` header and `retry_after`), 500 `server_error`.
+  409 `clone_limit`, 429 `rate_limited` (+ `Retry-After` header and `retry_after`) or `ai_allowance` / `ai_reserve` (AI allowance used), 500 `server_error`.
   An unknown run id is always 404. Unknown `/api/*` paths return 404 JSON (not the HTML shell).
-- **Rate limits** (per signed-in officer, else per IP; per minute): login 20, analysis starts (verify/demo/support/reverify/
-  cross-validate/drawing-ocr) 12, AI routes 10, page images 240, exports 40, decisions 120, seed-sample 6. The active values
+- **Rate limits** (keyed by token subject + client IP, per minute; the IP is the last `X-Forwarded-For` entry, trusted only from the local proxy): login 20, analysis starts (verify/demo/support/reverify/
+  cross-validate/drawing-ocr) 12, AI routes 10, page images 240, exports 40, decisions 120, seed-sample 6, clone 6. The active values
   are in `GET /api/system/status` -> `limits.rate`.
 - Long work is a **job**: the POST returns `{"job": "<id>"}`; poll `GET /api/jobs/<id>` until `done`.
 - Severities: `Critical`, `Major`, `Minor`, `Advisory`. Decisions: `accept`, `dismiss`, or `""` (undecided).
@@ -46,6 +51,10 @@ noted. IDs: run ids are lower-case hex (6-16 chars); finding ids look like `OBS-
 }
 ```
 
+Additions (1.2): `ai.visitor {state: ok|allowance_used|reserve|off, allowance, used, remaining}` (the caller's own daily AI
+allowance, `AI_CALLS_PER_TOKEN_DAY`), `ai.reserve_calls`, `limits.allowed_types {dpr[], schedules[], support[]}` (the
+extensions the server accepts; the UI file pickers read these) and `limits.ai_calls_per_token_day`.
+
 Additions (security release): `ai` also carries `remaining`, `calls_per_run` (12), `send_images` (false),
 `analyses_left_estimate` and `mode_note`; `limits` carries `ai_calls_per_run`, `ai_explain_top_n`, `rate{...}`; new blocks
 `auth: {header_auth, token_ttl_hours}` and `privacy: {send_images, sent_to_gemini[], not_sent[], note}` (the exact data
@@ -68,7 +77,7 @@ API reported the daily quota gone. In every state the rule-based review keeps wo
 | Method | Path | Notes |
 |---|---|---|
 | POST | `/api/verify` | multipart: `files` (1+ DPR PDF/DOCX), optional `schedules` (XLSX/PDF/DOCX/CSV), `profile`. Returns `{job}`. 400 if no file or a schedule has another type. |
-| POST | `/api/demo` | One-click sample (fictional DPR + technical schedule + BOQ + drawing set + alignment KMZ; 23 planted defects, see `server/demo/ground_truth.json`). Returns `{job}`; 404 if demo files absent. Idempotent per store: when a sample run already exists the job is already finished with `result {run_id, reused:true}`; send `{"new": true}` to force a fresh analysis. |
+| POST | `/api/demo` | (token) One-click sample (fictional DPR + technical schedule + BOQ + drawing set + alignment KMZ; 23 planted defects, see `server/demo/ground_truth.json`). Returns `{job}`; 404 if demo files absent. Returns the caller's own editable copy of the saved sample (`sample_copy:true`, idempotent per owner) without re-analysing; send `{"new": true}` to force a fresh analysis. |
 | GET | `/api/jobs/<jid>` | `{id, kind, stage, pct, msg, log[{stage,t}], result, error, done, queue_pos}`. `result.run_id` when a verify/ingest/cross job finishes. `queue_pos` > 0 means the job waits for a free slot (`MAX_JOBS`). 404 unknown. |
 | POST | `/api/runs/<rid>/reverify` | Re-run the DPR verification in place (keeps support, approval, owner, pins). Returns `{job}`. |
 
@@ -77,6 +86,7 @@ API reported the daily quota gone. In every state the rule-based review keeps wo
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/api/runs` | 30 most recent: `[{id, created, profile, docs[], stats, verdict, state, pinned, showcase, ai_used}]`. |
+| POST | `/api/runs/<rid>/clone` | (token, rate limited 6/min) Owned, unpinned deep copy: findings and supporting documents kept, new id, approval state and decisions cleared, titled "Copy of ...". `{run_id, copy_of}`; 409 `clone_limit` after 8 copies; works on read-only samples and on your own runs. |
 | GET | `/api/runs/<rid>` | Full run (server-side file paths are never included): `{id, created, profile_id, profile_name, docs[], support[], findings[], stats, heat, cross, cross_stale, approval, llm, ai_state_at_run, owner, disclaimer, verdict}`. |
 | DELETE | `/api/runs/<rid>` | Deletes a saved analysis and the uploads / ingest caches no other run or profile uses. 403 for pinned showcase runs, 404 if unknown. Returns `{ok, files_removed}`. |
 | PATCH | `/api/runs/<rid>/findings/<fid>` | Body `{decision?, note?, escalate?}`. `decision` sets accept/dismiss/undecided and stamps `decided_by`, `decided_name`, `decided_at`. `escalate:true` flags the item for the next level without deciding it. Returns `{ok}`. |
@@ -94,7 +104,7 @@ verified}], decision?, note?, decided_by?, decided_name?, decided_at?, escalated
 
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/api/runs/<rid>/support` | multipart `category` (schedules, drawings, boq, alignment, reports, other), `files` (PDF, DOCX, XLSX, XLSM, PPTX, KML, KMZ, DXF, CSV). Returns `{job}`; result `{run_id, added[], category}`. 400 for unsupported type / no file. Marks cross-validation stale. |
+| POST | `/api/runs/<rid>/support` | multipart `category` (schedules, drawings, boq, alignment, reports, other), `files` (extensions as `limits.allowed_types.support`: PDF, DOCX, XLSX, XLSM, PPTX, KML, KMZ, DXF, CSV). Returns `{job}`; result `{run_id, added[], category}`. 400 for unsupported type / no file. Marks cross-validation stale. |
 | DELETE | `/api/runs/<rid>/support/<docid>` | `{ok}`. |
 | POST | `/api/runs/<rid>/cross-validate` | Compare supporting documents with the schedules and DPR. `{job}`; notifies all officers. |
 | POST | `/api/runs/<rid>/drawing-ocr` | Opt-in, capped OCR (+ optional Gemini vision). Header `X-CV-Engine`; body `{limit?=8, all?}`. `{job}`. |
@@ -168,7 +178,7 @@ Hand-offs notify the officers of the next level (and the owner); other events no
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/api/officers` | `{officers[{id, role, stage_id, stage_idx, stage_name, office, final}], stages}`. |
-| POST | `/api/login` | `{id, name}` -> `{...officer, officer{...}, token, expires_at, expires_in}`; 400 `bad_login` for unknown role / empty name. Demo sign-in (role + name, no password); the token is HMAC-signed and expires in 12 h. |
+| POST | `/api/login` | `{id, name, visitor?}` (`visitor`: 16-64 hex chars the browser keeps so evaluators sharing a role do not share runs; minted when absent) -> `{...officer, officer{...}, token, expires_at, expires_in}`; 400 `bad_login` for unknown role / empty name. Demo sign-in (role + name, no password); the token is HMAC-signed and expires in 12 h. |
 | GET | `/api/me` | `{officer, expires_at}`; 401 when the token is missing, expired or invalid. |
 | POST | `/api/logout`, `/api/heartbeat`, `/api/visit` | Presence; `{ok}`. Heartbeat body `{run?, view?}`; visit body `{run, tab}`. |
 | GET | `/api/notifications` | `{items[{id, ts, at, kind, run, text, to, by, unread}], unread}`. |

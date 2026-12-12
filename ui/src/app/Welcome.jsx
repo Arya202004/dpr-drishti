@@ -9,10 +9,10 @@
  * progressively revealed steps and no permanently disabled buttons: missing input is explained inline.
  * Demonstration sign-in: role and name only, no password (production sits behind NHAI single sign-on).
  *
- * Endpoints: GET /api/officers -> {stages, officers}; POST /api/login {id, name} -> {officer, token}.
+ * Endpoints: GET /api/officers -> {stages, officers}; POST /api/login {id, name, visitor} -> {officer, token}.
  */
 import { useEffect, useId, useState } from "react";
-import { api, setOfficer, takeSessionNotice } from "./api";
+import { api, getVisitor, setOfficer, takeSessionNotice } from "./api";
 import { Button, Callout, Card, Field, Icon, Skeleton } from "./ui";
 import { Wordmark } from "./Logo";
 import Switchers from "./Switchers";
@@ -42,7 +42,7 @@ export default function Welcome() {
   const signIn = async (id, who, key) => {
     setErr(""); setBusy(key);
     try {
-      const r = await api.post("/api/login", { id, name: who });
+      const r = await api.post("/api/login", { id, name: who, visitor: getVisitor() });
       if (r.error) setErr(r.error); else { try { localStorage.setItem("lastname", who); } catch { /* ignore */ } setOfficer(r); }
     } catch { setErr("Cannot reach the server. Check the connection and reload."); }
     setBusy("");

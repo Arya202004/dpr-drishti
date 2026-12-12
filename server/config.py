@@ -26,6 +26,9 @@ Environment variables
 ``DRISHTI_ALLOW_HEADER_AUTH``  ``1`` accepts ``X-Officer`` headers as identity (tests / local dev only).
 ``AI_SEND_IMAGES``       ``1`` lets drawing page images go to Gemini (default ``0``: text excerpts only).
 ``AI_CALLS_PER_RUN``     Cap on Gemini calls spent by one analysis (default 12).
+``AI_CALLS_PER_TOKEN_DAY``  Daily Gemini calls one visitor (token) may cause (default 25).
+``AI_CALLS_PER_IP_DAY``  Daily Gemini calls one client IP may cause (default 4x the visitor allowance).
+``AI_RESERVE_CALLS``     Part of ``GEMINI_DAILY_CALLS`` kept back from visitors for operators (default 40).
 ``RATE_LIMIT_SCALE``     Multiplier for the per-minute rate limits (default 1.0; tests raise it).
 """
 
@@ -71,6 +74,9 @@ GEMINI_CALL_BUDGET = int(os.environ.get("GEMINI_CALL_BUDGET", "60"))  # per job
 AI_CALLS_PER_RUN = max(0, int(os.environ.get("AI_CALLS_PER_RUN", "12")))
 AI_EXPLAIN_TOP_N = max(1, int(os.environ.get("AI_EXPLAIN_TOP_N", "6")))
 AI_SEND_IMAGES = os.environ.get("AI_SEND_IMAGES", "0") == "1"  # privacy: page images stay on the server by default
+AI_CALLS_PER_TOKEN_DAY = max(0, int(os.environ.get("AI_CALLS_PER_TOKEN_DAY", "25")))
+AI_CALLS_PER_IP_DAY = max(0, int(os.environ.get("AI_CALLS_PER_IP_DAY", str(AI_CALLS_PER_TOKEN_DAY * 4))))
+AI_RESERVE_CALLS = max(0, int(os.environ.get("AI_RESERVE_CALLS", "40")))
 TOKEN_TTL_SECS = int(os.environ.get("DRISHTI_TOKEN_TTL_HOURS", "12")) * 3600
 RATE_LIMIT_SCALE = float(os.environ.get("RATE_LIMIT_SCALE", "1.0"))
 MOCK_LLM = env("DRISHTI_MOCK_LLM", "") == "1"

@@ -1,0 +1,212 @@
+"""Who may open or change which run: owner-scoped analyses, read-only showcase, routed approvals.
+
+@module   server.access
+@layer    api
+@stability stable
+
+Rules (enforced for every ``/api/runs/<id>/...`` route by one ``before_request`` gate, so no individual route can
+forget them):
+
+* **Showcase / pinned runs** are readable by everyone, signed in or not, and writable by nobody: no decisions, no
+  approvals, no deletion, no re-analysis. ``POST /api/runs/<id>/clone`` gives a signed-in visitor an editable copy.
+* **Every other run** is readable and writable only by its **owner** (the visitor id in the token, else the role id)
+  or by officers who have been **routed** it: the run was forwarded at least once and the officer's level is the run's
+  current level or a later one (or the officer's role already acted on it). Level-1 role-mates are never routed
+  somebody else's run, and runs seeded into one officer's queue are theirs alone.
+* Anonymous callers see showcase runs only (401 for anything else); signed-in callers get 404 for runs that are not
+  theirs, so the existence of a run is not revealed.
+
+Run metadata used for these decisions is cached per file modification time, so the gate costs one ``stat`` per
+request instead of re-parsing a multi-megabyte run.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import threading
+from dataclasses import dataclass
+from typing import Any, Dict, Iterator, List, Optional, Tuple
+
+from flask import Flask, jsonify, request
+
+from . import auth, config, officers
+
+RUN_PATH = re.compile(r"^/api/runs/([0-9a-f]{6,16})(?:/(.*))?$")
+READ_ONLY_MESSAGE = (
+    "This is a saved analysis and it is read only. Choose 'Make my copy' to decide, forward or approve."
+)
+
+
+@dataclass(frozen=True)
+class Principal:
+    """The authenticated caller.
+
+    Attributes:
+        sub: Role id from the token (``piu-manager``).
+        name: Display name.
+        vid: Visitor id, if the token carries one.
+        officer: The role's directory record (``stage_idx``, ``role``...), or None for an unknown role.
+    """
+
+    sub: str
+    name: str
+    vid: Optional[str]
+    officer: Optional[Dict[str, Any]]
+
+    @property
+    def key(self) -> str:
+        """Ownership key: visitor id when present, else the role id."""
+        return self.vid or self.sub
+
+    @property
+    def stage(self) -> int:
+        """0-based approval stage of the caller's role (0 when the role is unknown)."""
+        return int((self.officer or {}).get("stage_idx", 0))
+
+
+def principal() -> Optional[Principal]:
+    """Return the caller as a :class:`Principal`, or None when nobody (valid) is signed in."""
+    try:
+        oid, name, vid = auth.identity_full()
+    except auth.AuthError:
+        return None
+    if not oid:
+        return None
+    return Principal(oid, name, vid, officers.get(oid))
+
+
+# ------------------------------------------------------------------ run metadata
+_META: Dict[str, Tuple[Tuple[int, int], Dict[str, Any]]] = {}
+_LOCK = threading.Lock()
+
+
+def meta_of(run: Dict[str, Any]) -> Dict[str, Any]:
+    """Reduce a run document to the few fields access decisions need."""
+    a = run.get("approval") or {}
+    log = a.get("log") or []
+    return {
+        "id": run.get("id", ""),
+        "owner": run.get("owner") or "",
+        "owner_key": run.get("owner_key") or "",
+        "showcase": bool(run.get("showcase") or run.get("pinned")),
+        "seeded": bool(run.get("seeded")),
+        "seeded_for": run.get("seeded_for") or "",
+        "sample_copy": bool(run.get("sample_copy")),
+        "cloned_from": run.get("cloned_from") or "",
+        "current": int(a.get("current", 0) or 0),
+        "forwarded": any(e.get("action") == "approve" for e in log),
+        "actor_roles": {e.get("role") for e in log if e.get("role")},
+    }
+
+
+def meta(rid: str) -> Optional[Dict[str, Any]]:
+    """Return the cached access metadata of run ``rid`` (None when the run does not exist or is unreadable)."""
+    path = config.STORE / "runs" / f"{rid}.json"
+    try:
+        st = path.stat()
+    except OSError:
+        return None
+    sig = (st.st_mtime_ns, st.st_size)
+    with _LOCK:
+        hit = _META.get(rid)
+        if hit and hit[0] == sig:
+            return hit[1]
+    try:
+        m = meta_of(json.loads(path.read_text(encoding="utf-8")))
+    except Exception:
+        return None
+    with _LOCK:
+        _META[rid] = (sig, m)
+    return m
+
+
+def is_readonly(m: Dict[str, Any]) -> bool:
+    """True for pinned showcase analyses, which nobody may change."""
+    return bool(m["showcase"])
+
+
+def is_owner(m: Dict[str, Any], p: Optional[Principal]) -> bool:
+    """True when ``p`` owns the run (legacy runs without an owner key match on the role id)."""
+    if not p:
+        return False
+    if m["owner_key"]:
+        return m["owner_key"] == p.key
+    return bool(m["owner"]) and m["owner"] == p.sub
+
+
+def can_access(m: Dict[str, Any], p: Optional[Principal]) -> bool:
+    """May ``p`` read this run? (Write access is the same check, plus :func:`is_readonly`.)"""
+    if m["showcase"]:
+        return True
+    if not p:
+        return False
+    if is_owner(m, p):
+        return True
+    if m["seeded"] or not m["forwarded"] or not p.officer:
+        return False
+    s = p.stage
+    return s >= 1 and (s >= m["current"] or p.officer["role"] in m["actor_roles"])
+
+
+def can_access_run(run: Dict[str, Any], p: Optional[Principal]) -> bool:
+    """:func:`can_access` for a run document already in memory."""
+    return can_access(meta_of(run), p)
+
+
+def visible_runs(p: Optional[Principal], limit: Optional[int] = None) -> Iterator[Tuple[Any, Dict[str, Any]]]:
+    """Yield ``(path, run)`` for runs ``p`` may open, newest first (parses only runs that pass the cheap check)."""
+    files = sorted((config.STORE / "runs").glob("*.json"), key=lambda f: -f.stat().st_mtime)
+    n = 0
+    for f in files:
+        m = meta(f.stem)
+        if not m or not can_access(m, p):
+            continue
+        try:
+            run = json.loads(f.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        yield f, run
+        n += 1
+        if limit and n >= limit:
+            return
+
+
+def visible_ids(p: Optional[Principal], limit: int) -> List[str]:
+    """Ids of the ``limit`` most recent runs ``p`` may open (no parsing of the run bodies)."""
+    out: List[str] = []
+    for f in sorted((config.STORE / "runs").glob("*.json"), key=lambda f: -f.stat().st_mtime):
+        m = meta(f.stem)
+        if m and can_access(m, p):
+            out.append(f.stem)
+            if len(out) >= limit:
+                break
+    return out
+
+
+def _deny(status: int, code: str, message: str):
+    resp = jsonify({"error": message, "code": code})
+    resp.status_code = status
+    return resp
+
+
+def install(app: Flask) -> None:
+    """Attach the run access gate to ``app`` (runs after the authentication gate)."""
+
+    @app.before_request
+    def _run_gate():
+        m_ = RUN_PATH.match(request.path)
+        if not m_:
+            return None
+        rid, rest = m_.group(1), (m_.group(2) or "")
+        m = meta(rid)
+        if m is None:
+            return None  # unknown run: the route answers 404 itself
+        p = principal()
+        if not can_access(m, p):
+            if p is None:
+                return _deny(401, "auth_required", "Please sign in to open this analysis.")
+            return _deny(404, "not_found", "That item was not found. It may have been removed.")
+        if request.method in auth.MUTATING and is_readonly(m) and not (request.method == "POST" and rest == "clone"):
+            return _deny(403, "read_only", READ_ONLY_MESSAGE)
+        return None

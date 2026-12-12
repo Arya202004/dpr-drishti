@@ -12,6 +12,7 @@
 import { useCallback } from "react";
 import { navigate } from "../app/router";
 import { Button, Callout, Chip, EmptyState, Icon, Skeleton } from "../app/ui";
+import ReadOnlyBanner, { isReadOnly } from "../app/ReadOnlyBanner";
 import CategoryCard from "../features/library/CategoryCard";
 import CrossValidatePanel from "../features/library/CrossValidatePanel";
 import useActiveRunId from "../features/library/useActiveRunId";
@@ -51,6 +52,7 @@ export default function LibraryPage({ route }) {
   }
   const categories = run.cross?.categories?.length ? run.cross.categories : DEFAULT_CATEGORIES;
   const verdict = run.verdict && VERDICT_STYLE[run.verdict.state];
+  const readOnly = isReadOnly(run);
   return <div className="page lib">
     <header>
       <h1 style={{ fontSize: "clamp(22px,3.4vw,30px)" }}><Icon name="library" /> Review Library</h1>
@@ -61,10 +63,11 @@ export default function LibraryPage({ route }) {
       </div>
     </header>
 
+    <ReadOnlyBanner run={run} />
     <section aria-labelledby="lib-step1">
       <Step n="1" hint="each type has its own section; values are extracted from every file"><span id="lib-step1">Upload supporting documents</span></Step>
       <div className="grid lib-grid">
-        {categories.map(c => <CategoryCard key={c.id} category={c} run={run} busy={jobs.busy} files={(run.support || []).filter(s => s.category === c.id)}
+        {categories.map(c => <CategoryCard key={c.id} category={c} run={run} busy={jobs.busy} readOnly={readOnly} files={(run.support || []).filter(s => s.category === c.id)}
           onUpload={fs => jobs.upload(c.id, fs)} onDelete={jobs.remove} />)}
       </div>
       {jobs.error && <div style={{ marginTop: 12 }}><Callout tone="error">{jobs.error}</Callout></div>}
@@ -73,7 +76,7 @@ export default function LibraryPage({ route }) {
 
     <section aria-labelledby="lib-step2">
       <Step n="2"><span id="lib-step2">Cross-validate against the technical schedules</span></Step>
-      <CrossValidatePanel run={run} busy={jobs.busy} onRun={jobs.runCross} onOpenResults={() => navigate(`/review/${run.id}/supporting`)} />
+      <CrossValidatePanel run={run} busy={jobs.busy || readOnly} onRun={jobs.runCross} onOpenResults={() => navigate(`/review/${run.id}/supporting`)} />
       {jobs.busy && jobs.kind === "cross" && <div style={{ marginTop: 16 }}><Pipeline job={jobs.job} stages={STAGES.cross} /></div>}
     </section>
   </div>;

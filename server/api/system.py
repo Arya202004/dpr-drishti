@@ -17,8 +17,8 @@ from flask import Blueprint, jsonify
 
 from .. import auth, config, jobs, ratelimit, retention
 from ..cv import engines as cv_engines
-from ..llm import budget
-from .state import llm_from_req
+from ..llm import allowance, budget
+from .state import allowed_types, llm_from_req
 
 bp = Blueprint("system", __name__)
 
@@ -52,21 +52,31 @@ def system_status() -> ResponseReturnValue:
         queued, max}, limits:{max_upload_mb, max_jobs, keep_runs, ...}, watchdog:{disk_free_mb, ok}}``.
         ``ai.state`` is ``ok``, ``degraded`` or ``exhausted``; the review itself always keeps working.
     """
+    key, ip = auth.owner_key(), auth.client_ip()
+    ai = budget.get_budget().status()
+    ai["visitor"] = allowance.status(key, ip)  # this caller's own daily allowance; the cap above is server-wide
+    ai["reserve_calls"] = config.AI_RESERVE_CALLS
     return jsonify(
         {
-            "ai": budget.get_budget().status(),
+            "ai": ai,
             "auth": {"header_auth": auth.header_auth_allowed(), "token_ttl_hours": config.TOKEN_TTL_SECS // 3600},
             "privacy": {
                 "send_images": config.AI_SEND_IMAGES,
+                "ai_optional": True,
                 "sent_to_gemini": [
-                    "Short text excerpts: an observation's title, description and quoted evidence (only when an officer asks for AI wording).",
-                    "Up to four pages of extracted text at a time when reading parameters from pages the rules cannot parse.",
+                    "Text excerpts only, and only while AI is on. During analysis: extracted text of up to four pages at a "
+                    "time (at most 3,500 characters per page) for pages the rule reader cannot interpret.",
+                    "For AI wording of an observation (on request, and for the top observations during analysis): its title, "
+                    "its calculation description and up to three quoted evidence lines.",
+                    "For the optional report summary: the figures listed in the report.",
+                    "The text of the requirement rows of an enabled standards pack (not the DPR), to normalise them.",
                 ]
                 + (["Page images of drawing sheets (AI_SEND_IMAGES=1 on this server)."] if config.AI_SEND_IMAGES else []),
                 "not_sent": ["Uploaded files themselves", "Names or roles of officers"]
-                + ([] if config.AI_SEND_IMAGES else ["Page images and drawings"]),
-                "note": "Documents stay on this server. When AI is on, the excerpts above go to Google's Gemini API; "
-                "AI wording can be switched off entirely by not configuring the AI service on the server.",
+                + ([] if config.AI_SEND_IMAGES else ["Page images and drawings (AI_SEND_IMAGES is off)"]),
+                "note": "Documents stay on this server. AI is optional: when it is not configured or is paused, every "
+                "check still runs and nothing at all is sent to Gemini. When AI is on, only the text excerpts above "
+                "go to Google's Gemini API; page images go only if the operator sets AI_SEND_IMAGES=1.",
             },
             "store": retention.usage(),
             "jobs": jobs.counts(),
@@ -78,7 +88,9 @@ def system_status() -> ResponseReturnValue:
                 "max_pages_per_run": config.MAX_PAGES_PER_RUN,
                 "gemini_rpm": config.GEMINI_RPM,
                 "ai_calls_per_run": config.AI_CALLS_PER_RUN,
+                "ai_calls_per_token_day": config.AI_CALLS_PER_TOKEN_DAY,
                 "ai_explain_top_n": config.AI_EXPLAIN_TOP_N,
+                "allowed_types": allowed_types(),
                 "rate": ratelimit.describe(),
             },
             "watchdog": retention.watchdog(),

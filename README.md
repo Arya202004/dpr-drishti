@@ -31,7 +31,7 @@ the repository so the full output can be inspected even with no network or quota
 
 | Step | What happens | Where |
 |---|---|---|
-| Upload | DPR (PDF, DOCX, XLSX, PPTX), schedules, BOQ, drawings (PDF, DXF), alignment (KML, KMZ, CSV) | Home |
+| Upload | DPR (PDF, DOCX, XLSX), schedules, BOQ, drawings (PDF, DXF), alignment (KML, KMZ, CSV) | Home |
 | Understand | Pages, tables, chainages, design parameters and IRC / MoRTH citations are extracted | `server/ingest`, `server/intel` |
 | Verify | Deterministic checks give observations with severity, confidence, evidence and a stated reason | `server/verify` |
 | Decide | The officer accepts or dismisses each observation, with a written reason for Critical and Major | Review |
@@ -75,8 +75,9 @@ Read [docs/ETHICS.md](docs/ETHICS.md) for the full statement. In short:
   Precision and recall on real DPRs have not been measured.
 - **Severity is calibrated by rules.** Confidence is the tool's own estimate, not a probability.
 - **Drawing geometry is not interpreted.** Sheets are read from text layers, title blocks and optional OCR.
-- **AI is an enhancer.** When a key is configured, short text excerpts (never uploaded files; page images only if the
-  operator opts in) go to Google's Gemini API to word observations or summarise a report. Exactly what is sent is
+- **AI is optional.** When a key is configured and AI is on, only short text excerpts (never uploaded files; page images
+  only if the operator sets `AI_SEND_IMAGES=1`) go to Google's Gemini API to read hard pages, word observations or
+  summarise a report. With AI off or paused nothing is sent. Exactly what is sent is
   listed in [docs/ETHICS.md](docs/ETHICS.md#privacy-what-leaves-the-server).
 - **Sign-in is a demonstration.** Role and name, no password; roles are attribution, not access control, until
   single sign-on is added ([docs/SECURITY.md](docs/SECURITY.md)).
@@ -148,6 +149,7 @@ Regenerate the sample files and their ground truth: `python -m server.demo.make_
 | `GEMINI_RPM` | 10 | Requests per minute (token bucket). |
 | `AI_CALLS_PER_RUN` | 12 | Calls one analysis may spend. |
 | `AI_SEND_IMAGES` | 0 | `1` lets drawing page images go to Gemini. Default keeps images on the server. |
+| `AI_CALLS_PER_TOKEN_DAY` | 25 | Daily AI calls per visitor (see docs/OPERATIONS.md). |
 | `MAX_JOBS` | 2 | Concurrent analyses; others wait with a visible queue position. |
 | `MAX_UPLOAD_MB` | 3072 | Largest accepted request body. |
 | `MAX_PAGES_PER_RUN` | 3000 | Refuses larger DPR sets (split into volumes). |

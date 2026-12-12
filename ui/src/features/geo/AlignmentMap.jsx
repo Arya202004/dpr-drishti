@@ -55,7 +55,7 @@ export default function AlignmentMap({ run, onOpenFinding }) {
       const map = L.map(el.current, { zoomControl: false, preferCanvas: false, keyboardPanDelta: 120, zoomAnimation: !reduced, fadeAnimation: !reduced, markerZoomAnimation: !reduced });
       map.attributionControl.setPrefix(false);
       drawAlignment(L, map, D);
-      map.fitBounds(D.bounds, { padding: [40, 40], animate: false });
+      map.fitBounds(D.bounds, { padding: [56, 56], animate: false });
       live.current = { L, map, ticks: createTicks(L, map, D.alignment), pins: createPins(L, map, D.pins, { onOpen: id => openRef.current(id) }) };
       setReady(true);
     }).catch(e => !dead && setLibErr(String(e.message || e)));
@@ -106,7 +106,7 @@ export default function AlignmentMap({ run, onOpenFinding }) {
     }).addTo(map);
     flyTo(p.lat, p.lon, 16);
   };
-  const fit = () => live.current.map?.fitBounds(D.bounds, { padding: [40, 40], animate: !reduced });
+  const fit = () => live.current.map?.fitBounds(D.bounds, { padding: [56, 56], animate: !reduced });
   const toggle = s => setOn(o => ({ ...o, [s]: !o[s] }));
   const showPin = p => { flyTo(p.lat, p.lon, 17); live.current.pins?.highlight(p.id); };
 

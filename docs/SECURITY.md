@@ -12,13 +12,40 @@ or an independent security assessment.
   different secret, or expiry gives `401` with `token_invalid` / `token_expired`.
 - **Identity comes only from the token.** The old `X-Officer` headers are ignored unless the server is started with
   `DRISHTI_ALLOW_HEADER_AUTH=1`, which exists for tests and local development and must not be set in production.
-- **Which routes need a token:** every `POST`, `PATCH`, `DELETE` (uploads, decisions, bulk decisions, AI wording, approval
-  actions, deletes, seeding), with a short public exception list for evaluators (sample run, page images, presence
-  pings, login/logout). All `GET`s are open so saved analyses can be browsed without signing in.
+- **Which routes need a token:** every `POST`, `PATCH`, `DELETE` (uploads, decisions, AI wording, approval actions,
+  deletes, seeding, `POST /api/demo`, `POST /api/runs/<id>/clone`), with a short public list (login/logout, page images,
+  presence pings). **Run data is no longer anonymous**: every `/api/runs/<id>...` read also needs a token (`401` without).
+- **Who can see and change a run** (`server/access.py`, one gate in front of every `/api/runs/<id>` route):
+  - *Saved sample analyses (showcase / pinned) are read only for everyone.* Reads work for any signed-in visitor; any
+    change (decide, delete, upload, approve) returns `403 read_only`. `POST /api/runs/<id>/clone` makes an owned, unpinned,
+    editable deep copy ("Copy of ..."), rate limited, at most 8 copies per visitor.
+  - *Every other run belongs to its owner.* The owner is the token's visitor id (a random id the browser keeps, so several
+    evaluators who pick the same role do not share runs), falling back to the role id. Other signed-in callers get `404`
+    (not `403`), so existence is not revealed.
+  - *Routed officers:* once a run has been forwarded, officers at a level at or above its current approval stage (or who
+    already acted on it) can read it and act at their level. Seeded queue samples are owner-only.
+  - History, the approvals queue, notifications and the dashboard list only what the caller may open.
 - **CSRF:** the token travels in an `Authorization` header, not a cookie, so a malicious page cannot make a browser send it.
+  Downloads use an authenticated fetch (not a bare link) for the same reason.
 - **Role rules** are enforced server-side in `server/approval.py` (only the current stage acts, only authorised roles).
-- **Known limit:** any signed-in officer can open any run (no per-office scoping); `GET /api/runs` lists all runs.
-  Because anyone can sign in with any role, the roles are *attribution*, not access control, until real SSO is used.
+- **Known limit:** anyone can sign in with any role, so roles are attribution, not strong access control, until real SSO is
+  used; the per-visitor id is a convenience for isolation, not an identity.
+
+## Rate limits and AI allowance
+
+- Rate-limit keys are the token subject (visitor id, else role id) plus the client IP. The IP comes from the last
+  `X-Forwarded-For` entry only when the TCP peer is the local reverse proxy (127.0.0.1 / ::1, i.e. Caddy); otherwise the
+  header is ignored, so it cannot be forged to dodge limits.
+- AI is metered per visitor per day (`AI_CALLS_PER_TOKEN_DAY`, default 25), per IP (`AI_CALLS_PER_IP_DAY`, default 4x that),
+  and a global reserve (`AI_RESERVE_CALLS`, default 40 calls of the daily cap) is kept for the team: visitors are told
+  clearly (`429 ai_allowance` / `ai_reserve`, and an AI status chip) and the rule-based review continues.
+
+## Response headers
+
+Every response carries a Content-Security-Policy (`default-src 'self'`; images and connections also allow
+`server.arcgisonline.com` and `tile.openstreetmap.org` for map tiles; `blob:` / `data:` for images and workers; inline
+styles allowed; `object-src 'none'`; `frame-ancestors 'none'`), `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`,
+`Referrer-Policy: same-origin` and a restrictive `Permissions-Policy`. The app has no inline scripts.
 
 ## Approval safeguards
 
@@ -44,11 +71,13 @@ same disk (back it up elsewhere for stronger guarantees).
 
 ## Gemini (AI) data handling
 
-- The AI layer is optional. With no `GEMINI_API_KEY`, nothing leaves the server and every feature works rules-only.
-- With a key, Google's Gemini API receives only: short text excerpts of an observation (title, description, quoted evidence)
-  when an officer asks for AI wording; up to four pages of extracted text at a time when reading parameters the rules could
-  not parse; and the text of a report summary when one is requested. **Page images and drawings are not sent** unless the
-  operator sets `AI_SEND_IMAGES=1`. The uploaded files themselves are never sent, and no officer names are sent.
+- The AI layer is optional. With no `GEMINI_API_KEY`, or while AI is paused or a visitor's allowance is used, nothing
+  leaves the server and every feature works rules-only.
+- When AI is on, Google's Gemini API receives text excerpts only: up to four pages of extracted text at a time (at most
+  3,500 characters per page) when reading parameters the rules could not parse; an observation's title, calculation
+  description and up to three quoted evidence lines for AI wording; the figures of a report for the optional summary;
+  and, if a standards pack is enabled, the text of its requirement rows. **Page images are sent only if the operator sets
+  `AI_SEND_IMAGES=1`.** The uploaded files themselves are never sent, and no officer names, decisions or audit data are sent.
 - `GET /api/system/status` -> `privacy` states this for the running server, and the UI privacy note reads it from there.
 - Responses are cached on the server (`store/cache/llm_cache.json`) keyed by a content hash; this cache holds model output
   derived from the excerpts above.
@@ -82,6 +111,6 @@ owner-only permissions where the OS supports it). Neither is returned by any end
 
 ## Not done (residual risks)
 
-No per-office data scoping, no password or SSO, no TLS termination in the app (use Caddy/ALB), in-memory rate limiting and
+No password or SSO (runs are scoped to their owner and routed officers, see above), no TLS termination in the app (use Caddy/ALB), in-memory rate limiting and
 jobs (single worker only), no malware scanning of uploads, no antivirus on Office macros (they are never executed), no
 penetration test.

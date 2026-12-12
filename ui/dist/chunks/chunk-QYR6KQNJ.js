@@ -1,0 +1,1 @@
+import{l as n}from"./chunk-BNRQACNG.js";function l(){let t=n("/api/history?kind=dpr"),s=t.data?.items||[],a=s.find(i=>i.showcase)||s.find(i=>/demo|sample/i.test(i.title||""))||null,e=n(a?`/api/runs/${a.id}/quality`:null);return{B:e.data?.benchmark||null,loading:t.loading||e.loading}}export{l as a};

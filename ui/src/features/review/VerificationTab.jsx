@@ -38,7 +38,7 @@ export default function VerificationTab({ findings, selectedId, onOpen, onDecide
       <summary>How severities are assigned</summary>
       <ul>{SEVERITY_HELP.map(([k, t]) => <li key={k}><strong>{k}</strong> {t}</li>)}</ul>
     </details>
-    <BulkBar list={shown} onBulk={onBulk} />
+    {onBulk && <BulkBar list={shown} onBulk={onBulk} />}
     {shown.length ? <FindingGroups findings={shown} selectedId={selectedId} onOpen={onOpen} onDecide={onDecide} filtered={sev !== "All" || cat !== "All"} />
       : <EmptyState icon="search" title="No observations match these filters">Clear a filter to see more.</EmptyState>}
   </div>;

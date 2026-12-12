@@ -14,6 +14,8 @@ import { useEffect } from "react";
 import { api, useApi } from "../app/api";
 import { navigate } from "../app/router";
 import { Button, Callout, Card, EmptyState, Icon, Skeleton } from "../app/ui";
+import HindiNote from "../app/HindiNote";
+import ReadOnlyBanner from "../app/ReadOnlyBanner";
 import useActiveRunId from "../features/library/useActiveRunId";
 import { CrossSection, ClassesSection } from "../features/report/CrossSection";
 import { TypesSection, VerificationSection } from "../features/report/ReportSections";
@@ -47,6 +49,8 @@ export default function ReportPage({ route }) {
   const openLibrary = () => navigate(`/library/${runId}`);
   const integrity = report.log_integrity;
   return <div className="page report">
+    <ReadOnlyBanner run={{ id: runId, showcase: report.readonly }} />
+    <HindiNote />
     <div className="print-only"><strong>DPR Drishti</strong> · Review report</div>
     <header>
       <div className="rp-bar">

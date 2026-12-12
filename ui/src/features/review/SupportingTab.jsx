@@ -56,7 +56,7 @@ export default function SupportingTab({ run, selectedId, onOpen, onDecide, onBul
         {FILTERS.map(([id, label, fn]) => <button key={id} type="button" className={`fchip ${filter === id ? "on" : ""}`} aria-pressed={filter === id} onClick={() => setFilter(id)}>
           {label}<b className="tnum">{cross.filter(fn).length}</b></button>)}
       </div>
-      <BulkBar list={shown} onBulk={onBulk} />
+      {onBulk && <BulkBar list={shown} onBulk={onBulk} />}
       <div style={{ height: 12 }} />
       <FindingList findings={shown} selectedId={selectedId} onOpen={onOpen} onDecide={onDecide} />
     </Card>

@@ -28,6 +28,7 @@ from werkzeug.datastructures import FileStorage
 
 from .. import approval, auth, config, officers
 from ..ingest import file_id, ingest_file
+from ..llm import allowance
 from ..llm.gemini import Gemini
 
 RUN_ID = re.compile(r"^[0-9a-f]{6,16}$")
@@ -35,6 +36,16 @@ UI_DIR = pathlib.Path(__file__).resolve().parent.parent.parent / "ui" / "dist"
 SUPPORT_EXT = (".pdf", ".docx", ".xlsx", ".xlsm", ".pptx", ".kml", ".kmz", ".dxf", ".csv")
 DPR_EXT = (".pdf", ".docx", ".xlsx")
 SCHEDULE_EXT = (".pdf", ".docx", ".xlsx", ".xlsm", ".csv")
+
+
+def allowed_types() -> Dict[str, List[str]]:
+    """Accepted upload extensions per slot (without the dot) - the single source of truth the UI reads.
+
+    Exposed as ``limits.allowed_types`` by ``GET /api/system/status`` so the file pickers, the drop-zone captions and
+    the client-side pre-check can never disagree with what the server really accepts.
+    """
+    strip = lambda t: [e.lstrip(".") for e in t]
+    return {"dpr": strip(DPR_EXT), "schedules": strip(SCHEDULE_EXT), "support": strip(SUPPORT_EXT)}
 
 # One writer per run: uploads in quick succession must not overwrite each other's changes.
 _RUN_LOCKS: Dict[str, threading.RLock] = collections.defaultdict(threading.RLock)
@@ -94,8 +105,25 @@ def recent_run_ids(limit: int) -> List[str]:
 
 
 def llm_from_req() -> Gemini:
-    """Build the Gemini client. The key is configured on the server and never travels to the browser."""
-    return Gemini(api_key=config.GEMINI_KEY or None, model=None, budget=config.AI_CALLS_PER_RUN)
+    """Build the Gemini client for the calling visitor. The key is configured on the server and never travels to the browser.
+
+    The call budget is the per-analysis cap, lowered to what is left of the visitor's daily allowance; when the
+    allowance or the visitor share of the server cap is used up the budget is 0 and every feature runs rules-only.
+    The visitor and IP are remembered on the client so :func:`settle_ai` can charge the calls that were really made.
+    """
+    key, ip = auth.owner_key(), auth.client_ip()
+    left = allowance.remaining(key, ip)
+    g = Gemini(api_key=config.GEMINI_KEY or None, model=None, budget=min(config.AI_CALLS_PER_RUN, left))
+    g.visitor_key, g.visitor_ip = key, ip  # type: ignore[attr-defined]
+    return g
+
+
+def settle_ai(g: Gemini) -> None:
+    """Charge the live Gemini calls ``g`` made to its visitor's daily allowance (cached answers are free)."""
+    n = int(getattr(g, "calls", 0) or 0) - int(getattr(g, "_settled", 0))
+    if n > 0:
+        allowance.spend(getattr(g, "visitor_key", None), getattr(g, "visitor_ip", None), n)
+        g._settled = int(getattr(g, "calls", 0))  # type: ignore[attr-defined]
 
 
 def current_officer() -> Tuple[Optional[dict], str]:
@@ -116,6 +144,18 @@ def current_officer() -> Tuple[Optional[dict], str]:
 def officer_id() -> Optional[str]:
     """Return the calling officer's id, or None when nobody is signed in."""
     return (current_officer()[0] or {}).get("id")
+
+
+def owner_ctx() -> Tuple[Optional[str], Optional[str]]:
+    """Return ``(role id, ownership key)`` of the caller, for stamping new runs and addressing notifications."""
+    oid = officer_id()
+    return oid, (auth.owner_key() or oid)
+
+
+def stamp_owner(run: Dict[str, Any], oid: Optional[str], key: Optional[str]) -> None:
+    """Record who owns ``run``: the role id (for display and routing) and the ownership key (visitor or role id)."""
+    run["owner"] = oid
+    run["owner_key"] = key or oid
 
 
 _SAFE_NAME = re.compile(r"[^\w .()\-\[\]]+", re.UNICODE)
@@ -298,11 +338,21 @@ def cross_validate_run(rid: str, prof: dict, prog: ProgressFn, lo: float = 0.0, 
     return run
 
 
-def after_verify(rid: str, oid: Optional[str]) -> None:
-    """Initialise approval, record the owner and notify them of the verdict once a verify job finishes."""
+def after_verify(rid: str, oid: Optional[str], key: Optional[str] = None, llm: Optional[Gemini] = None) -> None:
+    """Initialise approval, record the owner and notify them of the verdict once a verify job finishes.
+
+    Args:
+        rid: Run id.
+        oid: Owner's role id.
+        key: Owner's ownership key (visitor id); defaults to ``oid``.
+        llm: The Gemini client the analysis used; its calls are charged to the owner's daily allowance.
+    """
+    if llm is not None:
+        settle_ai(llm)
+    key = key or oid
     with run_lock(rid):
         r = load_run(rid)
-        r["owner"] = oid
+        stamp_owner(r, oid, key)
         approval.init(r)
         save_run(rid, r)
     v = approval.verdict(r)
@@ -310,14 +360,14 @@ def after_verify(rid: str, oid: Optional[str]) -> None:
     nm = nm if len(nm) <= 70 else nm[:69].rstrip(" .,-(") + "…"
     if oid:
         officers.notify(
-            "verdict", rid, f"{nm}: {v['label']} — {v['critical']} Critical, {v['major']} Major.", to=[oid]
+            "verdict", rid, f"{nm}: {v['label']} — {v['critical']} Critical, {v['major']} Major.", to=[key]
         )
         officers.notify(
             "template",
             rid,
             "Want to verify this DPR against other IRC / MoRTH documents too? "
             "Fill the rule template, upload it, then re-verify.",
-            to=[oid],
+            to=[key],
         )
     try:  # keep the disk budget: prune old unpinned runs after each new analysis
         from .. import retention

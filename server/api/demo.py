@@ -25,7 +25,7 @@ from .state import (
     ingest_support,
     llm_from_req,
     load_run,
-    officer_id,
+    owner_ctx,
     run_lock,
     save_run,
     stage_local_file,
@@ -54,7 +54,7 @@ def demo_create() -> ResponseReturnValue:
     ensure_baseline()
     prof = load_profile(ensure_baseline())
     llm = llm_from_req()
-    oid = officer_id()
+    oid, okey = owner_ctx()
     dpr = stage_local_file(DEMO_DIR / "demo_dpr.pdf", "demo_dpr.pdf")
     staged = {
         cat: [(label, stage_local_file(DEMO_DIR / fn, fn))]
@@ -87,7 +87,7 @@ def demo_create() -> ResponseReturnValue:
                 cross_validate_run(rid, prof, prog, 0.75, 1.0)
         except Exception as e:
             prog("sched", 1.0, "Demo supporting files could not be processed: " + str(e)[:120])
-        after_verify(rid, oid)
+        after_verify(rid, oid, okey, llm)
         return {"run_id": rid}
 
     return {"job": jobs.start("verify", work)["id"]}

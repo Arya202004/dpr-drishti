@@ -18,8 +18,9 @@ quantities, a three-sheet drawing set and an alignment file. Every defect in it 
 | 3:00 | Open **Map**. | A satellite or street map of the corridor with red (Critical) and orange (Major) pins along 10+000 to 22+000. Click a pin to open its observation. Use *Go to chainage* with `14+200`. Download the KMZ if you have Google Earth. |
 | 3:30 | Open **3D corridor**; try *fly-along*. | The road ribbon along the surveyed alignment, with beacons at observations. The terrain is deliberately flat and the road width is exaggerated; the screen says so. |
 | 4:00 | Open **Drawings**; pick sheet 2. | The drawing page with its title-block data (drawing number, revision, scale, date, chainage range) and pins where observations cite the sheet. |
-| 4:30 | Open **Approvals**. At the level you signed in with, choose **Load the sample into my queue**; open it. At level 4 press **Approve**. | A purpose-built screen for your level. At level 4 plain approval is **refused** with the reasons (confirmed Critical, verdict "Not valid"), **Approve with conditions** asks for conditions and a written rationale, and the timeline shows the audit chain as verified. |
-| 5:00 | Read the footer links: ethics, privacy, limits. | What leaves the server (nothing by default; excerpts only if a key is set), and the honest limits. |
+| 4:30 | Open **Approvals**. At the level you signed in with, choose **Load the sample into my queue** (this makes your own copy); open it. At level 4 press **Approve**. | A purpose-built screen for your level. At level 4 plain approval is **refused** with the reasons (confirmed Critical, verdict "Not valid"), **Approve with conditions** asks for conditions and a written rationale, and the timeline shows the audit chain as verified. |
+| 4:50 | Open **History** and the saved sample (`Demo ...`). | A banner: *Saved analysis - read only. Make my copy to decide, forward or approve.* Saved samples are read only for everyone. Press **Make my copy** to get your own editable copy; your runs are private to you. |
+| 5:00 | Read the footer links: ethics, privacy, limits. | What leaves the server: text excerpts only, and only while AI is on (optional); page images only if the operator enables them; never the files. The honest limits. |
 
 ## What is most worth your time
 

@@ -40,7 +40,7 @@ export default function HistoryPage() {
   return <div className="page lib">
     <header>
       <h1 style={{ fontSize: "clamp(22px,3.4vw,30px)" }}><Icon name="history" /> Saved analyses</h1>
-      <p className="muted">Every completed review is kept so it can be reopened without uploading again or using the AI quota.</p>
+      <p className="muted">Every completed review is kept so it can be reopened without uploading again or using the AI quota. You see the saved samples (read only for everyone) and your own analyses; nobody else's.</p>
     </header>
     <div className="row"><input className="input" style={{ maxWidth: 360 }} type="search" aria-label="Search saved analyses" placeholder="Search by title, date or officer…" value={q} onChange={e => setQ(e.target.value)} />
       <span className="small muted tnum" aria-live="polite">{`${items.length} analyses`}</span></div>

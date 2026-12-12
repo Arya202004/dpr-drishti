@@ -19,7 +19,7 @@ import time
 import pytest
 
 from server import approval, auth, config, ratelimit
-from tests.conftest import HEADERS_L1, make_demo_run, wait_job
+from tests.conftest import HEADERS_L1, VISITOR, make_demo_run, token_headers, wait_job
 
 L1, L2, L3, L4 = "piu-manager", "ro-regional-officer-cgm-gm", "hq-gm-cgm-tech", "apex-chairman"
 
@@ -36,9 +36,7 @@ def real_auth(monkeypatch):
 
 def login(client, oid=L1, name="Test Officer"):
     """Sign in and return ``{Authorization: Bearer ...}`` headers."""
-    r = client.post("/api/login", json={"id": oid, "name": name})
-    assert r.status_code == 200, r.json
-    return {"Authorization": "Bearer " + r.json["token"]}
+    return token_headers(client, oid, name)
 
 
 @pytest.fixture()
@@ -48,7 +46,7 @@ def rid(client):
 
 
 def _accept_criticals(client, rid, h):
-    ids = [f["id"] for f in client.get(f"/api/runs/{rid}").json["findings"] if f["severity"] == "Critical"]
+    ids = [f["id"] for f in client.get(f"/api/runs/{rid}", headers=login(client)).json["findings"] if f["severity"] == "Critical"]
     assert client.post(f"/api/runs/{rid}/findings/bulk", headers=h, json={"ids": ids, "decision": "accept"}).status_code == 200
     return ids
 
@@ -94,9 +92,10 @@ def test_header_identity_is_ignored_without_the_dev_flag(client, rid):
     assert r.status_code == 401
 
 
-def test_header_identity_works_only_with_the_flag(client, rid, monkeypatch):
+def test_header_identity_works_only_with_the_flag(client, monkeypatch):
     monkeypatch.setenv("DRISHTI_ALLOW_HEADER_AUTH", "1")
-    assert client.patch(f"/api/runs/{rid}/findings/OBS-001", headers=HEADERS_L1, json={"decision": "accept"}).status_code == 200
+    own = make_demo_run(client, HEADERS_L1)
+    assert client.patch(f"/api/runs/{own}/findings/OBS-001", headers=HEADERS_L1, json={"decision": "accept"}).status_code == 200
 
 
 def test_reads_stay_open_for_evaluators(client):
@@ -178,7 +177,7 @@ def test_plain_final_approval_is_blocked_on_an_invalid_dpr(client, rid):
     h4 = _to_level4(client, rid)
     r = client.post(f"/api/runs/{rid}/approval/conclude", headers=h4, json={"decision": "approve", "comment": "ok"})
     assert r.status_code == 400 and r.json["code"] == "final_blocked" and r.json["blockers"]
-    gate = client.get(f"/api/runs/{rid}/approval/brief?level=4").json["final_gate"]
+    gate = client.get(f"/api/runs/{rid}/approval/brief?level=4", headers=login(client)).json["final_gate"]
     assert gate["blocked"] is True and gate["reasons"]
 
 
@@ -191,27 +190,27 @@ def test_override_needs_conditions_and_written_rationale_and_is_logged(client, r
     assert r.status_code == 200 and r.json["outcome"] == "approved_with_conditions"
     last = r.json["approval"]["log"][-1]
     assert last["override"]["reason"] == why and last["override"]["blockers"]
-    assert client.get(f"/api/runs/{rid}/approval/timeline").json["log_integrity"]["ok"] is True
+    assert client.get(f"/api/runs/{rid}/approval/timeline", headers=login(client)).json["log_integrity"]["ok"] is True
 
 
 def test_dismissing_critical_needs_a_reason_and_surfaces_second_look(client, rid):
     h = login(client, L1)
-    crit = next(f["id"] for f in client.get(f"/api/runs/{rid}").json["findings"] if f["severity"] == "Critical")
+    crit = next(f["id"] for f in client.get(f"/api/runs/{rid}", headers=login(client)).json["findings"] if f["severity"] == "Critical")
     r = client.patch(f"/api/runs/{rid}/findings/{crit}", headers=h, json={"decision": "dismiss"})
     assert r.status_code == 400 and r.json["code"] == "note_required"
     bulk = client.post(f"/api/runs/{rid}/findings/bulk", headers=h, json={"ids": [crit], "decision": "dismiss"})
     assert bulk.status_code == 400 and bulk.json["code"] == "note_required"
     assert client.patch(f"/api/runs/{rid}/findings/{crit}", headers=h, json={"decision": "dismiss", "note": "duplicate of OBS-009"}).json["second_look"] is True
-    b2 = client.get(f"/api/runs/{rid}/approval/brief?level=2").json
+    b2 = client.get(f"/api/runs/{rid}/approval/brief?level=2", headers=login(client)).json
     assert any(x["id"] == crit and x["label"].startswith("Dismissed") for x in b2["second_look"])
-    assert client.get("/api/approval/queue?level=1").json["items"]
-    item = next(i for i in client.get("/api/approval/queue?level=1").json["items"] if i["run_id"] == rid)
+    assert client.get("/api/approval/queue?level=1", headers=login(client)).json["items"]
+    item = next(i for i in client.get("/api/approval/queue?level=1", headers=login(client)).json["items"] if i["run_id"] == rid)
     assert item["second_look"] == 1
 
 
 def test_minor_bulk_dismiss_needs_no_note(client, rid):
     h = login(client, L1)
-    minors = [f["id"] for f in client.get(f"/api/runs/{rid}").json["findings"] if f["severity"] in ("Minor", "Advisory")][:3]
+    minors = [f["id"] for f in client.get(f"/api/runs/{rid}", headers=login(client)).json["findings"] if f["severity"] in ("Minor", "Advisory")][:3]
     assert client.post(f"/api/runs/{rid}/findings/bulk", headers=h, json={"ids": minors, "decision": "dismiss"}).status_code == 200
 
 
@@ -341,7 +340,7 @@ def test_same_name_uploads_never_collide():
 
 
 def test_page_width_is_clamped_and_bad_bodies_rejected(client, rid):
-    docid = client.get(f"/api/runs/{rid}").json["docs"][0]["id"]
+    docid = client.get(f"/api/runs/{rid}", headers=login(client)).json["docs"][0]["id"]
     r = client.post("/api/page", json={"docid": docid, "page": 1, "width": 100000})
     assert r.status_code == 200 and r.data[:4] == b"\x89PNG"
     from PIL import Image
@@ -353,7 +352,7 @@ def test_page_width_is_clamped_and_bad_bodies_rejected(client, rid):
 
 
 def test_csv_export_exists_and_neutralises_formulas(client, rid):
-    r = client.get(f"/api/runs/{rid}/export.csv")
+    r = client.get(f"/api/runs/{rid}/export.csv", headers=login(client))
     assert r.status_code == 200 and r.mimetype == "text/csv" and r.data.startswith(b"\xef\xbb\xbfid,severity")
     from server.api.reports import _findings_csv
 
@@ -362,12 +361,19 @@ def test_csv_export_exists_and_neutralises_formulas(client, rid):
 
 
 # ------------------------------------------------------------------ sample + seeding
-def test_demo_is_idempotent_unless_new_is_requested(client):
-    first = wait_job(client, client.post("/api/demo", json={"new": True}).json["job"])["result"]["run_id"]
-    again = wait_job(client, client.post("/api/demo").json["job"])["result"]
-    assert again["reused"] is True and again["run_id"]
-    forced = wait_job(client, client.post("/api/demo", json={"new": True}).json["job"])["result"]["run_id"]
-    assert forced != first
+def test_demo_gives_each_owner_one_editable_copy_unless_new_is_requested(client):
+    h = login(client, L1)
+    first = wait_job(client, client.post("/api/demo", headers=h).json["job"])["result"]
+    again = wait_job(client, client.post("/api/demo", headers=h).json["job"])["result"]
+    assert first["reused"] is True and again["reused"] is True and again["run_id"] == first["run_id"]
+    mine = client.get(f"/api/runs/{first['run_id']}", headers=h).json
+    assert not mine.get("showcase") and not mine.get("pinned") and mine["owner_key"] == VISITOR
+    other = token_headers(client, L1, "Another Judge", visitor="b2" * 16)
+    theirs = wait_job(client, client.post("/api/demo", headers=other).json["job"])["result"]["run_id"]
+    assert theirs != first["run_id"]
+    assert client.get(f"/api/runs/{first['run_id']}", headers=other).status_code == 404
+    forced = wait_job(client, client.post("/api/demo", headers=h, json={"new": True}).json["job"])["result"]["run_id"]
+    assert forced != first["run_id"]
 
 
 def test_seed_sample_is_idempotent_and_lands_in_the_officers_queue(client):
@@ -377,10 +383,10 @@ def test_seed_sample_is_idempotent_and_lands_in_the_officers_queue(client):
     assert a["created"] is True and b["created"] is False and a["run_id"] == b["run_id"] and a["level"] == 3
     q = client.get("/api/approval/queue?level=3", headers=h).json["items"]
     assert any(i["run_id"] == a["run_id"] and i["seeded"] for i in q)
-    other = client.get("/api/approval/queue?level=3", headers=login(client, "hq-domain-expert", "Someone Else")).json["items"]
+    other = client.get("/api/approval/queue?level=3", headers=token_headers(client, "hq-domain-expert", "Someone Else", visitor="c3" * 16)).json["items"]
     assert all(i["run_id"] != a["run_id"] for i in other)
-    assert client.get(f"/api/runs/{a['run_id']}/approval/timeline").json["log_integrity"]["ok"] is True
-    assert all(i["id"] != a["run_id"] for i in client.get("/api/history?kind=all&limit=100").json["items"])
+    assert client.get(f"/api/runs/{a['run_id']}/approval/timeline", headers=h).json["log_integrity"]["ok"] is True
+    assert all(i["id"] != a["run_id"] for i in client.get("/api/history?kind=all&limit=100", headers=h).json["items"])
 
 
 # ------------------------------------------------------------------ AI privacy and economy
@@ -404,7 +410,7 @@ def test_status_reports_ai_economy_and_privacy(client):
 
 def test_explain_is_limited_to_eligible_and_capped(client, rid):
     h = login(client)
-    fs = client.get(f"/api/runs/{rid}").json["findings"]
+    fs = client.get(f"/api/runs/{rid}", headers=login(client)).json["findings"]
     from server.api.runs import explain_eligible
 
     el = set(explain_eligible({"findings": fs}))

@@ -5,7 +5,7 @@
 @stability stable
 
 One gunicorn worker is the supported deployment (see docs/OPERATIONS.md), so an in-memory limiter is sufficient and
-adds no service to pay for. Limits are per client key (signed-in officer, else IP) and per rule. They are
+adds no service to pay for. Limits are per client key (visitor or role plus client IP, else IP alone - see :func:`server.auth.client_key`) and per rule. They are
 deliberately generous for people and tight for scripts; ``RATE_LIMIT_SCALE`` rescales them (tests raise it).
 """
 
@@ -27,6 +27,7 @@ RULES: List[Tuple[str, str, "re.Pattern[str]", int, int]] = [
     ("page", "POST", re.compile(r"^/api/page$"), 240, 60),
     ("export", "GET", re.compile(r"^/api/runs/[0-9a-f]+/(export\..*|report|extraction\.xlsx)$"), 40, 60),
     ("decide", "PATCH", re.compile(r"^/api/runs/[0-9a-f]+/findings/.*$"), 120, 60),
+    ("clone", "POST", re.compile(r"^/api/runs/[0-9a-f]+/clone$"), 6, 60),
     ("seed", "POST", re.compile(r"^/api/approval/seed-sample$"), 6, 60),
 ]
 _HITS: Dict[Tuple[str, str], Deque[float]] = collections.defaultdict(collections.deque)

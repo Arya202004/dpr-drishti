@@ -29,7 +29,7 @@ from .state import (
     ingest_support,
     llm_from_req,
     load_run,
-    officer_id,
+    owner_ctx,
     run_lock,
     save_run,
     save_upload,
@@ -70,7 +70,7 @@ def verify_create() -> ResponseReturnValue:
         fid, dest = save_upload(f)
         sched.append((f.filename, dest))
     llm = llm_from_req()
-    oid = officer_id()
+    oid, okey = owner_ctx()
 
     def work(prog):
         sc = 0.6 if sched else 1.0  # verification takes the first 60 % of the bar when schedules follow
@@ -89,7 +89,7 @@ def verify_create() -> ResponseReturnValue:
                     cross_validate_run(rid, prof, prog, 0.7, 1.0)
             except Exception as e:
                 prog("sched", 1.0, "Technical schedules could not be processed: " + str(e)[:120])
-        after_verify(rid, oid)
+        after_verify(rid, oid, okey, llm)
         return {"run_id": rid}
 
     return {"job": jobs.start("verify", work)["id"]}
@@ -118,7 +118,7 @@ def reverify(rid: str) -> ResponseReturnValue:
     old = load_run(rid)
     prof = load_profile(old["profile_id"])
     llm = llm_from_req()
-    oid = officer_id()
+    oid, okey = old.get("owner"), old.get("owner_key") or old.get("owner")
     dpr = [d for d in old["docs"] if d.get("category", "dpr") == "dpr"]
     paths = [glob.glob(str(config.STORE / "uploads" / d["id"] / "*"))[0] for d in dpr]
     names = {p: d["name"] for p, d in zip(paths, dpr)}
@@ -129,7 +129,7 @@ def reverify(rid: str) -> ResponseReturnValue:
             new = load_run(nid)
             (config.STORE / "runs" / f"{nid}.json").unlink()
             new["id"] = rid
-            for k in ("approval", "support", "owner", "pinned", "showcase"):
+            for k in ("approval", "support", "owner", "owner_key", "pinned", "showcase"):
                 if k in old:
                     new[k] = old[k]
             save_run(rid, new)
@@ -137,7 +137,7 @@ def reverify(rid: str) -> ResponseReturnValue:
                 from ..verify.cross import cross_validate
 
                 cross_validate(load_run(rid), prof, prog)
-        after_verify(rid, oid)
+        after_verify(rid, oid, okey, llm)
         return {"run_id": rid}
 
     return {"job": jobs.start("verify", work)["id"]}

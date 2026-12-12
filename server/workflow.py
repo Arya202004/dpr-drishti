@@ -31,8 +31,8 @@ LEVEL_TITLES = {1: "Scrutiny desk", 2: "Technical review", 3: "Decision brief", 
 
 def _title(run: Dict[str, Any]) -> str:
     """Names of the DPR documents of a run, comma separated (a saved showcase carries its own title)."""
-    if run.get("showcase") and run.get("showcase_title"):
-        return str(run["showcase_title"])
+    if run.get("copy_title") or (run.get("showcase") and run.get("showcase_title")):
+        return str(run.get("copy_title") or run["showcase_title"])
     return ", ".join(d["name"] for d in run["docs"] if d.get("category", "dpr") == "dpr")[:120]
 
 
@@ -262,6 +262,7 @@ def brief(
         "timeline": audit_timeline(run),
         "changes": changes_since(run, since),
         "log_integrity": approval.verify_log(run),
+        "readonly": bool(run.get("showcase") or run.get("pinned")),
         "second_look": second_look(run) if level >= 2 else [],
         "final_gate": approval.final_gate(run) if level == 4 else None,
     }

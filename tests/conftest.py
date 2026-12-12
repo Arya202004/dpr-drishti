@@ -34,6 +34,17 @@ HEADERS_L3 = {"X-Officer": "hq-gm-cgm-tech", "X-Officer-Name": "Test Officer Thr
 HEADERS_L4 = {"X-Officer": "apex-chairman", "X-Officer-Name": "Test Chairman"}
 
 
+#: One person (one browser) signing in under several roles: the visitor id is what makes the runs theirs.
+VISITOR = "a1" * 16
+
+
+def token_headers(client, oid: str = HEADERS_L1["X-Officer"], name: str = "Test Officer", visitor: str = VISITOR) -> dict:
+    """Sign in through ``/api/login`` and return ``{Authorization: Bearer ...}`` headers."""
+    r = client.post("/api/login", json={"id": oid, "name": name, "visitor": visitor})
+    assert r.status_code == 200, r.json
+    return {"Authorization": "Bearer " + r.json["token"]}
+
+
 def wait_job(client, job_id: str, timeout: float = 120.0) -> dict:
     """Poll ``/api/jobs/<id>`` until the job is done and return its final record."""
     t0 = time.time()
@@ -55,13 +66,27 @@ def app():
 
 @pytest.fixture(scope="session")
 def client(app):
-    """A Flask test client."""
+    """A Flask test client that is signed in as the Level-1 officer (legacy header identity) unless a call overrides it.
+
+    Runs are owner-scoped, so the suite needs a default owner; tests of anonymous or other-role behaviour pass their
+    own headers or use :func:`anon_client`.
+    """
+    c = app.test_client()
+    c.environ_base.update({"HTTP_X_OFFICER": HEADERS_L1["X-Officer"], "HTTP_X_OFFICER_NAME": HEADERS_L1["X-Officer-Name"]})
+    return c
+
+
+@pytest.fixture(scope="session")
+def anon_client(app):
+    """A Flask test client with no identity at all."""
     return app.test_client()
 
 
-def make_demo_run(client) -> str:
-    """Run the bundled sample through the pipeline and return the new run id."""
-    job = client.post("/api/demo", json={"new": True}).json["job"]  # the sample is idempotent unless a new one is asked for
+def make_demo_run(client, headers: dict | None = None) -> str:
+    """Run the bundled sample through the pipeline and return the new run id (owned by ``headers``' officer)."""
+    if headers is None:
+        headers = HEADERS_L1 if os.environ.get("DRISHTI_ALLOW_HEADER_AUTH") == "1" else token_headers(client)
+    job = client.post("/api/demo", headers=headers, json={"new": True}).json["job"]  # the sample is idempotent unless a new one is asked for
     done = wait_job(client, job)
     assert done["error"] is None, done["error"]
     return done["result"]["run_id"]

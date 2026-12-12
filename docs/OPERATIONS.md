@@ -9,8 +9,16 @@ needs more: a single gunicorn worker, no queue service, no database, no autoscal
 pip install -r requirements.txt
 export GEMINI_API_KEY=...        # optional; without it every feature works rules-only
 export DRISHTI_SECRET=...        # signs sign-in tokens and keys the audit log (auto-generated under store/ if unset)
-gunicorn -w 1 --threads 8 -t 300 -b 0.0.0.0:8080 server.app:app
+gunicorn -w 1 --threads 8 -t 300 --keep-alive 75 --graceful-timeout 30 -b 0.0.0.0:8080 server.app:app
 ```
+
+Why these flags: the app runs one worker with threads because analysis jobs live in memory. `--keep-alive 75` keeps
+idle connections open longer than the proxy's idle reuse window; the gunicorn default (2 s) is shorter than Caddy's, so a
+reused connection could be closed just as Caddy sent a request on it, which showed up as an occasional `502` on the
+heartbeat. `-t 300` covers long analyses; `--graceful-timeout 30` lets running requests finish on restart. Do not add
+`--max-requests` (it would drop running jobs). The heartbeat (`POST /api/heartbeat`) is in memory only, with no
+disk access, and the browser sends it every 20 s and not from a hidden tab. In Caddy add, inside `reverse_proxy`:
+`transport http { keepalive_idle_conns_per_host 8 keepalive 30s }` and `lb_try_duration 5s` so one retry is invisible.
 
 `deploy/oracle-setup.sh` installs the same as a systemd service on an Ubuntu VM (keep the key in the service's
 environment file, never in the repository). Health check: `GET /api/health`; status page data: `GET /api/system/status`.
@@ -40,6 +48,9 @@ environment file, never in the repository). Health check: `GET /api/health`; sta
 | `OCR_ENABLED` | 1 | Tesseract fallback for scanned pages (needs the binary) |
 | `DRISHTI_WORKERS` | cpu-1 | PDF page workers |
 | `REPORT_AI_TIMEOUT` | 8 | seconds the report waits for an AI summary |
+| `AI_CALLS_PER_TOKEN_DAY` | 25 | AI calls one visitor may use per day; the UI shows when it is used |
+| `AI_CALLS_PER_IP_DAY` | 100 | AI calls per client IP per day |
+| `AI_RESERVE_CALLS` | 40 | part of `GEMINI_DAILY_CALLS` kept back for the team; visitors are paused once only this is left |
 
 ## AI quota maths (Gemini free tier, `GEMINI_DAILY_CALLS=200`)
 

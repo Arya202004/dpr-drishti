@@ -35,8 +35,9 @@ export default function App() {
   const me = useOfficer(); const route = useRoute(); const runId = route.params.runId || null;
   useEffect(() => {
     if (!me) return undefined;
-    const beat = () => api.post("/api/heartbeat", { run: runId, view: VIEW[route.name] || route.name }).catch(() => {});
-    beat(); const t = setInterval(beat, 5000); return () => clearInterval(t);
+    // Presence is a courtesy, not a feature: every 20 s, and never from a hidden tab, so an idle browser costs the server nothing.
+    const beat = () => { if (!document.hidden) api.post("/api/heartbeat", { run: runId, view: VIEW[route.name] || route.name }).catch(() => {}); };
+    beat(); const t = setInterval(beat, 20000); return () => clearInterval(t);
   }, [me, route.name, runId]);
   useEffect(() => { if (me && getToken()) api.get("/api/me").catch(() => {}); }, [me?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {

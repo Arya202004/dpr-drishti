@@ -9,14 +9,14 @@
 import { LuActivity, LuArrowLeft, LuArrowRight, LuBell, LuBookOpen, LuCheck, LuChevronDown, LuCircleAlert, LuCircleCheck, LuCircleX, LuClock3,
   LuCpu, LuDownload, LuEye, LuFileCheck2, LuFileText, LuHistory, LuHouse, LuInfo, LuLayers, LuLibrary, LuLoaderCircle, LuLogOut, LuMap, LuMoon,
   LuPlay, LuRoute, LuScanSearch, LuSearch, LuShieldCheck, LuSparkles, LuSun, LuTable2, LuTriangleAlert, LuUpload, LuUserRound, LuX, LuBadgeCheck,
-  LuPrinter, LuPin, LuGavel, LuInbox, LuChevronUp, LuChevronRight, LuExternalLink, LuLock, LuCompass } from "react-icons/lu";
+  LuPrinter, LuPin, LuGavel, LuInbox, LuChevronUp, LuChevronRight, LuExternalLink, LuLock, LuCompass, LuCopy } from "react-icons/lu";
 
 const ICONS = { activity: LuActivity, back: LuArrowLeft, next: LuArrowRight, bell: LuBell, book: LuBookOpen, check: LuCheck, down: LuChevronDown,
   alert: LuCircleAlert, ok: LuCircleCheck, fail: LuCircleX, clock: LuClock3, cpu: LuCpu, download: LuDownload, eye: LuEye, report: LuFileCheck2,
   file: LuFileText, history: LuHistory, home: LuHouse, info: LuInfo, layers: LuLayers, library: LuLibrary, spinner: LuLoaderCircle, logout: LuLogOut,
   map: LuMap, moon: LuMoon, play: LuPlay, route: LuRoute, scan: LuScanSearch, search: LuSearch, shield: LuShieldCheck, sparkles: LuSparkles, sun: LuSun,
   table: LuTable2, warn: LuTriangleAlert, upload: LuUpload, user: LuUserRound, close: LuX, verified: LuBadgeCheck, print: LuPrinter, pin: LuPin,
-  gavel: LuGavel, inbox: LuInbox, up: LuChevronUp, right: LuChevronRight, external: LuExternalLink, lock: LuLock, compass: LuCompass };
+  gavel: LuGavel, inbox: LuInbox, up: LuChevronUp, right: LuChevronRight, external: LuExternalLink, lock: LuLock, compass: LuCompass, copy: LuCopy };
 
 /** Icon names accepted by `<Icon name>`. */
 export const ICON_NAMES = Object.keys(ICONS);

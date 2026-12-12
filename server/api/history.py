@@ -10,7 +10,7 @@ from __future__ import annotations
 from flask.typing import ResponseReturnValue
 from flask import Blueprint, jsonify, request
 
-from .. import history
+from .. import access, history
 
 bp = Blueprint("history", __name__)
 
@@ -30,4 +30,4 @@ def history_list() -> ResponseReturnValue:
     if kind != "all" and kind not in history.KINDS:
         return {"error": "unknown kind", "kinds": list(history.KINDS)}, 400
     limit = min(100, max(1, request.args.get("limit", 20, type=int)))
-    return jsonify({"kind": kind, "items": history.recent(kind, limit)})
+    return jsonify({"kind": kind, "items": history.recent(kind, limit, access.principal())})

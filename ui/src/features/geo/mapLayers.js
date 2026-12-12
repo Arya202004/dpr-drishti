@@ -59,7 +59,7 @@ export function createPins(L, map, pins, { onOpen, cell = 92 }) {
   let visible = Object.fromEntries(SEVERITIES.map(s => [s, true]));
   let highlighted = null;
 
-  const MIN_GAP = 46;
+  const MIN_GAP = 60;
   const centroid = items => {
     const pts = items.map(p => map.latLngToContainerPoint([p.lat, p.lon]));
     return { x: pts.reduce((a, q) => a + q.x, 0) / pts.length, y: pts.reduce((a, q) => a + q.y, 0) / pts.length };
@@ -117,11 +117,11 @@ export function createPins(L, map, pins, { onOpen, cell = 92 }) {
     m.on("click", () => map.fitBounds(L.latLngBounds(items.map(p => [p.lat, p.lon])).pad(0.4), { maxZoom: 18 }));
   };
 
-  map.on("zoomend moveend", render);
+  map.on("zoomend moveend resize", render);
   render();
   return {
     setVisible: v => { visible = { ...v }; render(); },
     highlight: id => { highlighted = id; render(); },
-    remove: () => { map.off("zoomend moveend", render); g.remove(); },
+    remove: () => { map.off("zoomend moveend resize", render); g.remove(); },
   };
 }

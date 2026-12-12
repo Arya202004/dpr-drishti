@@ -16,7 +16,7 @@ import { createPortal } from "react-dom";
 import { Button } from "./ui";
 
 export const STEPS = [
-  { id: "upload", title: "Upload", body: "Drop the DPR and its technical schedules here. Files stay on the server; nothing is shared." },
+  { id: "upload", title: "Upload", body: "Drop the DPR and its technical schedules here. Your files stay on this server. AI is optional: when it is on, only short text excerpts (never the files, and no page images unless the operator enables that) go to the Gemini model; with AI off nothing is sent." },
   { id: "sample", title: "Or try the sample", body: "No documents handy? One click runs a built-in sample DPR with planted defects so you can see the whole flow." },
   { id: "review", title: "Verify", body: "Each observation is graded Critical, Major, Minor or Advisory with a confidence level. “Insufficient evidence” is a valid outcome." },
   { id: "evidence", title: "Decide", body: "Every claim opens the exact page, table, value and clause it came from. You decide: accept or dismiss." },

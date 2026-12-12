@@ -36,6 +36,9 @@ function ExplainButton({ finding, runId, onUpdated }) {
   const toast = useToast();
   if (finding.ai_observation) return null;
   if (!health?.ai) return <p className="tiny muted">AI explanations are off on this server; the rule-based review is unaffected.</p>;
+  const mine = sys?.ai?.visitor;
+  if (mine?.state === "allowance_used") return <p className="tiny muted">You have used today's AI allowance ({mine.allowance} calls per visitor). This observation keeps its rule-based wording and saved AI wording stays available; your allowance renews when the daily quota resets.</p>;
+  if (mine?.state === "reserve") return <p className="tiny muted">AI wording is paused for visitors today to keep a reserve for the team. The rule-based review and every saved analysis keep working.</p>;
   if (spent) return <p className="tiny muted">The AI wording allowance is used up for now. This observation keeps its rule-based wording; nothing else is affected.</p>;
   const run = async () => {
     setBusy(true);
@@ -44,7 +47,7 @@ function ExplainButton({ finding, runId, onUpdated }) {
     if (res.error) toast(res.error, { tone: "error" }); else onUpdated(res);
   };
   return <div><Button variant="secondary" size="sm" icon="sparkles" loading={busy} onClick={run}>Explain with AI</Button>
-    <span className="tiny muted"> Grounded in the evidence; may use today's AI quota.</span></div>;
+    <span className="tiny muted"> Grounded in the evidence. Sends this observation's text excerpt to the AI model; {mine ? `${mine.remaining} of ${mine.allowance} AI calls left today for you.` : "uses part of today's AI allowance."}</span></div>;
 }
 
 /** @param {object} props see module header. */
@@ -59,8 +62,8 @@ export default function EvidenceDrawer({ finding, list, onSelect, onClose, onDec
     const onKey = e => {
       if (typing(e) || e.ctrlKey || e.metaKey || e.altKey) return;
       const k = e.key.toLowerCase();
-      if (k === "a") { e.preventDefault(); onDecide(finding, "accept"); }
-      else if (k === "d") { e.preventDefault(); onDecide(finding, "dismiss"); }
+      if (k === "a" && onDecide) { e.preventDefault(); onDecide(finding, "accept"); }
+      else if (k === "d" && onDecide) { e.preventDefault(); onDecide(finding, "dismiss"); }
       else if (k === "j") { e.preventDefault(); go(1); }
       else if (k === "k") { e.preventDefault(); go(-1); }
     };
@@ -70,11 +73,11 @@ export default function EvidenceDrawer({ finding, list, onSelect, onClose, onDec
 
   const title = <span className="ed-title"><SeverityChip sev={finding.severity} /> <span style={{ color: SEV_TEXT[finding.severity] }} className="tnum">{finding.id}</span> <span className="ed-title-text">{finding.title}</span></span>;
   const footer = <DecisionBar finding={finding} position={idx >= 0 ? `${idx + 1} of ${list.length}` : ""} canPrev={idx > 0} canNext={idx >= 0 && idx < list.length - 1}
-    onDecide={d => onDecide(finding, d)} onPrev={() => go(-1)} onNext={() => go(1)} />;
+    onDecide={onDecide ? d => onDecide(finding, d) : undefined} onPrev={() => go(-1)} onNext={() => go(1)} />;
   return <Drawer open wide onClose={onClose} title={title} footer={footer}>
     <div className="ed-grid">
       <EvidenceDetails finding={finding} evidenceIndex={evIndex} onSelectEvidence={setEvIndex}
-        aiSlot={<>{run && <LocateLinks finding={finding} run={run} onGo={onGoTab} />}<ExplainButton finding={finding} runId={runId} onUpdated={onUpdated} /></>} />
+        aiSlot={<>{run && <LocateLinks finding={finding} run={run} onGo={onGoTab} />}{!(run && (run.showcase || run.pinned)) && <ExplainButton finding={finding} runId={runId} onUpdated={onUpdated} />}</>} />
       <PageViewer evidence={(finding.evidence || [])[evIndex]} />
     </div>
   </Drawer>;

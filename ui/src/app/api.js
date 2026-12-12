@@ -10,8 +10,12 @@
  * and `error` rewritten into plain language, so callers can test `res.error`. A 401 on a signed-in session
  * returns the user to the sign-in screen with a calm notice. Network failures reject.
  *
- * Exports: api.get/post/patch/del, pollJob, useApi, getOfficer, getToken, setOfficer, useOfficer,
- * takeSessionNotice.
+ * Many people sign in with the same role, so every browser also keeps a random visitor id (localStorage
+ * `visitor`) that is sent at sign-in; the server ties the analyses you create to it, so they stay yours across
+ * sign-ins and are never shown to other visitors.
+ *
+ * Exports: api.get/post/patch/del, pollJob, useApi, getOfficer, getToken, getVisitor, setOfficer, useOfficer,
+ * takeSessionNotice, cloneRun, download.
  */
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { friendlyError } from "./errors";
@@ -21,6 +25,18 @@ export const getOfficer = () => { try { return JSON.parse(localStorage.getItem("
 
 /** @returns {string} the bearer token of the current session ("" when none, e.g. header-auth development mode). */
 export const getToken = () => { try { return localStorage.getItem("token") || ""; } catch { return ""; } };
+
+/** @returns {string} this browser's visitor id (32 hex characters, created on first use). */
+export function getVisitor() {
+  try {
+    let v = localStorage.getItem("visitor");
+    if (!/^[0-9a-f]{32}$/.test(v || "")) {
+      v = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
+      localStorage.setItem("visitor", v);
+    }
+    return v;
+  } catch { return ""; }
+}
 
 const listeners = new Set();
 /**
@@ -92,6 +108,33 @@ export const api = {
   /** DELETE a resource. */
   del: url => call("DELETE", url),
 };
+
+/**
+ * Download a file from the API with the bearer token (a plain link cannot send it) and save it under the name the
+ * server chose. Used for every export, so owner-only runs can still be downloaded by their owner.
+ * @param {string} url API path, e.g. `/api/runs/<id>/export.xlsx`.
+ * @returns {Promise<{ok?:boolean, error?:string}>}
+ */
+export async function download(url) {
+  try {
+    const res = await fetch(url, { headers: authHeaders() });
+    if (!res.ok) { const d = await res.json().catch(() => ({})); return { error: friendlyError(d.error, res.status, d) }; }
+    const blob = await res.blob();
+    const m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(res.headers.get("content-disposition") || "");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = m ? decodeURIComponent(m[1]) : url.split("?")[0].split("/").pop();
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    return { ok: true };
+  } catch { return { error: "The download could not be completed. Check the connection and try again." }; }
+}
+
+/**
+ * Make the signed-in user an owned, editable copy of a (read-only) analysis.
+ * @param {string} runId Analysis to copy.
+ * @returns {Promise<{ok?:boolean, run_id?:string, title?:string, error?:string}>}
+ */
+export const cloneRun = runId => api.post(`/api/runs/${runId}/clone`, {});
 
 /**
  * Poll a background job until done.

@@ -21,7 +21,7 @@ flowchart LR
 
 | Stage | Package | Input | Output |
 |---|---|---|---|
-| Ingest | `server/ingest`, `server/cv` | PDF, DOCX, XLSX, PPTX, KML/KMZ, DXF, CSV | `doc`: pages with lines, tables, captions, flags (hidden text, scanned, drawing sheet); cached by content hash |
+| Ingest | `server/ingest`, `server/cv` | PDF, DOCX, XLSX, KML/KMZ, DXF, CSV | `doc`: pages with lines, tables, captions, flags (hidden text, scanned, drawing sheet); cached by content hash |
 | Intel | `server/intel` | `doc` | outline (TOC/chapters), facts (design speed, widths, costs ...), IRC/MoRTH citations, formulae, chainages |
 | Verify | `server/verify` (checks_*) | analysed DPR + compliance profile | findings with severity, confidence, evidence (docid, page, bbox, quote, value) and the requirement relied on |
 | Cross-validate | `server/verify/cross.py` | run + supporting documents | cross-document and per-document findings; parameter matrix; schedule-anchored structure checks |

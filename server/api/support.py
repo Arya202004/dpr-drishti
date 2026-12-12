@@ -27,7 +27,8 @@ from .state import (
     ingest_support,
     llm_from_req,
     load_run,
-    officer_id,
+    owner_ctx,
+    settle_ai,
     run_lock,
     save_run,
     save_upload,
@@ -91,7 +92,7 @@ def cross_run(rid: str) -> ResponseReturnValue:
     Returns ``{job}``; on completion notifies all officers with the anomaly count.
     """
     prof = load_profile(load_run(rid)["profile_id"])
-    oid = officer_id()
+    oid, okey = owner_ctx()
 
     def work(prog):
         with run_lock(rid):
@@ -103,7 +104,7 @@ def cross_run(rid: str) -> ResponseReturnValue:
             "cross",
             rid,
             f"Cross-validation against the technical schedules is complete: {n} anomalies / discrepancies reported.",
-            to="all",
+            to=[okey] if okey else [],
             by=oid,
         )
         return {"run_id": rid}
@@ -122,6 +123,7 @@ def drawing_ocr(rid: str) -> ResponseReturnValue:
     b = request.get_json(silent=True) or {}
     limit = int(b.get("limit") or 8)
     ids = [d["id"] for d in run["docs"] if d.get("category") == "drawings" or b.get("all")]
+    g0 = llm_from_req()  # built here: the job thread has no request to identify the visitor from
 
     def work(prog):
         res = {}
@@ -135,7 +137,7 @@ def drawing_ocr(rid: str) -> ResponseReturnValue:
                 limit,
                 lambda s, p, m: prog("ocr", (i + p) / max(1, len(ids)), f"{doc['name'][:30]} · {m}"),
             )
-            g = llm_from_req()
+            g = g0
             if g.enabled:
                 ai = cv_engines.ai_read_document(
                     doc,
@@ -143,6 +145,7 @@ def drawing_ocr(rid: str) -> ResponseReturnValue:
                     6,
                     lambda s, p, m: prog("ai", (i + p) / max(1, len(ids)), f"{doc['name'][:30]} · {m}"),
                 )
+                settle_ai(g)
                 if ai:
                     with run_lock(rid):
                         r2 = load_run(rid)

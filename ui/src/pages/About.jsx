@@ -31,6 +31,8 @@ const LIMITS = [
   "Drawing geometry is not interpreted: drawings are used for sheet metadata, chainage ranges and the places where evidence sits.",
   "The 3D corridor uses flat terrain with an exaggerated road width; it is orientation help, not a survey.",
   "Sign-in is a demonstration (role and name). Production use needs NHAI single sign-on.",
+  "Your analyses are private to you. The saved sample analyses are read only for everyone; use 'Make my copy' to decide, forward or approve on a sample.",
+  "Observation wording, quotes and AI explanations are in English; the Hindi interface translates the screen labels only.",
 ];
 const API = [
   ["GET", "/api/health", "Liveness and whether AI is configured"], ["GET", "/api/system/status", "AI quota, queue, store and privacy facts"],
@@ -38,6 +40,7 @@ const API = [
   ["GET", "/api/runs/<id>", "Full run: findings, evidence, verdict"], ["PATCH", "/api/runs/<id>/findings/<fid>", "Accept or dismiss an observation"],
   ["GET", "/api/runs/<id>/approval/brief?level=N", "Per-level approval brief"], ["GET", "/api/history", "Saved analyses"],
   ["GET", "/api/runs/<id>/export.csv", "Observations as CSV (also .xlsx, .docx, .kmz)"],
+  ["POST", "/api/runs/<id>/clone", "Make your own editable copy of a saved (read-only) analysis"],
 ];
 
 /** A titled anchor section. */
@@ -62,14 +65,15 @@ function Privacy() {
   const { data } = useApi("/api/system/status");
   const sent = data?.privacy?.sent_to_gemini, not = data?.privacy?.not_sent;
   const images = data?.privacy?.send_images ?? data?.ai?.send_images;
+  const aiOn = data?.ai ? data.ai.enabled !== false : null;
   return <>
-    <p>Uploaded documents stay on this server. A language model (Google Gemini) is optional; when it is switched off nothing leaves the server at all.</p>
-    <h3>When the language model is on, only short text excerpts are sent</h3>
-    <ul>{(sent || ["Observation title, calculation facts and up to three quoted evidence lines, to draft plain-language wording (on demand)", "A few page-text chunks, to extract values the keyword reader could not interpret", "The summary facts of a review, to draft the executive summary"]).map(s => <li key={s}>{s}</li>)}</ul>
+    <p>Your uploaded files stay on this server. The language model (Google Gemini) is <strong>optional</strong>: when it is not configured, paused, or your daily allowance is used, nothing from your documents is sent anywhere and every check still runs.{aiOn != null && <> On this server AI is currently <strong>{aiOn ? "on" : "off"}</strong>.</>}</p>
+    <h3>When AI is on, only these text excerpts are sent</h3>
+    <ul>{(sent || ["Extracted text of up to four pages at a time, for pages the rule reader cannot interpret", "An observation's title, description and up to three quoted evidence lines, to draft plain-language wording", "The figures of a review, to draft the optional summary"]).map(s => <li key={s}>{s}</li>)}</ul>
     <h3>Never sent</h3>
-    <ul>{(not || ["Uploaded files as files", "Officer names, decisions or the audit log"]).map(s => <li key={s}>{s}</li>)}</ul>
+    <ul>{(not || ["Uploaded files themselves", "Names or roles of officers"]).map(s => <li key={s}>{s}</li>)}</ul>
     <p><strong>Page images</strong> (drawings, scanned pages) are sent only if the operator sets <code>AI_SEND_IMAGES=1</code>. Default: off. On this server it is currently <strong>{images ? "ON" : "OFF"}</strong>.</p>
-    <p className="small muted">Every AI-written sentence is discarded unless each number in it appears in the cited evidence, and identical requests are cached so they are not sent twice.</p>
+    <p className="small muted">Every AI-written sentence is discarded unless each number in it appears in the cited evidence, and identical requests are cached so they are not sent twice. Each visitor has a daily AI allowance so that everyone gets a turn; saved analyses never call the model.</p>
   </>;
 }
 

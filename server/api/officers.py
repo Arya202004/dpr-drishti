@@ -7,13 +7,16 @@
 
 from __future__ import annotations
 
+import secrets
 import time
 
 from flask.typing import ResponseReturnValue
 from flask import Blueprint, jsonify, request
 
-from .. import approval, auth, officers
-from .state import current_officer, load_run, recent_run_ids
+import re
+
+from .. import access, approval, auth, officers
+from .state import current_officer, load_run
 
 bp = Blueprint("officers", __name__)
 
@@ -26,9 +29,13 @@ def officers_list() -> ResponseReturnValue:
 
 @bp.post("/api/login")
 def login() -> ResponseReturnValue:
-    """Demo sign-in. Body ``{id, name}``; returns the officer record plus a signed 12-hour bearer token.
+    """Demo sign-in. Body ``{id, name, visitor?}``; returns the officer record plus a signed 12-hour bearer token.
 
-    Response: ``{...officer, officer:{...}, token, expires_at, expires_in}``. 400 ``{error, code:"bad_login"}`` for
+    ``visitor`` is a random id the browser keeps (16-64 hex characters): it makes the analyses you create yours alone
+    even though many people sign in with the same role. Without it the server mints one and returns it, so a client that
+    stores ``visitor`` keeps its runs across sign-ins.
+
+    Response: ``{...officer, officer:{...}, token, visitor, expires_at, expires_in}``. 400 ``{error, code:"bad_login"}`` for
     an unknown role or an empty / over-long name. Send ``Authorization: Bearer <token>`` afterwards.
     """
     b = request.get_json(silent=True, force=True)
@@ -39,8 +46,11 @@ def login() -> ResponseReturnValue:
         o = officers.login(str(b.get("id", "")), name)
     except ValueError as e:
         return {"error": str(e), "code": "bad_login"}, 400
-    token, exp = auth.issue_token(o["id"], o["name"])
-    return jsonify({**o, "officer": o, "token": token, "expires_at": exp, "expires_in": exp - int(time.time())})
+    vid = str(b.get("visitor", "")).strip().lower()
+    if not re.fullmatch(r"[0-9a-f]{16,64}", vid):
+        vid = secrets.token_hex(16)
+    token, exp = auth.issue_token(o["id"], o["name"], vid=vid)
+    return jsonify({**o, "officer": o, "token": token, "visitor": vid, "expires_at": exp, "expires_in": exp - int(time.time())})
 
 
 @bp.get("/api/me")
@@ -91,7 +101,7 @@ def visit() -> ResponseReturnValue:
 def notifications() -> ResponseReturnValue:
     """Notifications addressed to the calling officer: ``{items:[...], unread:int}``."""
     o, _ = current_officer()
-    return jsonify(officers.notes_for(o["id"]) if o else {"items": [], "unread": 0})
+    return jsonify(officers.notes_for(o["id"], auth.owner_key()) if o else {"items": [], "unread": 0})
 
 
 @bp.post("/api/notifications/read")
@@ -99,11 +109,11 @@ def notifications_read() -> ResponseReturnValue:
     """Mark all of the officer's notifications as read."""
     o, _ = current_officer()
     if o:
-        officers.mark_read(o["id"])
+        officers.mark_read(o["id"], auth.owner_key())
     return {"ok": True}
 
 
 @bp.get("/api/dashboard")
 def dashboard() -> ResponseReturnValue:
-    """Officer-by-officer progress board plus the 12 most recent runs' approval status."""
-    return jsonify(officers.dashboard(load_run, recent_run_ids(12)))
+    """Officer-by-officer progress board plus the approval status of the 12 most recent runs the caller may open."""
+    return jsonify(officers.dashboard(load_run, access.visible_ids(access.principal(), 12)))

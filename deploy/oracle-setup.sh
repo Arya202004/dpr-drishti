@@ -24,7 +24,7 @@ User=$USER
 WorkingDirectory=$HOME/dpr-drishti
 EnvironmentFile=$HOME/dpr-drishti.env
 Environment=PORT=8080
-ExecStart=$HOME/dpr-drishti/.venv/bin/gunicorn -w 1 --threads 8 -t 300 -b 0.0.0.0:8080 server.app:app
+ExecStart=$HOME/dpr-drishti/.venv/bin/gunicorn -w 1 --threads 8 -t 300 --keep-alive 75 --graceful-timeout 30 -b 0.0.0.0:8080 server.app:app
 Restart=always
 [Install]
 WantedBy=multi-user.target

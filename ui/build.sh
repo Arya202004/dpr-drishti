@@ -16,7 +16,7 @@ rm -rf dist && mkdir -p dist
 "$ESBUILD" src/main.jsx --bundle --splitting --format=esm --minify --jsx=automatic --loader:.js=jsx \
   --entry-names=main --chunk-names=chunks/[name]-[hash] --define:process.env.NODE_ENV='"production"' \
   --target=es2020 --outdir=dist --log-level=warning || exit 1
-cp src/index.html src/favicon.svg src/favicon-32.png src/icon-192.png src/logo.png dist/
+cp src/index.html src/theme-boot.js src/favicon.svg src/favicon-32.png src/icon-192.png src/logo.png dist/
 [ -d src/vendor ] && cp -r src/vendor dist/vendor
 [ -n "$VENDOR_DIR" ] && [ -d "$VENDOR_DIR" ] && mkdir -p dist/vendor && cp -r "$VENDOR_DIR"/. dist/vendor/
 echo "built: $(du -sk dist | cut -f1) KB, $(ls dist/chunks 2>/dev/null | wc -l) chunks"

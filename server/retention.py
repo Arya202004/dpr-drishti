@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import pathlib
 import shutil
+import threading
 import time
 from typing import Any, Dict, Iterable, Set, Tuple
 
@@ -26,6 +27,7 @@ from . import config
 
 _GRACE_SECS = 6 * 3600
 _usage_cache: Tuple[float, Dict[str, Any]] = (0.0, {})
+_refreshing = False
 
 
 def _dir_bytes(p: pathlib.Path) -> int:
@@ -143,27 +145,43 @@ def prune(keep_runs: int | None = None, max_mb: int | None = None) -> Dict[str, 
     }
 
 
+def _measure() -> Dict[str, Any]:
+    """Walk the store once (slow on a big disk, so never on a request thread after the first call)."""
+    from . import access
+
+    runs = list((config.STORE / "runs").glob("*.json"))
+    pinned = sum(1 for f in runs if (access.meta(f.stem) or {}).get("showcase"))
+    return {
+        "runs": len(runs),
+        "pinned": pinned,
+        "mb": round(_dir_bytes(config.STORE) / 1048576, 1),
+        "max_mb": config.STORE_MAX_MB,
+    }
+
+
+def _refresh() -> None:
+    """Background refresh of the usage figures; a failure keeps the previous numbers."""
+    global _usage_cache, _refreshing
+    try:
+        _usage_cache = (time.time(), _measure())
+    except Exception:
+        pass
+    finally:
+        _refreshing = False
+
+
 def usage() -> Dict[str, Any]:
-    """Return ``{runs, pinned, mb, max_mb}``; the size walk is cached for 30 s."""
-    global _usage_cache
-    now = time.time()
-    if now - _usage_cache[0] > 30:
-        runs = list((config.STORE / "runs").glob("*.json"))
-        pinned = 0
-        for f in runs:
-            try:
-                pinned += bool(json.loads(f.read_text(encoding="utf-8")).get("pinned"))
-            except Exception:
-                pass
-        _usage_cache = (
-            now,
-            {
-                "runs": len(runs),
-                "pinned": pinned,
-                "mb": round(_dir_bytes(config.STORE) / 1048576, 1),
-                "max_mb": config.STORE_MAX_MB,
-            },
-        )
+    """Return ``{runs, pinned, mb, max_mb}``.
+
+    The first call measures synchronously; afterwards stale figures (older than 30 s) are returned immediately while a
+    background thread refreshes them, so polling ``/api/system/status`` can never stall a request behind a disk walk.
+    """
+    global _refreshing
+    if not _usage_cache[1]:
+        _refresh()
+    elif time.time() - _usage_cache[0] > 30 and not _refreshing:
+        _refreshing = True
+        threading.Thread(target=_refresh, daemon=True, name="usage-refresh").start()
     return dict(_usage_cache[1])
 
 

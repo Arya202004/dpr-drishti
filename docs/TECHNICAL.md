@@ -17,7 +17,7 @@ exports.
 
 | Layer | Package | Role |
 |---|---|---|
-| ingest | `server/ingest`, `server/cv` | Read PDF, DOCX, XLSX, PPTX, DXF, KML / KMZ / CSV into one page-and-table model; page visuals; optional OCR |
+| ingest | `server/ingest`, `server/cv` | Read PDF, DOCX, XLSX, DXF (PPTX only as a supporting document), KML / KMZ / CSV into one page-and-table model; page visuals; optional OCR |
 | intel | `server/intel` | Outline, design-parameter facts, code citations, chainages, structures |
 | verify | `server/verify` | Checks, severity calibration, evidence linking, cross-document validation |
 | llm | `server/llm` | Gemini client, quota, circuit breaker, cache, grounding guards |

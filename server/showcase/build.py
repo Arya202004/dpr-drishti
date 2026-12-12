@@ -42,7 +42,13 @@ def main() -> None:
         # bind the real store; re-run in a clean child process that starts with the throw-away store.
         import subprocess
 
-        env = dict(os.environ, DRISHTI_BUILD_CHILD="1", DRISHTI_STORE=tempfile.mkdtemp(prefix="drishti_showcase_"))
+        env = dict(
+            os.environ,
+            DRISHTI_BUILD_CHILD="1",
+            DRISHTI_STORE=tempfile.mkdtemp(prefix="drishti_showcase_"),
+            AI_RESERVE_CALLS="0",  # the build is the operator: visitor protections must not apply to it
+            AI_CALLS_PER_TOKEN_DAY="1000",
+        )
         sys.exit(subprocess.call([sys.executable, "-m", "server.showcase.build"], env=env, cwd=str(HERE.parent.parent)))
     os.environ.setdefault("DRISHTI_STORE", tempfile.mkdtemp(prefix="drishti_showcase_"))
     os.environ.pop("DRISHTI_MOCK_LLM", None)
@@ -53,12 +59,13 @@ def main() -> None:
 
     app = create_app()
     c = app.test_client()
-    job = _wait(c, c.post("/api/demo").json["job"])
+    build = {"X-Officer": "piu-manager", "X-Officer-Name": "Build"}
+    job = _wait(c, c.post("/api/demo", headers=build, json={"new": True}).json["job"])
     rid = job["result"]["run_id"]
     if os.environ.get("GEMINI_API_KEY"):
         # explanations are a mutating call, so sign in as the build officer (header auth is enabled above)
-        c.post(f"/api/runs/{rid}/explain-top", headers={"X-Officer": "piu-manager", "X-Officer-Name": "Build"})
-    run = c.get(f"/api/runs/{rid}").json
+        c.post(f"/api/runs/{rid}/explain-top", headers=build)
+    run = c.get(f"/api/runs/{rid}", headers=build).json
     # label the snapshot AI-enriched only if at least one observation really carries an AI explanation
     ai = any(f.get("ai_observation") for f in run["findings"])
     run.pop("verdict", None)
@@ -80,6 +87,7 @@ def main() -> None:
                 "ai": {"used": ai, "mode": "gemini" if ai else "rules-only"},
                 "ai_state_at_run": "ok" if ai else "off",
                 "owner": "",
+                "owner_key": "",
             }
         )
         for s in r.get("support", []):
@@ -128,7 +136,7 @@ def main() -> None:
         headers=l2,
         json={"note": "Technical review: schedule and structure mismatches verified."},
     )
-    run2 = c.get(f"/api/runs/{rid}").json
+    run2 = c.get(f"/api/runs/{rid}", headers=l1).json
     run2.pop("verdict", None)
     finish(
         run2,

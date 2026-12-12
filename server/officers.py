@@ -5,7 +5,9 @@
 @stability stable
 
 Sign-in is a demo (role plus name, no password); a production deployment would sit behind the
-organisation's single sign-on. State is kept in ``store/activity.json`` under a lock.
+organisation's single sign-on. Notifications and visits are kept in ``store/activity.json`` under a lock.
+Presence (who is online) is deliberately **in memory only**: the browser pings every ~20 s, and a disk write per ping
+made that endpoint slower than it needs to be; presence is worthless after a restart anyway.
 """
 
 from __future__ import annotations
@@ -16,7 +18,9 @@ import json, time, threading, uuid, re, os
 from . import config, approval
 
 LOCK = threading.RLock()
-ONLINE_SECS = 20
+ONLINE_SECS = 45  # the browser pings every 20 s
+_PRESENCE: Dict[str, Dict[str, Any]] = {}
+_PRES_LOCK = threading.Lock()
 
 
 def _slug(s):
@@ -93,9 +97,8 @@ def login(oid: str, name: str) -> Dict[str, Any]:
         raise ValueError("Unknown role")
     if not name.strip():
         raise ValueError("Enter your name")
-    with LOCK:
-        d = _load()
-        d["presence"][oid] = {
+    with _PRES_LOCK:
+        _PRESENCE[oid] = {
             "name": name.strip(),
             "last_seen": time.time(),
             "online": True,
@@ -103,7 +106,6 @@ def login(oid: str, name: str) -> Dict[str, Any]:
             "view": None,
             "login_at": time.strftime("%H:%M"),
         }
-        _save(d)
     return {**o, "name": name.strip()}
 
 
@@ -116,11 +118,9 @@ def logout(oid: str) -> None:
     Returns:
         None
     """
-    with LOCK:
-        d = _load()
-        if oid in d["presence"]:
-            d["presence"][oid]["online"] = False
-        _save(d)
+    with _PRES_LOCK:
+        if oid in _PRESENCE:
+            _PRESENCE[oid]["online"] = False
 
 
 def heartbeat(oid: str, name: str, run: Optional[str], view: Optional[str]) -> None:
@@ -137,9 +137,8 @@ def heartbeat(oid: str, name: str, run: Optional[str], view: Optional[str]) -> N
     """
     if not get(oid):
         return
-    with LOCK:
-        d = _load()
-        p = d["presence"].setdefault(oid, {"login_at": time.strftime("%H:%M")})
+    with _PRES_LOCK:  # memory only: no file read, no file write, no waiting on other requests' I/O
+        p = _PRESENCE.setdefault(oid, {"login_at": time.strftime("%H:%M")})
         p.update(
             {
                 "name": name or p.get("name", ""),
@@ -149,7 +148,6 @@ def heartbeat(oid: str, name: str, run: Optional[str], view: Optional[str]) -> N
                 "view": view,
             }
         )
-        _save(d)
 
 
 def visit(oid: str, run: Optional[str], tab: str) -> None:
@@ -188,6 +186,12 @@ def ids_at_stage(stage_idx: int) -> List[str]:
         Officer ids.
     """
     return [o["id"] for o in directory() if o["stage_idx"] == stage_idx]
+
+
+def ids_for_roles(roles: Any) -> List[str]:
+    """Ids of the officer roles whose role name is in ``roles`` (used to tell the people who handled a run)."""
+    wanted = set(roles)
+    return [o["id"] for o in directory() if o["role"] in wanted]
 
 
 def last_visit_ts(oid: str, run: str) -> float:
@@ -236,18 +240,25 @@ def notify(
         _save(d)
 
 
-def notes_for(oid: str) -> Dict[str, Any]:
+def notes_for(oid: str, key: Optional[str] = None) -> Dict[str, Any]:
     """Notifications addressed to an officer, newest first (at most 40).
 
     Args:
-        oid: Role id.
+        oid: Role id (notes sent to everyone at a level are addressed by role id).
+        key: Ownership key (visitor id) - notes about the visitor's own runs are addressed to it, and the read marker
+            is kept per visitor so role-mates do not clear each other's unread badge.
 
     Returns:
         {items, unread}.
     """
     d = _load()
-    last = d["read"].get(oid, 0)
-    mine = [n for n in d["notes"] if n["to"] == "all" or (isinstance(n["to"], list) and oid in n["to"])]
+    me = key or oid
+    last = d["read"].get(me, 0)
+    mine = [
+        n
+        for n in d["notes"]
+        if n["to"] == "all" or (isinstance(n["to"], list) and (oid in n["to"] or me in n["to"]))
+    ]
     mine = sorted(mine, key=lambda n: -n["ts"])[:40]
     return {
         "items": [dict(n, unread=n["ts"] > last) for n in mine],
@@ -255,18 +266,19 @@ def notes_for(oid: str) -> Dict[str, Any]:
     }
 
 
-def mark_read(oid: str) -> None:
+def mark_read(oid: str, key: Optional[str] = None) -> None:
     """Mark all notifications as read for an officer.
 
     Args:
         oid: Role id.
+        key: Ownership key (visitor id); the read marker is stored under it when given.
 
     Returns:
         None
     """
     with LOCK:
         d = _load()
-        d["read"][oid] = time.time()
+        d["read"][key or oid] = time.time()
         _save(d)
 
 
@@ -341,13 +353,15 @@ def dashboard(load_run_fn: Callable[[str], Dict[str, Any]], list_runs_fn: List[s
         {officers, runs, stages, now}.
     """
     d = _load()
+    with _PRES_LOCK:
+        presence = {k: dict(v) for k, v in _PRESENCE.items()}
     now = time.time()
     runs = {r["id"]: r for r in (load_run_fn(i) for i in list_runs_fn)}
     for r in runs.values():
         approval.init(r)
     rows = []
     for o in directory():
-        p = d["presence"].get(o["id"])
+        p = presence.get(o["id"])
         online = bool(p and p.get("online") and now - p.get("last_seen", 0) < ONLINE_SECS)
         touched = [rid for rid in runs if o["id"] in d["visits"].get(rid, {})]
         assigned = [

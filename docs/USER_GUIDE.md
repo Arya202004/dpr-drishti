@@ -22,7 +22,7 @@ practise.
 
 ## 2. Review a DPR
 
-**Upload.** On Home, drop the DPR into the DPR box (PDF, DOCX, XLSX or PPTX). Technical schedules can go in the second
+**Upload.** On Home, drop the DPR into the DPR box (PDF, DOCX or XLSX). Technical schedules can go in the second
 box. You can add a BOQ, drawings and the alignment file later from *Supporting documents*. Press **Analyse**.
 
 **Watch the progress.** The stages are named (reading, tables, checks, cross-validation). Large DPRs take longer; if

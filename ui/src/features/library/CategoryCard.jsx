@@ -6,7 +6,8 @@
  * One supporting-document category in the Library: title and hint, a drop zone, the documents already
  * uploaded (with extraction stats, observation count and delete), and the section's "Recent analyses".
  *
- * Props: category {id,label,hint}, run, files (support items), busy, onUpload(files), onDelete(docId).
+ * Accepted types come from the server (app/uploads.js). Props: category {id,label,hint}, run, files (support items), busy,
+ * onUpload(files), onDelete(docId), readOnly (saved showcase analyses: no uploads or deletes).
  */
 import { Button, Card, Chip, Icon } from "../../app/ui";
 import RecentAnalyses from "../../app/RecentAnalyses";
@@ -14,8 +15,6 @@ import { DropZone } from "../../pages/home/Upload";
 
 /** History kind used for each category's Recent analyses. */
 export const HISTORY_KIND = { reports: "reports", schedules: "schedules", drawings: "drawings", boq: "boq", alignment: "alignment", other: "other" };
-
-const ACCEPT = ".pdf,.docx,.xlsx,.xlsm,.pptx,.kml,.kmz,.dxf,.csv";
 
 /** One uploaded document row. */
 function DocCard({ s, run, onDelete, disabled }) {
@@ -31,14 +30,14 @@ function DocCard({ s, run, onDelete, disabled }) {
 }
 
 /** @param {{category:{id:string,label:string,hint:string}, run:object, files:object[], busy:boolean, onUpload:Function, onDelete:Function}} props */
-export default function CategoryCard({ category, run, files, busy, onUpload, onDelete }) {
+export default function CategoryCard({ category, run, files, busy, onUpload, onDelete, readOnly }) {
   return <Card className="lib-cat" aria-labelledby={`cat-${category.id}`}>
     <h2 className="h-card" id={`cat-${category.id}`}><Icon name="layers" /> {category.label}{files.length > 0 && <Chip tone="ok" icon="check">{files.length}</Chip>}</h2>
     <p className="small muted lib-hint">{category.hint}</p>
-    <DropZone id={`drop-${category.id}`} label={`Add to ${category.label}`} accept={ACCEPT} hint="Drag & drop or click · several files allowed"
+    <DropZone id={`drop-${category.id}`} label={`Add to ${category.label}`} slot="support" disabled={readOnly} hint={readOnly ? "Saved analyses are read only - make your copy to add documents" : undefined}
       onFiles={fs => !busy && onUpload(fs)} />
     {files.length > 0 && <ul className="lib-docs" aria-label={`${category.label}: uploaded documents`}>
-      {files.map(s => <DocCard key={s.id} s={s} run={run} onDelete={onDelete} disabled={busy} />)}</ul>}
+      {files.map(s => <DocCard key={s.id} s={s} run={run} onDelete={onDelete} disabled={busy || readOnly} />)}</ul>}
     <RecentAnalyses kind={HISTORY_KIND[category.id] || "support"} limit={2} emptyText="No saved analyses for this type yet." />
   </Card>;
 }

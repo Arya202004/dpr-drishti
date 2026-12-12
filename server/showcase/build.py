@@ -74,7 +74,8 @@ def main() -> None:
             }
         )
         for s in r.get("support", []):
-            s["path"] = "demo:" + pathlib.Path(s["path"]).name
+            # the API no longer exposes server paths, so map the bundled demo files by category
+            s["path"] = "demo:" + {"schedules": "demo_schedule.xlsx", "alignment": "demo_alignment.kmz"}.get(s.get("category"), "")
         (HERE / ("sample_full.json" if rid_.endswith("01") else "sample_workflow.json")).write_text(
             json.dumps(r, indent=1), encoding="utf-8"
         )

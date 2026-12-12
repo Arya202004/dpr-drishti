@@ -1,5 +1,5 @@
 {
- "ai_state_at_run": "off",
+ "ai_state_at_run": "ok",
  "approval": {
   "current": 0,
   "log": [],
@@ -39,7 +39,7 @@
   ],
   "state": "in_progress"
  },
- "created": "2026-12-13 03:40",
+ "created": "2026-12-12 22:27",
  "cross": {
   "categories": [
    {
@@ -170,7 +170,7 @@
    ],
    "observations": 5
   },
-  "updated": "2026-12-13 03:40"
+  "updated": "2026-12-12 22:27"
  },
  "cross_stale": false,
  "disclaimer": "All machine-generated observations are for review by the NHAI officer and do not constitute approval or rejection.",
@@ -231,6 +231,8 @@
  "findings": [
   {
    "action": "Recompute the flagged lines from their quantity and rate and correct the amount (or the quantity / rate if the amount is right); then refresh every abstract that sums these lines.",
+   "ai_action": "Recompute and correct all line item amounts to match quantity multiplied by rate.",
+   "ai_observation": "1 of 6 priced lines do not equal quantity \u0015 rate, with the worst line stated at 85,000,000.00 against a recomputed 81,000,000.00. The total absolute difference is 4,000,000.00.",
    "category": "Arithmetic",
    "check": "estimate.line_amount",
    "confidence": 0.9,
@@ -291,6 +293,8 @@
   },
   {
    "action": "Correct the total or the line items and re-issue the table; check that dependent summaries use the corrected figure.",
+   "ai_action": "Verify and reconcile the column total with the sum of all individual items.",
+   "ai_observation": "The stated total civil cost is 340,000,000.00, whereas the recomputed sum of the 6 rows is 331,850,000.00, resulting in a difference of +8,150,000.00.",
    "category": "Arithmetic",
    "check": "arith.column_total",
    "confidence": 0.85,
@@ -351,6 +355,8 @@
   },
   {
    "action": "Reconcile the values across chapters/documents and cite one source.",
+   "ai_action": "Clarify and rectify the conflicting civil construction cost figures across the document.",
+   "ai_observation": "Civil construction cost appears with different values of 185 crore and 34 crore, which are 5.44 times apart.",
    "category": "Consistency",
    "check": "consistency.civil_cost",
    "confidence": 0.7,
@@ -411,6 +417,8 @@
   },
   {
    "action": "Confirm the correct start/end chainage and correct running headers / titles / schedules.",
+   "ai_action": "Ensure consistent project chainages are stated throughout the report.",
+   "ai_observation": "The declared project extent 'from km \u2013 to km \u2013' differs across the document as 10\u201322 and 10\u201321.2.",
    "category": "Consistency",
    "check": "chainage.extent_conflict",
    "confidence": 0.8,
@@ -479,6 +487,8 @@
   },
   {
    "action": "Correct the length or chainages.",
+   "ai_action": "Correct the stated length to match the actual chainage difference.",
+   "ai_observation": "For chainage 14+200 to 18+600, the stated length is 4000 while the chainage difference is 4.400 km (4400 m).",
    "category": "Arithmetic",
    "check": "chainage.length_mismatch",
    "confidence": 0.8,
@@ -525,6 +535,8 @@
   },
   {
    "action": "Correct the length or chainages.",
+   "ai_action": "Correct the stated length to match the actual chainage difference.",
+   "ai_observation": "For chainage 16+800 to 19+300, the stated length is 1800 while the chainage difference is 2.500 km (2500 m).",
    "category": "Arithmetic",
    "check": "chainage.length_mismatch",
    "confidence": 0.8,
@@ -570,6 +582,8 @@
   },
   {
    "action": "Correct the length or chainages.",
+   "ai_action": "Correct the stated length to match the actual chainage difference.",
+   "ai_observation": "For chainage 12+000 to 13+500, the stated length is 900 while the chainage difference is 1.500 km (1500 m).",
    "category": "Arithmetic",
    "check": "chainage.length_mismatch",
    "confidence": 0.8,
@@ -615,6 +629,8 @@
   },
   {
    "action": "Check the radius, deflection angle and length columns; correct the curve schedule and dependent alignment data.",
+   "ai_action": "Recalculate and correct the curve length based on the radius and delta values.",
+   "ai_observation": "For R=900 m and \u0394=29.3\u0010, the curve length should be 460.2 m, but the table states 520 m, deviating by more than 3%.",
    "category": "Technical validation",
    "check": "geometry.curve_length",
    "confidence": 0.7,
@@ -652,6 +668,8 @@
   },
   {
    "action": "Reconcile the summary with the structures table and the structures schedule.",
+   "ai_action": "Reconcile the pipe culvert count between the text and the structures table.",
+   "ai_observation": "The text states 6 pipe culverts, but the structures table lists 7 pipe culverts.",
    "category": "Consistency",
    "check": "consistency.structure_count",
    "confidence": 0.7,
@@ -721,6 +739,8 @@
   },
   {
    "action": "Confirm the intended value, or state the section / element each value applies to.",
+   "ai_action": "Confirm and apply the correct design speed for each specific stretch.",
+   "ai_observation": "Design speed is stated as two different values of 80 km/h and 100 km/h.",
    "category": "Consistency",
    "check": "consistency.design_speed",
    "confidence": 0.6,
@@ -791,6 +811,8 @@
   },
   {
    "action": "Confirm the intended value, or state the section / element each value applies to.",
+   "ai_action": "Confirm and apply the correct pavement design life throughout the document.",
+   "ai_observation": "Pavement design life is stated as two different values of 15 years and 20 years.",
    "category": "Consistency",
    "check": "consistency.design_life",
    "confidence": 0.6,
@@ -860,6 +882,8 @@
   },
   {
    "action": "Confirm the intended value, or state the section / element each value applies to.",
+   "ai_action": "Confirm and apply the correct carriageway width consistently.",
+   "ai_observation": "Carriageway width is stated as two different values of 7 m and 7.5 m per direction.",
    "category": "Consistency",
    "check": "consistency.carriageway_width",
    "confidence": 0.6,
@@ -930,6 +954,8 @@
   },
   {
    "action": "Confirm the intended value, or state the section / element each value applies to.",
+   "ai_action": "Confirm the correct subgrade CBR value and reconcile the discrepancy in the report.",
+   "ai_observation": "Subgrade CBR is stated as 6 on page 7 and as 8 on page 7. Clarify which value applies to the design.",
    "category": "Consistency",
    "check": "consistency.subgrade_cbr",
    "confidence": 0.6,
@@ -1000,6 +1026,8 @@
   },
   {
    "action": "Reconcile the values across chapters/documents and cite one source.",
+   "ai_action": "Verify and update the construction period consistently across all chapters.",
+   "ai_observation": "Construction period appears with conflicting values of 30 months on page 10 and 24 months on page 11. Clarify the correct duration for the project implementation.",
    "category": "Consistency",
    "check": "consistency.construction_period",
    "confidence": 0.55,
@@ -1464,6 +1492,8 @@
   },
   {
    "action": "Reconcile with the clause cited for the benchmark table; correct the value or record the justified deviation.",
+   "ai_action": "Review the structure table and ensure alignment with baseline requirements.",
+   "ai_observation": "The target table on page 8 differs from the baseline table, showing a row for new structures while the baseline row is absent. Confirm the applicability of this comparison.",
    "category": "Technical validation",
    "check": "table.values",
    "confidence": 0.7,
@@ -1527,6 +1557,8 @@
   },
   {
    "action": "Ask the consultant to justify the deviation with the applicable code clause or site-specific condition, or correct the value.",
+   "ai_action": "Provide justification for the proposed right of way width deviating from the baseline.",
+   "ai_observation": "The target right of way width is stated as 45 m, whereas the baseline uses 16 m and 30 m. The target value does not appear among the baseline values.",
    "category": "Technical validation",
    "check": "param.row_width",
    "confidence": 0.65,
@@ -1588,6 +1620,8 @@
   },
   {
    "action": "Ask the consultant to justify the deviation with the applicable code clause or site-specific condition, or correct the value.",
+   "ai_action": "Clarify the proposed right of way width in built-up reaches and reconcile with baseline data.",
+   "ai_observation": "The target right of way width is stated as 15 m in built-up reaches, whereas the baseline uses 16 m and 30 m. The target value does not appear among the baseline values.",
    "category": "Technical validation",
    "check": "param.row_width",
    "confidence": 0.65,
@@ -1648,6 +1682,8 @@
   },
   {
    "action": "Ask the consultant to justify the deviation with the applicable code clause or site-specific condition, or correct the value.",
+   "ai_action": "Justify the proposed 60 m right of way width for the four-lane section.",
+   "ai_observation": "A right of way of 60 m is proposed for the four-lane section, whereas the baseline uses 16 m and 30 m. The target value does not appear among the baseline values.",
    "category": "Technical validation",
    "check": "param.row_width",
    "confidence": 0.65,
@@ -1708,6 +1744,8 @@
   },
   {
    "action": "Ask the consultant to justify the deviation with the applicable code clause or site-specific condition, or correct the value.",
+   "ai_action": "Provide justification for adopting a design speed of 80 km/h instead of the baseline value.",
+   "ai_observation": "The design speed for plain terrain sections is stated as 80 km/h, whereas the baseline uses 100 km/h. The target value does not appear among the baseline values.",
    "category": "Technical validation",
    "check": "param.design_speed",
    "confidence": 0.65,
@@ -2176,6 +2214,8 @@
   },
   {
    "action": "Correct the total or the line items and re-issue the table; check that dependent summaries use the corrected figure.",
+   "ai_action": "Recalculate and correct the column total for Reach B.",
+   "ai_observation": "The total for Reach B (Km 14+200 to 18+600) is stated as 575,185,500.00, whereas the recomputed sum of 8 rows is 562,685,500.00, showing a difference of +12,500,000.00.",
    "category": "Arithmetic",
    "check": "arith.column_total",
    "confidence": 0.85,
@@ -2229,6 +2269,8 @@
   },
   {
    "action": "Recompute the flagged lines from their quantity and rate and correct the amount (or the quantity / rate if the amount is right); then refresh every abstract that sums these lines.",
+   "ai_action": "Correct the line item amount to match the product of quantity and rate.",
+   "ai_observation": "In Reach A (Km 10+000 to 14+200), 1 of 8 priced lines does not equal quantity multiplied by rate, with a stated amount of 141,075,000.00 against a recomputed 137,115,000.00.",
    "category": "Arithmetic",
    "check": "estimate.line_amount",
    "confidence": 0.72,
@@ -2284,6 +2326,8 @@
   },
   {
    "action": "Check for missing sheets in the drawing set.",
+   "ai_action": "Include the missing drawing sheet for the chainage range 16+000 to 16+400.",
+   "ai_observation": "No drawing sheet covers the chainage range from 16+000 to 16+400, leaving a 400 m gap between sheets. Ensure all chainages are covered by the drawing set.",
    "category": "Completeness",
    "check": "drawing.sheet_gap",
    "confidence": 0.6,
@@ -2336,6 +2380,8 @@
   },
   {
    "action": "Confirm the correct chainage and align the schedule and the document.",
+   "ai_action": "Update the structure schedule and document to reflect a consistent chainage.",
+   "ai_observation": "A minor bridge is listed at chainage 15+400 in the schedule and at chainage 15+600 in the document, sitting 200 m apart. Reconcile the exact location of the structure.",
    "category": "Cross-document",
    "check": "schedule.chainage_shift",
    "confidence": 0.6,
@@ -2397,6 +2443,8 @@
   },
   {
    "action": "Confirm the correct chainage and align the schedule and the document.",
+   "ai_action": "Ensure consistent chainage reporting for the pipe culvert across all project documents.",
+   "ai_observation": "A pipe culvert is listed at chainage 11+100 in the schedule and at chainage 11+010 in the bill of quantities, sitting 90 m apart. Reconcile the location between the documents.",
    "category": "Cross-document",
    "check": "schedule.chainage_shift",
    "confidence": 0.6,
@@ -2449,6 +2497,8 @@
   },
   {
    "action": "Confirm whether the structure was dropped or re-chainaged; update the document or the schedule.",
+   "ai_action": "Verify and reconcile the discrepancy regarding the missing box culvert at chainage 20+300 between the Technical Schedule and the document register.",
+   "ai_observation": "One structure listed in the Technical Schedule is absent by type and chainage within \u001720 m from the register of this document. Specifically, a box culvert at chainage 20+300 is listed in the schedule but missing from the register.",
    "category": "Cross-document",
    "check": "schedule.missing",
    "confidence": 0.55,
@@ -2510,6 +2560,8 @@
   },
   {
    "action": "Check the table/paragraph for copy-paste content from another project.",
+   "ai_action": "Review the affected pages and rectify the chainage values to fall within the declared extent of km 10-14.2 or confirm their applicability.",
+   "ai_observation": "There are 43 chainage values located outside the declared extent of km 10-14.2, such as 18+600 found on pages 1, 3, 4, and 5. This may be a carry-over from another project and requires confirmation of applicability.",
    "category": "Consistency",
    "check": "chainage.outside_extent",
    "confidence": 0.7,
@@ -2957,10 +3009,12 @@
  },
  "id": "0a11ca5e01",
  "llm": {
+  "ai_calls": 3,
+  "ai_explained": true,
   "cached": 0,
   "calls": 0,
   "model": "gemini-3.5-flash-lite",
-  "used": false
+  "used": true
  },
  "owner": "",
  "profile_id": "baseline",
@@ -2983,7 +3037,7 @@
   "facts": 49,
   "grounded": 22,
   "pages": 16,
-  "seconds": 2.2,
+  "seconds": 1.3,
   "tables": 9,
   "total": 44,
   "ungrounded": 0
@@ -3038,9 +3092,9 @@
  "showcase": true,
  "showcase_version": 2,
  "showcase_title": "Sample DPR - full analysis (saved)",
- "showcase_note": "Pre-computed saved analysis of the bundled sample DPR. Rules-only: no AI call was made for this snapshot; all findings come from the deterministic checks.",
+ "showcase_note": "Pre-computed saved analysis of the bundled sample DPR. AI explanations were generated for the top observations (Gemini).",
  "ai": {
-  "used": false,
-  "mode": "rules-only"
+  "used": true,
+  "mode": "gemini"
  }
 }

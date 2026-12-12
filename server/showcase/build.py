@@ -55,12 +55,12 @@ def main() -> None:
     c = app.test_client()
     job = _wait(c, c.post("/api/demo").json["job"])
     rid = job["result"]["run_id"]
-    ai = bool(os.environ.get("GEMINI_API_KEY"))
+    if os.environ.get("GEMINI_API_KEY"):
+        # explanations are a mutating call, so sign in as the build officer (header auth is enabled above)
+        c.post(f"/api/runs/{rid}/explain-top", headers={"X-Officer": "piu-manager", "X-Officer-Name": "Build"})
     run = c.get(f"/api/runs/{rid}").json
-    if ai:
-        for f in run["findings"][:12]:
-            c.post(f"/api/runs/{rid}/findings/{f['id']}/explain")
-    run = c.get(f"/api/runs/{rid}").json
+    # label the snapshot AI-enriched only if at least one observation really carries an AI explanation
+    ai = any(f.get("ai_observation") for f in run["findings"])
     run.pop("verdict", None)
     note = "Pre-computed saved analysis of the bundled sample DPR. " + (
         "AI explanations were generated for the top observations (Gemini)."

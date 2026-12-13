@@ -51,6 +51,14 @@ def test_a_crashed_cross_check_is_recorded_as_not_checked(client, fresh_rid, mon
     cov = client.get(f"/api/runs/{fresh_rid}").json["cross"]["coverage"]
     assert any(n["check"] == "extent" and "injected" not in n["reason"] and "RuntimeError" in n["reason"] for n in cov["not_checked"])
     assert cov["ran"] == cov["checks"] - len(cov["not_checked"]) and cov["checks"] >= 10
+    # Gate 3B M-2: the reader is told too - the v2 review lists it and the printed review summary says it could not be run
+    v2 = client.get(f"/api/v2/reviews/{fresh_rid}", headers=HEADERS_L1)
+    assert v2.status_code == 200
+    rows = v2.json["not_checked"]
+    assert any(r["id"].startswith("NC-") and r["text"].startswith("extent:") and "RuntimeError" in r["text"] for r in rows), rows
+    page = client.get(f"/api/v2/reviews/{fresh_rid}/print/review-summary", headers=HEADERS_L1).get_data(as_text=True)
+    assert "could not be run" in page and "extent: The check stopped with an error (RuntimeError)" in page
+    assert "injected crash" not in page and "{'id'" not in page  # no message leak, no raw dict
 
 
 def test_no_check_handler_prints():

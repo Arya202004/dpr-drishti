@@ -445,6 +445,42 @@ def page_img() -> ResponseReturnValue:
     return send_file(io.BytesIO(png), mimetype="image/png", max_age=3600)
 
 
+#: Spreadsheet views read a workbook from disk (several seconds cold): at most two at a time, and not behind the pdfium lock.
+_SHEET_SLOTS = threading.BoundedSemaphore(2)
+
+
+class _Busy(Exception):
+    """Too many uncached spreadsheet reads (carries the seconds to wait)."""
+
+    def __init__(self, message: str, wait: int = 5) -> None:
+        super().__init__(message)
+        self.wait = wait
+
+
+def _sheet_view(path, docid: str, b: Dict[str, Any]) -> Dict[str, Any]:
+    """The cell view of a requested range: the range is validated and sized first, a stored view is served from disk, and only
+    a view not yet stored opens the workbook (read-only stream, rate limited, two at a time)."""
+    from .. import dataset, showcase
+
+    sheet, rng = b.get("sheet", ""), b.get("range", "")
+    if not isinstance(sheet, str) or not isinstance(rng, str) or not sheet.strip() or len(sheet) > 128 or any(ord(c) < 32 for c in sheet):
+        raise ValueError("Send sheet (a sheet name) and range (A1 notation such as B5:J9).")
+    cited = showcase.is_cited_range(docid, sheet, rng)
+    dataset.check_range_size(rng, cited)  # 400 before anything is read
+    hit = dataset.cached_view(path, sheet, rng, cited)
+    if hit is not None:
+        return hit
+    ok, wait = ratelimit.hit(ratelimit.render_rule(), auth.client_key())  # only a read of the workbook costs anything
+    if not ok:
+        raise _Busy(f"Too many spreadsheet views in a minute. Try again in {wait} seconds.", wait)
+    if not _SHEET_SLOTS.acquire(timeout=20):
+        raise _Busy("The server is reading other spreadsheets. Try again in a few seconds.")
+    try:
+        return dataset.xlsx_view(path, sheet, rng, cited=cited)
+    finally:
+        _SHEET_SLOTS.release()
+
+
 @bp.post("/api/page/view")
 def page_view() -> ResponseReturnValue:
     """Structured view of a non-PDF source for the source pane.
@@ -468,15 +504,20 @@ def page_view() -> ResponseReturnValue:
                 "DRISHTI_DATASET_DIR.", "code": "dataset_missing"}, 404
     kind = dataset.doc(docid).get("kind")
     try:
-        with _RENDER_LOCK:
-            if kind == "xlsx":
-                out = dataset.xlsx_view(path, str(b.get("sheet", "")), str(b.get("range", "")))
-            elif kind == "pptx":
-                out = dataset.pptx_view(path, int(b.get("slide", 0)))
-            elif kind == "kmz":
-                out = dataset.kmz_view(path, b.get("chainage"), b.get("name"))
-            else:
-                return {"error": "PDF pages are images; use POST /api/page.", "code": "bad_request"}, 400
+        if kind == "xlsx":
+            out = _sheet_view(path, docid, b)
+        else:
+            with _RENDER_LOCK:
+                if kind == "pptx":
+                    out = dataset.pptx_view(path, int(b.get("slide", 0)))
+                elif kind == "kmz":
+                    out = dataset.kmz_view(path, b.get("chainage"), b.get("name"))
+                else:
+                    return {"error": "PDF pages are images; use POST /api/page.", "code": "bad_request"}, 400
+    except _Busy as e:
+        return {"error": str(e), "code": "rate_limited"}, 429, {"Retry-After": str(e.wait)}
+    except dataset.RangeTooLarge as e:
+        return {"error": str(e), "code": "range_too_large"}, 400
     except (KeyError, ValueError, TypeError) as e:
         return {"error": str(e).strip("'\""), "code": "bad_request"}, 400
     return jsonify(out)

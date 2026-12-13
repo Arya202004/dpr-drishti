@@ -173,6 +173,10 @@ def adapt(run: Dict[str, Any]) -> Dict[str, Any]:
                 "ai_wording": {"observation": f.get("ai_observation"), "action": f.get("ai_action")} if f.get("ai_observation") else None,
             }
         )
+    # a cross-check that crashed is "not checked", with its reason: the reader is told, never left to assume it found nothing
+    for n in ((run.get("cross") or {}).get("coverage") or {}).get("not_checked") or []:
+        not_checked.append({"id": f"NC-{len(not_checked) + 1:02d}", "text": f"{n.get('check', 'A check')}: {n.get('reason', 'it could not be run')}",
+                            "from": "cross_validation"})
     names = [d["name"] for d in docs if d.get("category", "dpr") == "dpr"]
     title = run.get("copy_title") or run.get("title") or (", ".join(names)[:140] or run.get("id", ""))
     return {

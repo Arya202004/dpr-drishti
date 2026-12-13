@@ -81,12 +81,15 @@ def start_session(oid: str, name: str, visitor: str = "", act: Optional[str] = N
                 from .reviews import ensure_view_copy
 
                 out["sample"] = {**out["sample"], "review_id": ensure_view_copy(actor)}
-        except _rv.ReviewError:
-            out["sample"] = None
+        except _rv.ReviewError as e:
+            out["sample"] = {"review_id": None, "error": e.message, "code": e.code} if e.code == "rate_limited" else None
     else:  # a role signed in directly gets the sample too, placed at that role's level (demonstration copy)
         from .reviews import ensure_role_copy
 
-        out["sample"] = {"review_id": ensure_role_copy(o["id"], vid)}
+        try:
+            out["sample"] = {"review_id": ensure_role_copy(o["id"], vid)}
+        except _rv.ReviewError as e:  # too many new copies from this address: the sign-in works, the demonstration copy waits
+            out["sample"] = {"review_id": None, "error": e.message, "code": e.code}
     return out
 
 

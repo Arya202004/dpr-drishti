@@ -54,7 +54,7 @@ from typing import Any, Callable, Dict, List, Optional
 from flask import Blueprint, Response, abort, jsonify, make_response, request
 from flask.typing import ResponseReturnValue
 
-from .. import access, clone, config, httpcache, lens, pagecache, retention, reviews, roles, severity, trail
+from .. import access, auth, clone, config, httpcache, lens, pagecache, retention, reviews, roles, severity, trail
 from ..roles import PermissionDenied
 from .state import current_actor, current_officer, load_run, load_run_ro, run_lock, save_run
 
@@ -559,6 +559,26 @@ def _webp_drawer(doc_id: str, page: int, width: int, draw_plain: Callable[[], by
 # --------------------------------------------------------------------------------------------------- evaluator sample
 
 
+def _allow_new_copy() -> None:
+    """Refuse (``ReviewError`` code ``rate_limited``) when this address has started too many new sample copies this hour.
+
+    Counted per client address (not per visitor id, which a script can change every request), only when a copy is actually made:
+    a visitor who comes back to their copy costs nothing. The limit (``SAMPLE_NEW_PER_IP_HOUR``, 6: an evaluator copy plus the four
+    levels) keeps one address from filling the store, and with eviction by last activity it cannot push out anybody's review.
+    """
+    from .. import ratelimit
+
+    try:
+        key = "ip:" + auth.client_ip()
+    except RuntimeError:  # no request (a maintenance script)
+        return
+    ok, wait = ratelimit.hit(("sample_new", max(1, int(config.SAMPLE_NEW_PER_IP_HOUR * config.RATE_LIMIT_SCALE)), 3600), key)
+    if not ok:
+        minutes = max(1, (wait + 59) // 60)
+        raise reviews.ReviewError(f"This address has started its limit of {config.SAMPLE_NEW_PER_IP_HOUR} new sample reviews this hour. "
+                                  f"Your existing review is kept; try again in about {minutes} minute(s).", "rate_limited")
+
+
 def ensure_sample(actor) -> Dict[str, Any]:
     """Create the evaluator's own copy of the NH-753B sample once (Q-17). Returns ``{review_id, created}``."""
     from .. import showcase
@@ -570,6 +590,7 @@ def ensure_sample(actor) -> Dict[str, Any]:
         src = showcase.source()
         if not src:
             raise reviews.ReviewError("The sample review is not installed on this server.", "not_found")
+        _allow_new_copy()
         run = clone.make_sample_copy(src, "evaluator", actor.key)
         with run_lock(run["id"]):
             save_run(run["id"], run)
@@ -596,6 +617,7 @@ def ensure_role_copy(role_id: str, key: str) -> Optional[str]:
         src = showcase.source()
         if not src:
             return None
+        _allow_new_copy()
         run = clone.make_demo_copy(src, key, level)
         with run_lock(run["id"]):
             save_run(run["id"], run)

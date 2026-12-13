@@ -27,6 +27,8 @@ import pathlib
 import threading
 from typing import Any, Dict, Tuple
 
+from . import lastseen
+
 #: Parsed size as a multiple of the file size (measured 2.96 on the NH-753B review with tracemalloc; rounded up).
 PARSED_FACTOR = 3.5
 #: Default bounds: eight reviews or 64 MB of estimated parsed size, whichever is reached first.
@@ -55,6 +57,7 @@ class RunCache:
         """
         st = path.stat()
         sig = (st.st_mtime_ns, st.st_size)
+        lastseen.touch(rid)  # a visitor who comes back keeps their copy when idle copies are evicted
         with self._lock:
             hit = self._items.get(rid)
             if hit and hit[0] == sig:

@@ -356,24 +356,24 @@ def evaluate(screen: str) -> Response:
     ``?as=pd|ro|hq|appraisal`` acts as that level's first role. The signed token travels in the URL *fragment*
     (``#t=<token>&v=<visitor>``), which browsers never send to a server or log; the app moves it into storage and removes
     it from the address bar. The visitor id is kept in the ``drishti_visitor`` cookie, so a second visit reuses the same
-    copy. New copies are rate limited per client; repeat visits cost nothing.
+    copy. New copies are limited per address (``SAMPLE_NEW_PER_IP_HOUR``); repeat visits cost nothing.
     """
     from .api.officers import start_session
     from . import showcase
 
     vid = request.cookies.get("drishti_visitor", "")
     vid = vid if _VISITOR.match(vid) else ""
-    if not vid or not access.sample_id(vid):
-        ok, wait = ratelimit.hit(("evaluate", max(1, int(20 * config.RATE_LIMIT_SCALE)), 3600), auth.client_key())
-        if not ok:
-            resp = Response("Too many new sample copies from this address. Please try again later.", status=429, mimetype="text/plain")
-            resp.headers["Retry-After"] = str(wait)
-            return resp
     level = {"pd": 1, "ro": 2, "hq": 3, "appraisal": 4}.get(request.args.get("as", ""))
     out = start_session("evaluator", "", vid, _level_role(level) if level else None)
     src = showcase.source() or {}
     refs = {o["id"]: [r["ref_id"] for r in o["refs"]] for o in src.get("observations", [])}
-    rid = (out.get("sample") or {}).get("review_id")
+    sample = out.get("sample") or {}
+    if sample.get("code") == "rate_limited":  # too many new copies from this address (server.api.reviews._allow_new_copy)
+        resp = Response(sample.get("error") or "Too many new sample copies from this address. Please try again later.", status=429, mimetype="text/plain")
+        resp.headers["Retry-After"] = "600"
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+    rid = sample.get("review_id")
     if not rid:
         return Response("The sample review is not installed on this server.", status=503, mimetype="text/plain")
     resp = redirect(f"{screen_path(rid, screen, request.args, refs)}#t={out['token']}&v={out['visitor']}", code=302)

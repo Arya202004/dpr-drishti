@@ -104,9 +104,19 @@ UPLOAD_MB_PER_TOKEN_DAY = int(os.environ.get("UPLOAD_MB_PER_TOKEN_DAY", "600"))
 STORE_MAX_MB = int(os.environ.get("STORE_MAX_MB", "4096"))
 KEEP_RUNS = int(os.environ.get("KEEP_RUNS", "40"))
 SAMPLE_COPIES_PER_VISITOR = max(2, int(os.environ.get("SAMPLE_COPIES_PER_VISITOR", "6")))
-SAMPLE_COPIES_KEPT = max(4, int(os.environ.get("SAMPLE_COPIES_KEPT", "200")))
-SAMPLE_TTL_HOURS = max(1, int(os.environ.get("SAMPLE_TTL_HOURS", "72")))
-SAMPLE_MAX_MB = max(10, int(os.environ.get("SAMPLE_MAX_MB", "1000")))
+SAMPLE_COPIES_KEPT = max(4, int(os.environ.get("SAMPLE_COPIES_KEPT", "600")))  # about 2.6 MB each: 600 copies = 1.6 GB
+SAMPLE_TTL_HOURS = max(1, int(os.environ.get("SAMPLE_TTL_HOURS", "168")))  # idle (not read, not changed) for 7 days
+SAMPLE_MAX_MB = max(10, int(os.environ.get("SAMPLE_MAX_MB", "2000")))
+SAMPLE_NEW_PER_IP_HOUR = max(1, int(os.environ.get("SAMPLE_NEW_PER_IP_HOUR", "6")))  # new sample copies one address may start per hour
+# Source-pane spreadsheet views (POST /api/page/view): a range the review cites, any other range, the response size, the caches.
+SHEET_VIEW_MAX_ROWS = int(os.environ.get("SHEET_VIEW_MAX_ROWS", "400"))
+SHEET_VIEW_MAX_COLS = int(os.environ.get("SHEET_VIEW_MAX_COLS", "60"))
+SHEET_VIEW_MAX_CELLS = int(os.environ.get("SHEET_VIEW_MAX_CELLS", "12000"))
+SHEET_SLICE_MAX_ROWS = int(os.environ.get("SHEET_SLICE_MAX_ROWS", "60"))
+SHEET_SLICE_MAX_COLS = int(os.environ.get("SHEET_SLICE_MAX_COLS", "30"))
+SHEET_VIEW_MAX_BYTES = int(os.environ.get("SHEET_VIEW_MAX_KB", "2048")) * 1024
+SHEET_CACHE_MAX_MB = int(os.environ.get("SHEET_CACHE_MAX_MB", "64"))
+SHEET_SLICE_CACHE_MAX_MB = int(os.environ.get("SHEET_SLICE_CACHE_MAX_MB", "16"))
 MAX_PAGES_PER_RUN = int(os.environ.get("MAX_PAGES_PER_RUN", "3000"))
 
 

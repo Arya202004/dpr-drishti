@@ -210,7 +210,13 @@ def encode_webp(img) -> bytes:
 
 # --------------------------------------------------------------------------------------------------- XLSX
 
-_CELL = re.compile(r"^([A-Z]{1,3})(\d+)$")
+_CELL = re.compile(r"^\$?([A-Z]{1,3})\$?([1-9][0-9]{0,6})$")
+#: The last column and row of a worksheet (XFD, 1048576): anything beyond is not a cell.
+MAX_COL, MAX_ROW = 16384, 1048576
+
+
+class RangeTooLarge(ValueError):
+    """A requested cell range is larger than a source-pane view may be (the request is refused with a 400, nothing is read)."""
 
 
 def _col_num(letters: str) -> int:
@@ -231,20 +237,51 @@ def _col_letters(n: int) -> str:
 def parse_range(rng: str) -> Tuple[int, int, int, int]:
     """``"B5:J5"`` -> ``(min_col, min_row, max_col, max_row)`` (1-based). A single cell gives a 1x1 range.
 
+    Strict A1 notation: capital letters (A-XFD) and a row 1-1048576, each optionally with ``$``; one cell or ``cell:cell``;
+    no spaces, no sheet prefix, no whole-column or whole-row forms. At most 32 characters.
+
     Raises:
         ValueError: for anything that is not an A1 cell or range.
     """
-    parts = [p.strip().replace("$", "").upper() for p in str(rng).split(":")]
+    text = rng if isinstance(rng, str) else ""
+    if not text or len(text) > 32 or text != text.strip():
+        raise ValueError("Not a cell range: use A1 notation such as B5 or B5:J9.")
+    parts = text.split(":")
     if not 1 <= len(parts) <= 2:
-        raise ValueError("bad range")
+        raise ValueError("Not a cell range: use A1 notation such as B5 or B5:J9.")
     cells = []
     for p in parts:
         m = _CELL.match(p)
         if not m:
-            raise ValueError("bad range")
-        cells.append((_col_num(m.group(1)), int(m.group(2))))
+            raise ValueError("Not a cell range: use A1 notation such as B5 or B5:J9.")
+        col, row = _col_num(m.group(1)), int(m.group(2))
+        if col > MAX_COL or row > MAX_ROW:
+            raise ValueError("That cell is outside the worksheet (columns end at XFD, rows at 1048576).")
+        cells.append((col, row))
     (c0, r0), (c1, r1) = cells[0], cells[-1]
     return min(c0, c1), min(r0, r1), max(c0, c1), max(r0, r1)
+
+
+def check_range_size(rng: str, cited: bool) -> Tuple[int, int, int, int]:
+    """Parse ``rng`` and refuse a range larger than a view may be, before anything is opened or read.
+
+    A range the review cites may be up to ``SHEET_VIEW_MAX_ROWS`` x ``SHEET_VIEW_MAX_COLS`` (and ``SHEET_VIEW_MAX_CELLS`` cells);
+    any other range only a small slice (``SHEET_SLICE_MAX_ROWS`` x ``SHEET_SLICE_MAX_COLS``).
+
+    Raises:
+        RangeTooLarge: when the range is too large (a ValueError, so the route answers 400).
+        ValueError: when it is not a cell range.
+    """
+    from . import config
+
+    c0, r0, c1, r1 = parse_range(rng)
+    rows, cols = r1 - r0 + 1, c1 - c0 + 1
+    max_rows = config.SHEET_VIEW_MAX_ROWS if cited else config.SHEET_SLICE_MAX_ROWS
+    max_cols = config.SHEET_VIEW_MAX_COLS if cited else config.SHEET_SLICE_MAX_COLS
+    if rows > max_rows or cols > max_cols or rows * cols > config.SHEET_VIEW_MAX_CELLS:
+        raise RangeTooLarge(f"That range is {rows} rows by {cols} columns. A view shows at most {max_rows} rows by {max_cols} columns"
+                            f"{'' if cited else ' of a range the review does not cite'}; ask for a smaller range.")
+    return c0, r0, c1, r1
 
 
 def _sheet(wb, name: str):
@@ -256,15 +293,82 @@ def _sheet(wb, name: str):
     raise KeyError(f"Sheet {name!r} was not found in this workbook.")
 
 
-def _cache_file(path: pathlib.Path, sheet: str, rng: str, context: int, max_cols: int) -> pathlib.Path:
-    """Where the rendered cell view of one cited range is kept (keyed by file, size, modified time and range)."""
+def _cache_file(path: pathlib.Path, sheet: str, rng: str, context: int, max_cols: int, cited: bool = True) -> pathlib.Path:
+    """Where the rendered cell view of one range is kept (keyed by file, size, modified time and range).
+
+    Cited ranges (what ``server.prepare`` reads ahead, a fixed set) live in ``cache/xlsx``; any other range in ``cache/xlsx_slices``,
+    which is trimmed by size (:func:`trim_cache`), so a stream of odd requests can never push the prepared views out or fill the disk.
+    """
     import hashlib
 
     from . import config
 
     st = path.stat()
     key = f"{path}|{st.st_size}|{st.st_mtime_ns}|{sheet}|{rng}|{context}|{max_cols}"
-    return config.STORE / "cache" / "xlsx" / (hashlib.sha1(key.encode("utf-8")).hexdigest() + ".json")
+    return config.STORE / "cache" / ("xlsx" if cited else "xlsx_slices") / (hashlib.sha1(key.encode("utf-8")).hexdigest() + ".json")
+
+
+_TOUCH_AFTER_S = 3600.0
+_TRIM_EVERY = 16
+_writes = 0
+
+
+def trim_cache(directory: pathlib.Path, max_bytes: int) -> int:
+    """Remove the least recently used ``*.json`` files of a view cache until it is within ``max_bytes`` (90% after a trim).
+
+    Returns:
+        The number of files removed.
+    """
+    rows = []
+    total = 0
+    try:
+        for f in directory.glob("*.json"):
+            try:
+                st = f.stat()
+            except OSError:
+                continue
+            rows.append((max(st.st_mtime, st.st_atime), st.st_size, f))
+            total += st.st_size
+    except OSError:
+        return 0
+    if total <= max_bytes:
+        return 0
+    rows.sort(key=lambda r: r[0])  # least recently used first
+    removed = 0
+    for _t, size, f in rows:
+        if total <= max_bytes * 0.9:
+            break
+        try:
+            f.unlink()
+            total -= size
+            removed += 1
+        except OSError:
+            pass
+    return removed
+
+
+def trim_caches() -> None:
+    """Apply the byte bounds of both view caches (also called by the retention pass)."""
+    from . import config
+
+    base = config.STORE / "cache"
+    trim_cache(base / "xlsx", config.SHEET_CACHE_MAX_MB * 1048576)
+    trim_cache(base / "xlsx_slices", config.SHEET_SLICE_CACHE_MAX_MB * 1048576)
+
+
+def cached_view(path: pathlib.Path, sheet: str, rng: str, cited: bool = True, context: int = 3, max_cols: int = 40) -> Optional[Dict[str, Any]]:
+    """The stored view of a range, or None when it has not been read yet (never opens a workbook)."""
+    import json
+    import time
+
+    try:
+        cache = _cache_file(path, sheet, rng, context, max_cols, cited)
+        out = json.loads(cache.read_text(encoding="utf-8"))
+        if time.time() - cache.stat().st_atime > _TOUCH_AFTER_S:  # recently used = kept longest when the cache is trimmed
+            os.utime(cache, None)
+        return out
+    except (OSError, ValueError):
+        return None
 
 
 def _read_window(path: pathlib.Path, sheet: str, row_a: int, row_b: int, col_a: int, col_b: int):
@@ -288,7 +392,7 @@ def _read_window(path: pathlib.Path, sheet: str, row_a: int, row_b: int, col_a: 
     return out, title, hidden
 
 
-def xlsx_view(path: pathlib.Path, sheet: str, rng: str, context: int = 3, max_cols: int = 40) -> Dict[str, Any]:
+def xlsx_view(path: pathlib.Path, sheet: str, rng: str, context: int = 3, max_cols: int = 40, cited: bool = True) -> Dict[str, Any]:
     """Rows around a cell range with value and formula per cell (the cell viewer of the source pane).
 
     The whole cited range is always returned (it is never clipped to the window); the window grows by one column on
@@ -301,18 +405,25 @@ def xlsx_view(path: pathlib.Path, sheet: str, rng: str, context: int = 3, max_co
         rng: A1 range as cited (``B5:J5``).
         context: Rows shown above and below the range.
         max_cols: Widest column window returned (never narrower than the cited range).
+        cited: True for a range the review cites (the size limits of a cited range, kept in ``cache/xlsx``); False for any other
+            range (a small slice only, kept in the size-bounded ``cache/xlsx_slices``).
 
     Returns:
         ``{sheet, range, hidden, columns:[letters], rows:[{r, cells:[{ref, value, formula, in_range}]}]}``.
+
+    Raises:
+        RangeTooLarge: before anything is opened, when the range exceeds the limits (:func:`check_range_size`).
+        ValueError: when the range is not A1 notation, or the view would exceed ``SHEET_VIEW_MAX_BYTES``.
     """
     import json
 
-    c0, r0, c1, r1 = parse_range(rng)
-    cache = _cache_file(path, sheet, rng, context, max_cols)
-    try:
-        return json.loads(cache.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        pass
+    from . import config
+
+    c0, r0, c1, r1 = check_range_size(rng, cited)
+    hit = cached_view(path, sheet, rng, cited, context, max_cols)
+    if hit is not None:
+        return hit
+    cache = _cache_file(path, sheet, rng, context, max_cols, cited)
     col_a = max(1, c0 - 1)
     col_b = max(min(c1 + 1, col_a + max(max_cols, c1 - c0 + 3) - 1), c1)
     row_a, row_b = max(1, r0 - context), r1 + context
@@ -341,11 +452,18 @@ def xlsx_view(path: pathlib.Path, sheet: str, rng: str, context: int = 3, max_co
         "columns": [_col_letters(c) for c in range(col_a, col_b + 1)],
         "rows": rows,
     }
+    text = json.dumps(out, default=str)
+    if len(text.encode("utf-8")) > config.SHEET_VIEW_MAX_BYTES:
+        raise RangeTooLarge(f"That view would be larger than {config.SHEET_VIEW_MAX_BYTES // 1048576} MB; ask for fewer cells.")
+    global _writes
     try:
         cache.parent.mkdir(parents=True, exist_ok=True)
         tmp = cache.with_suffix(".tmp")
-        tmp.write_text(json.dumps(out, default=str), encoding="utf-8")
+        tmp.write_text(text, encoding="utf-8")
         os.replace(tmp, cache)
+        _writes += 1
+        if _writes % _TRIM_EVERY == 0 or not cited:
+            trim_caches()
     except (OSError, TypeError, ValueError):
         pass
     return out

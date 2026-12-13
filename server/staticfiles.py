@@ -114,8 +114,11 @@ def serve(rel: str) -> Optional[Response]:
         rel: Request path below the site root (``chunks/Review-ABCD1234.js``).
     """
     root = UI_DIR.resolve()
-    p = (root / rel).resolve()
-    if not p.is_file() or root not in p.parents:
+    try:
+        p = (root / rel).resolve()
+        if not p.is_file() or root not in p.parents:
+            return None
+    except (ValueError, OSError):  # a NUL byte or an unusable name is not a file (was a 500)
         return None
     st = p.stat()
     ext = p.suffix.lower()

@@ -106,6 +106,21 @@ def cited_ranges(src: Optional[Dict[str, Any]] = None) -> List[Tuple[str, str, s
     return list(seen)
 
 
+_CITED: Tuple[int, frozenset] = (0, frozenset())
+
+
+def is_cited_range(docid: str, sheet: str, rng: str) -> bool:
+    """True when the installed review cites exactly this ``(document, sheet, range)`` (``$`` and case ignored in the range).
+
+    The cited set is what ``server.prepare`` reads ahead, so it is also the set a source-pane request may ask for at full size.
+    """
+    global _CITED
+    src = source()
+    if id(src) != _CITED[0]:
+        _CITED = (id(src), frozenset((d, sh.strip(), r.replace("$", "").upper()) for d, sh, r in cited_ranges(src)))
+    return (str(docid), str(sheet).strip(), str(rng).replace("$", "").upper()) in _CITED[1]
+
+
 def warm_sources() -> bool:
     """Start the preparation of the cited pages and spreadsheet ranges in a separate process (:mod:`server.prepare`).
 

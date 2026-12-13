@@ -147,7 +147,7 @@ def build(run: Dict[str, Any], actor: reviews.Actor, artefact: str, args: Option
         ctx["facts"] = [{"label": f["label"], "value": f"{f['value']} {f.get('unit', '')}".strip(), "source": "; ".join(dict.fromkeys(r.get("label") or sourceref_label(r) for r in f.get("refs", []))) or "Derived"}
                         for f in v.get("facts") or []]
         ctx["coverage"] = {"documents": [d["name"] for d in v.get("documents") or []], "checked_and_ok": len(v.get("checked_and_ok") or []),
-                           "not_checked": [n.get("title") or n.get("what") or str(n) for n in v.get("not_checked") or []]}
+                           "not_checked": [n.get("text") or n.get("title") or n.get("what") or str(n) for n in v.get("not_checked") or []]}
         ctx["position"] = {"level": roles.LEVELS[wf["level"]]["label"], "project": prj.get("nh", "")}
     if artefact == "decision-record":
         recs = [e for e in trail.events(run) if e["what"] in ("recommend", "forward", "external_outcome", "reserved_decision")]

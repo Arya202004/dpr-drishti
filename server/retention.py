@@ -100,18 +100,26 @@ def _sweep_unreferenced(keep_ids: Iterable[str]) -> int:
     return n
 
 
-#: Sample copies (evaluator and role demonstration copies) kept, newest first, besides ``KEEP_RUNS`` real reviews.
+#: Sample copies (evaluator and role demonstration copies) kept, most recently active first, besides ``KEEP_RUNS`` real reviews.
 SAMPLE_COPIES_KEPT = config.SAMPLE_COPIES_KEPT
+
+
+def last_active(st: Any, rid: str = "") -> float:
+    """When a stored review was last used: the later of its last change and its last recorded read (:mod:`server.lastseen`)."""
+    from . import lastseen
+
+    return max(st.st_mtime, lastseen.seen(rid) if rid else 0.0)
 
 
 def prune_samples(now: float | None = None) -> int:
     """Keep the store from growing with every new visitor: remove surplus sample copies (cheap; called on each new copy).
 
     A sample copy (the evaluator's own, a per-level view or a role's demonstration copy; ~2.4 MB each) is removed when it
-    is archived and older than an hour, idle longer than ``SAMPLE_TTL_HOURS``, beyond ``SAMPLE_COPIES_PER_VISITOR`` for its
-    visitor (oldest first), beyond ``SAMPLE_COPIES_KEPT`` on the server, or when the copies together exceed
-    ``SAMPLE_MAX_MB`` (oldest first). Real reviews and the pinned showcase are never touched; the newest copy of each
-    visitor is the last to go. Reads the cached run metadata, not the run files.
+    is archived and idle for an hour, idle longer than ``SAMPLE_TTL_HOURS`` (7 days), beyond ``SAMPLE_COPIES_PER_VISITOR``
+    for its visitor, beyond ``SAMPLE_COPIES_KEPT`` on the server, or when the copies together exceed ``SAMPLE_MAX_MB``.
+    "Idle" and the order of removal follow **last activity** (the later of the last change and the last read), so a judge who
+    comes back to a review keeps it while copies nobody opens go first: a crowd of new visitors pushes out the idle, not the
+    active. Real reviews and the pinned showcase are never touched. Reads the cached run metadata, not the run files.
 
     Returns:
         The number of copies removed.
@@ -127,8 +135,8 @@ def prune_samples(now: float | None = None) -> int:
                 st = f.stat()
             except OSError:
                 continue
-            rows.append((st.st_mtime, st.st_size, f, m))
-    rows.sort(key=lambda r: -r[0])  # newest first
+            rows.append((last_active(st, f.stem), st.st_size, f, m))
+    rows.sort(key=lambda r: -r[0])  # most recently active first
     drop: Set[pathlib.Path] = set()
     per: Dict[str, int] = {}
     for mt, _sz, f, m in rows:
@@ -150,6 +158,14 @@ def prune_samples(now: float | None = None) -> int:
     return len(drop)
 
 
+def _last_active_path(path: pathlib.Path) -> float:
+    """:func:`last_active` of a file (0 when it is gone)."""
+    try:
+        return last_active(path.stat(), path.stem)
+    except OSError:
+        return 0.0
+
+
 def prune(keep_runs: int | None = None, max_mb: int | None = None) -> Dict[str, Any]:
     """Apply the retention policy.
 
@@ -168,6 +184,7 @@ def prune(keep_runs: int | None = None, max_mb: int | None = None) -> Dict[str, 
     removed = 0
     # sample copies (one per visitor and level) have their own allowance so a crowd of visitors cannot push real reviews out
     samples = [r for r in other if r[2].get("sample_copy")]
+    samples.sort(key=lambda r: -_last_active_path(r[1]))  # most recently read or changed first: the idle go first
     other = [r for r in other if not r[2].get("sample_copy")]
     for _, path, _run in other[keep_runs:] + samples[SAMPLE_COPIES_KEPT:]:
         path.unlink(missing_ok=True)
@@ -187,6 +204,13 @@ def prune(keep_runs: int | None = None, max_mb: int | None = None) -> Dict[str, 
         path.unlink(missing_ok=True)
         removed += 1
         files += _sweep_unreferenced(refs(pinned + other))
+    try:
+        from . import dataset, lastseen
+
+        lastseen.forget(f.stem for f in (config.STORE / "runs").glob("*.json"))
+        dataset.trim_caches()  # spreadsheet views are bounded by bytes, least recently used first
+    except Exception:
+        pass
     tmp = config.STORE / "uploads" / "_tmp"
     if tmp.exists():
         for f in tmp.iterdir():

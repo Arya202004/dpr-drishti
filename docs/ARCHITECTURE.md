@@ -1,157 +1,171 @@
-# DPR Drishti - backend architecture
+# DPR Drishti - architecture
 
-DPR Drishti helps a government engineer review a Detailed Project Report (DPR) for a highway project. The backend
-turns uploaded documents into **evidence-linked observations**; the officer decides. It never approves anything by
-itself, every claim cites document / page / value / quote, and "insufficient evidence" is a legitimate outcome.
+A reading guide to the code for an engineer or an AI reviewer. DPR Drishti helps an officer review a Detailed Project
+Report (DPR). The backend turns submitted documents into **evidence-linked observations**; officers decide. It never approves
+anything by itself, every fact cites document and page, and "insufficient evidence" is a legitimate outcome.
 
-## Pipeline
+Other documents: [CONCEPT_NOTE.md](CONCEPT_NOTE.md) (why), [VALIDATION_LOGIC.md](VALIDATION_LOGIC.md) (the rules),
+[API.md](API.md) (routes), [OPERATIONS.md](OPERATIONS.md) (running it), [SECURITY.md](SECURITY.md),
+[PERFORMANCE.md](PERFORMANCE.md). [TECHNICAL.md](TECHNICAL.md) describes the first-generation upload engine in more detail;
+where the two differ, this document and the code win.
+
+## 1. Design rules
+
+1. **Rules first, a model optional.** Every check is deterministic (recomputation, comparison, pattern over extracted text).
+   The optional model (Gemini) words an observation or summarises counts for **uploaded** files only. Its text is discarded
+   unless every number in it occurs in the evidence (`server/llm/gemini.py`, `grounded`). With no key, an exhausted allowance or
+   an open circuit breaker nothing else changes.
+2. **Source or nothing.** A finding without evidence is not created through the normal path; `server/verify/evidence.py`
+   re-finds each quote on its cited page and tags the finding unverified otherwise. In the sample, every one of the evidence
+   items has a verified quote (`tests/test_evidence_values.py`).
+3. **The officer decides.** Decisions, re-grades, movements and the external outcome are explicit calls by an identified role,
+   checked against a permission matrix on the server and recorded in a tamper-evident record.
+4. **Honest coverage.** What was not checked is data (`not_checked`), shown apart from defects.
+5. **Bounded resources.** Every cache, queue and store has a configured ceiling (section 8).
+
+## 2. Two paths into one read model
 
 ```mermaid
 flowchart LR
-    U[Upload<br/>DPR, schedules, drawings,<br/>BOQ, alignment KMZ] --> I[Ingest<br/>server/ingest]
-    I --> N[Intel<br/>server/intel]
-    N --> V[Verify<br/>server/verify]
-    V --> X[Cross-validate<br/>verify/cross.py]
-    X --> A[Approval<br/>approval.py + workflow.py]
-    A --> R[Report<br/>server/report]
-    L[(Gemini<br/>optional)] -. wording only .-> V
-    L -. executive summary .-> R
-    B[(Built-in IRC / MoRTH<br/>baseline + officer packs)] --> V
+    subgraph Sample["Sample review (NH-753B)"]
+      FA[data/nh753b/FINAL_ANALYSIS.json<br/>analyst-verified] --> IMP[showcase/import_analysis.py]
+      IMP --> SC[server/showcase/nh753b.json<br/>pinned, read only]
+    end
+    subgraph Upload["Upload"]
+      U[submission<br/>submissions.py] --> ING[ingest, cv] --> INT[intel] --> VER[verify + cross] --> RUN[(store/runs/id.json)]
+    end
+    SC --> CP[owned copy per visitor<br/>clone.py]
+    CP --> RUN
+    RUN --> RV[reviews.py<br/>one v2 read model]
+    RV --> API[api/reviews.py, api/desks.py<br/>/api/v2/*]
+    API --> UI[React UI, ui/dist]
+    TR[trail.py<br/>signed record] <--> RV
+    LLM[llm/ optional] -. wording, uploads only .-> VER
 ```
+
+The sample is imported once (`python -m server.showcase.import_analysis`), shipped as `server/showcase/nh753b.json` and
+installed at start as a pinned, read-only review (`server/showcase/__init__.py`). Each evaluator or role sign-in receives an
+**owned copy** (`server/clone.py`). An upload becomes a run file written by the engine. `server/reviews.py` adapts both to one
+schema (`schema` is `v2` or `engine`), so a screen never asks which path produced a review.
+
+## 3. The upload pipeline
 
 | Stage | Package | Input | Output |
 |---|---|---|---|
-| Ingest | `server/ingest`, `server/cv` | PDF, DOCX, XLSX, KML/KMZ, DXF, CSV | `doc`: pages with lines, tables, captions, flags (hidden text, scanned, drawing sheet); cached by content hash |
-| Intel | `server/intel` | `doc` | outline (TOC/chapters), facts (design speed, widths, costs ...), IRC/MoRTH citations, formulae, chainages |
-| Verify | `server/verify` (checks_*) | analysed DPR + compliance profile | findings with severity, confidence, evidence (docid, page, bbox, quote, value) and the requirement relied on |
-| Cross-validate | `server/verify/cross.py` | run + supporting documents | cross-document and per-document findings; parameter matrix; schedule-anchored structure checks |
-| Approval | `server/approval.py`, `server/workflow.py` | run + officer actions | 4-level state machine, hash-chained log, per-level briefs |
-| Report | `server/report`, `server/alignment.py`, `server/registry.py`, `server/insights.py` | run | JSON report, XLSX/DOCX, KMZ, structures register, quality panel, drawing pins, chainage timeline |
+| Ingest | `server/ingest`, `server/cv` | PDF, DOCX, XLSX, PPTX (supporting), DXF, KML/KMZ, CSV | pages with lines, tables, captions and flags (hidden text, scanned, drawing sheet), cached by content hash |
+| Intel | `server/intel` | the page model | outline, facts (design speed, widths, costs), IRC and MoRTH citations, chainages, structure rows |
+| Verify | `server/verify` (`checks_*`) | analysed DPR and the compliance profile | findings with severity, confidence, evidence and the requirement relied on |
+| Cross-validate | `server/verify/cross.py`, `schedule_match.py` | the run and its supporting documents | cross-document findings, parameter matrix, structure matches |
+| Grade | `server/grading.py`, `server/severity.py` | project cost, findings | materiality, provisional grade basis; officer re-grade rules |
+| Record and decide | `server/reviews.py`, `server/trail.py`, `server/roles.py`, `server/workflow.py` | officer actions | signed events, movements between levels |
 
-### Design rules
-
-1. **Rules first, AI optional.** Every check is deterministic (recomputation, comparison, regex over extracted text).
-   Gemini only rewords an observation (`ai_observation`) or writes an executive summary, and its text is **discarded**
-   unless every number in it occurs in the evidence (`llm/gemini.py::grounded`). Without a key, with the quota spent or
-   with the circuit breaker open, nothing breaks: the UI just reports "AI paused".
-2. **Evidence or nothing.** A finding without evidence cannot be created through `verify.common.add` callers' normal path;
-   `verify/evidence.py::verify_quotes` re-checks that each quote is on the cited page and tags the finding
-   `evidence-unverified` otherwise. Severity is capped (`SEV_CEIL_*`) for checks that compare against a reference project or are
-   heuristic, so the tool does not over-claim.
-3. **Officer in the loop.** Decisions (`accept` / `dismiss`) and approvals are explicit API calls by an identified
-   officer; the log is tamper-evident.
-4. **Honest limits.** The baseline rests on one public reference document and the public IRC edition catalogue; the
-   11-defect benchmark is on a self-made sample and is not a statistical claim.
-
-## Layout
+## 4. Module map
 
 ```
 server/
-  app.py            create_app() factory; `app` for gunicorn (server.app:app)
-  api/              Flask blueprints (no URL prefix; paths are the contract with the UI)
-    state.py        run storage, per-run locks, uploads, officer identity, shared helpers
-    system / profiles / officers / verify / demo / runs / support / reports / library
-    approval / history / insights / alignment / structures
-  config.py         environment-driven settings (DRISHTI_*, GEMINI_API_KEY, limits)
-  jobs.py           in-memory job registry with MAX_JOBS worker slots and a visible queue
-  ingest/ intel/ verify/ llm/ report/ cv/   the analysis pipeline
-  approval.py workflow.py officers.py       approval state machine, level briefs, directory + notifications
-  alignment.py registry.py insights.py history.py   read-only derived views
-  retention.py showcase/                    disk policy; pinned sample analyses
-  demo/  data/                              bundled sample files; IRC edition catalogue and baseline profile
+  app.py              create_app() factory; `app` for gunicorn (server.app:app)
+  config.py           environment-driven settings; write_atomic
+  middleware.py       one before_request layer; POLICY table; auth.py, ratelimit.py, access.py, roles.py behind it
+  api/                Flask blueprints; v2 routes in reviews, desks, corridor, exports, submissions; v1 routes kept for uploads
+  reviews.py          review read model, decisions, movements, inbox   trail.py  signed review record
+  roles.py lens.py    role catalogue, permission matrix, role lens     desks/    one module per desk family
+  severity.py grading.py            re-grade rules; materiality           sourceref.py  the SourceRef shape
+  corridor/           corridor and register data: geo.py (chainage, placement), extract.py (document readers)
+  ingest/ cv/ intel/ verify/        the upload engine                    llm/      optional Gemini layer
+  showcase/           import_analysis.py, build_summary.py (all public counts), nh753b.json, evaluator_summary.json
+  submissions.py printing.py exports.py     receipt and checks, A4 print, XLSX and KMZ
+  standards.py catalog.py           standards page data from server/data/standards_catalog.json
+  public.py shell.py boot.py staticfiles.py httpcache.py   public pages, UI shell, entry data, static files, ETags
+  runcache.py pagecache.py prepare.py dataset.py pdfium_lock.py   parsed-review cache, page images, source documents
+  jobs.py retention.py audit.py lastseen.py clone.py              jobs, disk policy, access log, sample copies
+ui/src/               app/ (router, api client, i18n, keymap), pages/, features/ (review, desk, corridor, register,
+                      submission, evaluator, export, info); ui/build.sh -> ui/dist (committed)
+tests/                pytest suite, corpus benchmark, opt-in browser tests; ui/tests/ has the node tests
+data/nh753b/          FINAL_ANALYSIS.json (the analysis), evidence_labels.json, alignment geojson
+deploy/               Caddyfile, systemd unit, gunicorn.conf.py, setup script
 ```
 
-## Data stores (all under `store/`, i.e. `DRISHTI_STORE`)
+## 5. Request path and permissions
 
-| Path | Content | Lifecycle |
+Every `/api/*` request passes one layer (`server/middleware.py`) in a fixed order: request id, rate limit, identity (signed
+bearer token, `auth.py`), role, route policy, permission matrix, data scope (`access.py`). The route policy table
+`middleware.POLICY` is keyed by `(method, flask rule)`; a route absent from it is refused with `403 route_not_declared`.
+`tests/test_middleware.py` fails when a route has no policy, when a policy has no route, when a route outside the sign-in
+allow-list answers anonymously, and when a role gets a different answer than the matrix says. `finish()` adds `X-Request-Id`,
+one JSON error shape, and appends every mutation and every 401 or 403 to the HMAC-chained access log
+(`store/audit/access.jsonl`, `audit.py`). The kinds of policy are `public`, `signed_in`, `action`, `evaluator` and `admin`.
+
+Public pages (`/guide`, `/llms.txt`, `/robots.txt`, `/sitemap.xml`, `/api/v2/evaluator/summary`) serve one precomputed
+file, `server/showcase/evaluator_summary.json`, built by `server/showcase/build_summary.py` from the shipped review. They read no
+review, session or store, and give the same bytes to every caller (`tests/test_front_door.py`). `/docs` renders the repository's
+`docs/*.md` and nothing else.
+
+## 6. The review record, levels and desks
+
+- **Levels and roles.** `server/roles.py` holds the four levels (PIU scrutiny, RO vetting, HQ technical scrutiny, Appraisal desk),
+  the role catalogue, the permission matrix and the reason codes. Sanction is outside Drishti and is recorded as an external
+  outcome.
+- **The record.** `server/trail.py` appends an event for every decision, grade change, remark, movement, certificate, export and
+  archive: who, what, on which object, before and after, why, to whom, the circular it rests on (basis, VERIFIED or INFERRED)
+  and the response window. Each event is signed with HMAC-SHA256 and chained to the previous one; the chain head is anchored
+  outside the run file (`store/audit_anchor.json`). Events are never edited. The state of an observation is **derived** from its
+  events, so history is never overwritten. Times are stored in UTC and shown in IST.
+- **Desks.** `server/desks/` builds `GET /api/v2/me/desk`. A desk is data: `base.Desk` (question, roles, tiles, columns, insight
+  functions) declared in one module per family and registered by role in `registry.py`; a test fails when a role has no desk.
+  An insight is a function that returns an empty list when there is nothing to say and builds its sentence from counted
+  records; a tile is a predicate that both counts and filters, so a tile's number always equals its table.
+- **Lens.** `server/lens.py` adapts emphasis (which block leads, which filter is default, whether the role may decide, propose,
+  remark or only read) from the catalogue entry, never from a role name in code (`tests/test_corridor.py`,
+  `test_no_role_id_in_lens_code`).
+- **Evaluator mode.** `server/desks/evaluator.py` defines the guided route through the four levels (route data, `GET
+  /api/v2/evaluator/route`); each step opens that role's own copy of the review at that level.
+
+## 7. Source panes, corridor and register
+
+`server/sourceref.py` is the single shape for "where a fact comes from": document, label, page or sheet range or slide, quote,
+verification flag and box. `label_for` is the only place the visible text "Document - page N" is composed. `server/dataset.py`
+reads the NHAI documents from a folder outside the repository (`DRISHTI_DATASET_DIR`); without them every quote still appears as
+text and the page image is replaced by a notice. `server/corridor/` computes, at import time, the axis, structure positions,
+section bands and the existing-to-design chainage map, and serves them compactly (`GET /api/v2/reviews/<rid>/corridor`).
+
+## 8. Stores, jobs and limits
+
+All state is under `store/` (`DRISHTI_STORE`).
+
+| Path | Content | Bound |
 |---|---|---|
-| `uploads/<content-hash>/<file>` | uploaded originals | removed when no kept run references them (after 6 h grace) |
-| `ingest/<id>.json.gz` | cached page/line/table model | same |
-| `cache/an_*.json.gz`, `cache/dwgocr_*.json`, `cache/llm_cache.json` | analysis, OCR and Gemini-response caches (content-hash keys) | LLM cache capped at 30 MB |
-| `profiles/*.json` | compliance profiles (built-in `baseline`) | permanent |
-| `library/*.json` | officer standards packs | until deleted |
-| `runs/<run-id>.json` | one complete analysis: findings, evidence, support list, cross-validation, approval log | newest `KEEP_RUNS` + every `pinned` run |
-| `activity.json` | presence, per-run visits, notifications | notifications capped at 300 |
-| `usage.json` | Gemini calls today (persistent quota counter) | rolls over at the quota-day boundary |
+| `runs/<id>.json` | one complete review: observations, refs, record, workflow | `KEEP_RUNS` recent plus pinned; sample copies by count, age and size |
+| `uploads/<hash>/`, `ingest/`, `cache/an_*` | originals and analysis caches by content hash | pruned with their runs; `STORE_MAX_MB` |
+| `cache/pages`, `cache/xlsx` | prepared page images (WebP) and spreadsheet ranges, built by `python -m server.prepare` | `PAGE_CACHE_MB` |
+| `audit/access.jsonl`, `audit_anchor.json` | access log; chain heads of the records | append only |
+| `usage.json`, `activity.json` | model calls today; presence and notifications | rolled daily; capped |
 
-A run is a single JSON document, so a saved analysis can be reopened with one `GET` and no recomputation.
+Writes are atomic (temp file and `os.replace`) under a per-run lock. Parsed reviews are held in a bounded cache
+(`server/runcache.py`: at most 8 reviews and `RUN_CACHE_MB`). Analyses and submissions run as in-memory **jobs**
+(`server/jobs.py`; `MAX_JOBS`, others queue with a visible position); results are persisted by the job, so a restart loses only
+in-flight progress. The process must be single (`gunicorn -w 1 --threads 8`) because jobs, locks and the usage counter are
+process-local. The model is guarded by `server/llm/budget.py` (daily cap, token bucket, back-off, circuit breaker, response
+cache) and `allowance.py` (per visitor and per IP, with a reserve). Settings are in [OPERATIONS.md](OPERATIONS.md).
 
-## Job model
+## 9. Growth path
 
-`POST /api/verify`, `/api/demo`, `/api/runs/<id>/support` and `/cross-validate` queue a
-background job (`jobs.start`) and return `{job}`. The job runs on a daemon thread once a slot is free
-(`MAX_JOBS`, default 2; the rest wait in FIFO order and expose `queue_pos`). The function receives `prog(stage, pct, msg)`;
-the browser polls `GET /api/jobs/<id>`. Jobs are in memory only: results are persisted by the job itself (the run file),
-so a restart loses only in-flight progress. Finished job records are dropped after one hour.
+Each limit below is a deliberate choice for one small host, with the seam where it would change.
 
-## Locking and consistency
+| Today | Limit | Next step | Seam |
+|---|---|---|---|
+| JSON files under `store/` | One host; whole-file reads | A relational store for reviews, record and access log; object storage for documents | `runcache.CACHE.load`, `api/state.py` load and save, `trail.py` append |
+| In-memory jobs, one worker | Analyses compete with page requests; a restart drops running jobs | A job queue with separate worker processes | `server/jobs.py` start and progress |
+| Rules and checks in code | Adding a clause rule is data, adding a check is code | Rule packs with owners, versions and review | `server/data/standards_catalog.json`, `library.py`, `profile.py` |
+| Demonstration sign-in | Roles are attribution, not authentication | Single sign-on mapped to the role catalogue | `auth.py`, `roles.py` |
+| Caddy and static files on the same VM | One region, one host | CDN for the hashed files | `staticfiles.py`, `deploy/Caddyfile` |
 
-- **One process.** Run `gunicorn -w 1 --threads 8`: job records, run locks and the quota counter are process-local.
-- **Per-run lock** (`api/state.run_lock`, an `RLock` per run id) serialises every read-modify-write of a run
-  (decisions, uploads, cross-validation, approval actions) so quick successive requests cannot overwrite each other.
-- **Atomic writes** (`config.write_atomic`: temp file + `os.replace`) mean readers never see half a file.
-- `activity.json` is guarded by its own lock; the usage counter and response cache by theirs.
+The ordered list with first steps is in [FUTURE_WORK.md](FUTURE_WORK.md).
 
-## Approval and audit
+## 10. Extending
 
-`approval.act` appends an entry `{at, stage, role, actor, action, comment, snapshot, officer, conditions?, prev, hash}`
-where `hash = sha256(prev + canonical_json(entry))[:16]`. `verify_log` recomputes the chain; editing or removing any
-entry is detected (`log_integrity.ok == false`). `workflow.audit_timeline` merges these entries with officer
-decisions (`decided_at`) into the read-only timeline each level sees. Level briefs (`workflow.brief`) are pure functions
-of the stored run so no level repeats another's work: L1 triages, L2 reviews what L1 escalated or flagged, L3 reads a
-one-page brief, L4 concludes (`approve`, `approve_with_conditions`, `reject`).
-
-## Limits-aware operation
-
-`llm/budget.py` guards Gemini (daily cap, token bucket, exponential back-off on 429, circuit breaker with auto-recovery,
-content-hash response cache). `retention.py` keeps the disk bounded. `/api/system/status` reports both. See
-[OPERATIONS.md](OPERATIONS.md) for settings and cost.
-
-## Request middleware
-
-Every `/api/*` request passes one `before_request` layer, `server/middleware.py`, in a fixed order: request id, rate limit
-(`ratelimit.py`), identity (`auth.py`), role, route policy, permission matrix (`roles.py`), data scope (`access.py`). The route
-policy table `middleware.POLICY` is keyed by `(method, flask rule)`; a route absent from it is refused with
-`403 route_not_declared`, and `tests/test_middleware.py` fails when a rule has no policy, when a policy has no route, when any
-route outside the sign-in allow-list answers anonymously, and when a role gets a different answer than the matrix says. Handlers
-carry no permission logic of their own for the gates the matrix names; finer level and scope rules stay in `reviews.py` next to
-the state they read. `finish()` adds `X-Request-Id`, puts the id in every JSON error body (one error shape) and appends every
-mutation and every 401/403 to the access log `store/audit/access.jsonl` (`audit.py`, HMAC-chained, exportable by the Administrator).
-A change to a review is also an event in that review's record (`trail.py`), carrying the same request id in `extra`.
-
-## Desks
-
-`server/desks/` builds `GET /api/v2/me/desk`. A desk is data: `base.Desk` (question, roles, tiles, columns, insight functions)
-declared in one module per family (`piu`, `ro`, `hq`, `external`, `appraisal`, `reserved`) and registered by role in
-`registry.py`; a test fails when a role in `roles.ROLES` has no desk. An insight is a function `(Ctx) -> list` that returns an
-empty list when there is nothing to say, builds its sentence from counted records, and states its definition, data and basis
-(`computed`, `verified` or `interpreted`); there are no hard-coded numbers and no decorative figures. A tile is a predicate
-over inbox rows: the same predicate counts it and filters the table (`?tile=`), so a tile's value always equals the caption.
-
-Costs: `snapshot.get(rid)` derives observations, counts, domains, compact record events and cost once per review version (file
-signature) in a bounded LRU; per request only the caller-dependent row (window, holder, next move) is computed. The finished
-payload is cached per (role, caller, query, versions of the reviews, day) and served with a weak ETag per role through
-`httpcache.finalize_json` (`as_of` is left out of the hash, so an unchanged desk answers `304`).
-
-## Submissions, print and export
-
-`submissions.py` validates the receipt form, saves the uploads and runs one background job through six progress stages (read,
-extract, checks, compare, grade, record): the existing rule engine, `ingest_support` and cross-validation, then the project cost
-and the grading basis (`grading.py`: materiality is 1 percent of civil cost; every grade is provisional) and the receipt event
-in the review record. The language model sees uploaded documents only, inside the caller's daily allowance; the sample review
-is never sent to it. `printing.py` renders A4 HTML from `templates/print.html` (print CSS, `@page` margin boxes for the footer,
-text sources instead of links); `exports.py` writes the workbooks with openpyxl and the corridor KMZ from items that have both a
-source and a position on the alignment.
-
-## Saved and showcase analyses
-
-`server/showcase/*.json` are pre-computed runs built from the bundled sample (`python -m server.showcase.build`). On start
-`showcase.install()` copies them into `runs/` (idempotent, versioned), re-stages the sample files so page images and the map
-work, and flags them `pinned` + `showcase`: never pruned. Each states whether AI contributed (`ai.used`); snapshots built
-without a key are rules-only and say so. Opening a saved analysis never triggers a new run.
-
-## Extending
-
-Add a check as a function `check_x(ctx: Ctx) -> None` that calls `verify.common.add(...)`, then list it in the module's `ALL`
-(or in `engine.verify`). Add a route as a function in the matching blueprint; keep existing paths and JSON keys stable and
-document it in `docs/API.md`.
+Add a check as a function `check_x(ctx)` that calls `verify.common.add(...)`, then list it in the module's `ALL` (or in
+`engine.verify`); give it a ceiling in `SEV_CEIL_EXACT` if it compares with a reference rather than a clause. Add a route as a
+function in the matching blueprint **and** an entry in `middleware.POLICY`; document it in [API.md](API.md). Add a desk as a module
+in `server/desks/` registered in `registry.py`. Add a standards rule by editing the catalogue and, for a new document, giving it an
+availability class. After changing the shipped analysis run `python -m server.showcase.build_summary` so every count outside the
+review screens follows the data.

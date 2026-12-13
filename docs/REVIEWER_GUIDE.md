@@ -46,11 +46,13 @@ Each skip says why (`-rs`) and each proof runs with one command. The accessibili
 | `tests/test_first_minute_browser.py` `test_t8_axe_and_layout_on_entry_guide_and_overview`, `test_t3_agent_reads_only_the_accessibility_tree` | `DRISHTI_E2E` is not 1, or Playwright or Chrome are missing. **With `DRISHTI_E2E=1` and no axe they FAIL, they do not skip** | `pip install playwright && python -m playwright install chromium && python tests/fetch_axe.py && DRISHTI_E2E=1 python -m pytest tests/test_first_minute_browser.py -rs` |
 | `tests/test_roles_browser.py` (16 roles x 7 screens: no raw tokens; one readiness; one count; real axe on History, Decision, the spreadsheet view) | as above | `DRISHTI_E2E=1 python -m pytest tests/test_roles_browser.py -rs` |
 
-`python tests/fetch_axe.py` runs `npm pack axe-core@4.14.1` once (needs Node and network) and writes `tests/.axe/axe.min.js` (git-ignored); the tests find it there.
-`AXE_JS=<path to any axe.min.js>` (for instance `node_modules/axe-core/axe.min.js`) works too. `tests/smoke_desks_chrome.py` and `tests/smoke_corridor_chrome.py`
+`python tests/fetch_axe.py` runs `npm pack axe-core@4.14.1` once (needs Node and network) and writes the file tests/.axe/axe.min.js (git-ignored, so it is not a tracked path); the tests find it there.
+`AXE_JS=<path to any axe.min.js>` (for instance the one in node_modules/axe-core) works too. `tests/smoke_desks_chrome.py` and `tests/smoke_corridor_chrome.py`
 take the path as an argument and fall back to the same discovery; none of them runs without axe.
 
-The other tests, including the guided-route, access, retention and Gemini failure-path tests, run without any of this.
+The other tests, including the guided-route, access, retention and Gemini failure-path tests, run without any of this. For the
+reasoning behind the numbers see `docs/ACCURACY_AND_LIMITATIONS.md` (verification method, standards coverage, what is not done) and
+`docs/VALIDATION_LOGIC.md` (rules, severity, chainage).
 
 ## Public routes and why they are safe
 

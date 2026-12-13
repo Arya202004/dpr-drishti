@@ -11,8 +11,8 @@ single sign-on) but identity is now *proven* on every later request:
 * Clients send ``Authorization: Bearer <token>``; the officer id and name come from the signed payload, so a client
   can no longer claim another role by setting a header.
 * ``X-Officer`` headers are honoured only when ``DRISHTI_ALLOW_HEADER_AUTH=1`` (tests and local development).
-* :func:`install` registers a ``before_request`` gate: every ``POST/PATCH/PUT/DELETE`` under ``/api/`` needs a valid
-  token except a short public list (login, page images, presence pings), and applies rate limits.
+* :func:`install` registers the security headers and JSON error handlers; the request gate (token required for every
+  mutation except the public routes, rate limits, permission matrix) is :mod:`server.middleware`.
 
 The server secret comes from ``DRISHTI_SECRET`` or is generated once and persisted at ``store/.secret``. It also keys
 the audit-log chain (see :mod:`server.approval`).
@@ -32,21 +32,11 @@ from typing import Any, Dict, Optional, Tuple
 
 from flask import Flask, jsonify, request
 
-from . import config, ratelimit
+from . import config
 
 _LOCK = threading.Lock()
 _SECRET: Optional[bytes] = None
 
-#: Mutating routes that stay open so evaluators can look around before signing in (still rate limited).
-PUBLIC_POST = {
-    "/api/login",
-    "/api/logout",
-    "/api/page",
-    "/api/page/view",
-    "/api/heartbeat",
-    "/api/visit",
-    "/api/notifications/read",
-}
 MUTATING = ("POST", "PUT", "PATCH", "DELETE")
 
 #: Hosts the map and 3D views fetch imagery from (satellite and street tiles). Nothing else is reachable from a page.
@@ -298,28 +288,8 @@ def _err(status: int, code: str, message: str, **extra: Any):
 
 
 def install(app: Flask) -> None:
-    """Attach the auth gate, rate limiter, security headers and JSON error handlers to ``app``."""
+    """Attach the security headers and JSON error handlers to ``app`` (the request gate is :mod:`server.middleware`)."""
     from werkzeug.exceptions import HTTPException
-
-    @app.before_request
-    def _gate():
-        path = request.path
-        if not path.startswith("/api/"):
-            return None
-        # rate limit first so unauthenticated floods are also cheap to reject
-        rule = ratelimit.rule_for(request.method, path)
-        if rule:
-            ok, wait = ratelimit.hit(rule, client_key())
-            if not ok:
-                return _err(429, "rate_limited", f"Too many requests. Please wait {wait} s and try again.", retry_after=wait)
-        if request.method in MUTATING and path not in PUBLIC_POST:
-            try:
-                oid, _ = identity()
-            except AuthError as e:
-                return _err(401, e.code, e.message)
-            if not oid:
-                return _err(401, "auth_required", "Please sign in to do this.")
-        return None
 
     @app.after_request
     def _headers(r):

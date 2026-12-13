@@ -131,6 +131,13 @@ def _sign(prev: str, body: Dict[str, Any]) -> str:
     return sign(prev, body)
 
 
+def _request_id() -> str:
+    """Id of the request that causes the event ("" outside a request), so the review record and the access log join."""
+    from .middleware import request_id
+
+    return request_id()
+
+
 def _anchor_key(rid: str) -> str:
     return f"{rid}#trail"
 
@@ -199,6 +206,9 @@ def append(
     """
     if what not in EVENT_TYPES:
         raise ValueError(f"unknown event type {what!r}")
+    req = _request_id()
+    if req:
+        extra = {**(extra or {}), "request_id": req}
     t = at or now_utc()
     evs = events(run)
     if why:

@@ -19,7 +19,7 @@ import os
 
 from flask import Flask, jsonify, request, send_from_directory
 
-from . import access, auth, config
+from . import auth, config, middleware
 from .api import register_blueprints
 from .api.state import UI_DIR
 
@@ -38,7 +38,7 @@ def create_app() -> Flask:
     app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_MB * 1024 * 1024
     ensure_baseline()
     auth.install(app)
-    access.install(app)
+    middleware.install(app)
 
     @app.after_request
     def _nocache(r):

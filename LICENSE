@@ -1,0 +1,18 @@
+DPR Drishti - Licence
+
+Copyright (c) 2026 DPR Drishti Team. All rights reserved.
+
+This software and its documentation (the "Work") are made available for evaluation use only.
+
+Permitted: the National Highways Authority of India (NHAI) and the evaluators of the NHAI Innovation Hackathon 8.0
+may run the Work and read its source code and documentation for the purpose of evaluating the submission.
+
+Not permitted without the written permission of the DPR Drishti Team: any other use, including copying,
+modification, redistribution, sublicensing, publication, hosting for third parties, or use in a product or service.
+
+No other rights are granted, expressly or by implication. The Work is provided "as is", without warranty of any
+kind. The DPR Drishti Team may change this licence for later versions.
+
+Third-party components keep their own licences, for example Leaflet (BSD-2-Clause, ui/src/vendor/leaflet/LICENSE.txt).
+The sample documents of the NH-753B Sagbara-Netrang project were provided by NHAI for the hackathon and are not part
+of this licence; they are not included in this repository.

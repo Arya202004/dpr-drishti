@@ -4,7 +4,7 @@
 set -e
 sudo apt-get update
 sudo apt-get install -y python3-venv python3-pip git tesseract-ocr libgl1 libglib2.0-0
-[ -d ~/dpr-drishti ] || git clone https://github.com/YOUR-ORG/dpr-drishti.git ~/dpr-drishti
+[ -d ~/dpr-drishti ] || git clone https://github.com/Arya202004/dpr-drishti.git ~/dpr-drishti
 cd ~/dpr-drishti && git pull
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 mkdir -p store

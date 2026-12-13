@@ -14,6 +14,3 @@
 | [OPERATIONS.md](OPERATIONS.md) | Running, limits, cost, backups, dataset folder | Operators |
 | [BENCHMARK.md](BENCHMARK.md) | Seeded-corpus measurement and its limits | Judges, engineers |
 | [GAP_ANALYSIS.md](GAP_ANALYSIS.md) | Requirements against what was built | Judges |
-
-The same list is served at `/docs` on a running site. Counts quoted anywhere come from `_generated/counts.md`, which
-`python -m server.showcase.build_summary` rewrites from the analysed data.

@@ -17,3 +17,6 @@ data/nh753b/*.xlsx
 data/nh753b/*.pptx
 data/nh753b/*.kmz
 NH753B Sagbara Netrang*/
+.coverage
+.coverage.*
+htmlcov/

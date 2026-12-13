@@ -5,7 +5,8 @@ figure it rests on. The officer decides.**
 
 - [Open the NH-753B review](#try-it-in-sixty-seconds): the live site at `/evaluate` (one click, no sign-in)
 - [Plain-text guide](#try-it-in-sixty-seconds): `/guide` on the live site, readable without JavaScript
-- Demo video: URL in `server/data/public_links.json` (placeholder until the recording is published)
+- Source code: <https://github.com/Arya202004/dpr-drishti>
+- Demo video: the address is not set yet and is shown nowhere until it is (`server/data/public_links.json`)
 - [Reviewer guide](docs/REVIEWER_GUIDE.md): each judging criterion mapped to a screen, a document, code and a test
 
 <!-- counts:start -->
@@ -13,19 +14,27 @@ NH-753B sample review (NH-753B Sagbara-Netrang - Draft DPR R1): **87 observation
 215 structures compared; 345 quotes confirmed on their page; 37 checks with no observation; 24 not checked.
 <!-- counts:end -->
 
-Run locally in 3 commands (Python 3.11 or newer; `ui/dist` is included, Node is not needed):
+Run locally (Python 3.11 or newer; `ui/dist` is included, Node is not needed):
 
 ```sh
-pip install -r requirements.txt
-python -m server.app
-# open http://localhost:8080/guide, then http://localhost:8080/evaluate
+python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt                   # exact tested versions: requirements.lock
+python -m server.app                              # listens on 127.0.0.1:8080 only; HOST=0.0.0.0 to share it
+# open http://127.0.0.1:8080/guide, then http://127.0.0.1:8080/evaluate
 ```
+
+**Where the 87 observations come from.** The NH-753B sample review is an analyst-verified analysis, imported from
+`data/nh753b/FINAL_ANALYSIS.json` (`python -m server.showcase.import_analysis`). It is **not** output of the verification
+engine run live: the analysis was prepared and checked by hand against the documents (every quote and cell re-checked), and
+the server shows it without re-computing it. The rule-based engine in `server/verify` runs on documents that someone
+uploads (v1 path: Upload, checks, review); it has been tested on a constructed sample of 23 known defects, not on the
+NH-753B documents. No AI is called for the sample. The method is stated in the app (Help) and in `docs/REVIEWER_GUIDE.md`.
 
 *Drishti* means vision. A reviewing officer gets a ranked list of observations on a Detailed Project Report (DPR):
 arithmetic and chainage errors, values that contradict each other, structures that disagree between documents, and
 deviations from a reference standard. The tool assists. Accepting, dismissing and approving stay human decisions,
 recorded in a tamper-evident log across four review levels (PIU scrutiny, RO vetting, HQ technical scrutiny, Appraisal
-desk). English and Hindi interface. Built for the NHAI Innovation Hackathon 8.0.
+desk). The entry screen and Help are in English and Hindi; every other screen is English only, and the language switch is hidden there rather than showing a half-translated page. Built for the NHAI Innovation Hackathon 8.0.
 
 ## Try it in sixty seconds
 
@@ -145,6 +154,8 @@ pip install -r requirements.txt
 ./run.sh                       # or: gunicorn -w 1 --threads 8 -t 300 -b 0.0.0.0:8080 server.app:app
 ```
 
+`python -m server.app` binds `127.0.0.1` (this computer only). The container and the gunicorn lines bind `0.0.0.0` on purpose.
+
 Optional AI wording: `export GEMINI_API_KEY=...` before starting. The key is read from the environment only; it is
 never written to disk or sent to the browser.
 
@@ -177,6 +188,8 @@ Regenerate the sample files and their ground truth: `python -m server.demo.make_
 | `DRISHTI_ALLOW_HEADER_AUTH` | unset | `1` accepts `X-Officer` headers (tests and local development only). |
 | `DRISHTI_MOCK_LLM` | unset | `1` swaps Gemini for an offline test double. |
 | `PORT` | 8080 | Port for `python -m server.app`. |
+| `HOST` | `127.0.0.1` | Address for `python -m server.app`; set `0.0.0.0` to serve other computers. |
+| `SAMPLE_COPIES_PER_VISITOR` | 6 | Sample copies one visitor may hold; also `SAMPLE_COPIES_KEPT` (200), `SAMPLE_TTL_HOURS` (72), `SAMPLE_MAX_MB` (1000). |
 
 ## Deployment
 
@@ -188,13 +201,16 @@ Designed for one small VM (AWS t3.medium, single gunicorn worker, no database or
 
 ```sh
 pip install -r requirements-dev.txt
-python -m pytest tests -q
+python -m pytest tests -q -rs     # -rs lists every skipped test and why
 node --test ui/tests/*.test.mjs
 DRISHTI_E2E=1 python -m pytest tests/test_first_minute_browser.py   # opt-in: Chrome and Playwright
 python tests/benchmark.py        # seeded-error sample benchmark, see docs/BENCHMARK.md
 ```
 
 The suite runs against an isolated temporary store with the offline AI double and includes the sample-run regression.
+On a clean machine about 20 tests **skip** and say so: the browser checks need `DRISHTI_E2E=1`, Playwright and Chrome;
+the tests that read the source pages need `DRISHTI_DATASET_DIR` (the NHAI documents, not in this repository) and
+`pymupdf`. `docs/REVIEWER_GUIDE.md` names each skipped proof with the command that runs it.
 
 ## Documentation
 
@@ -237,5 +253,10 @@ deploy/            VM setup script
 
 ## Licence
 
-To be decided by the project owners. Third-party components keep their own licences (for example Leaflet, in
-`ui/src/vendor/leaflet/LICENSE.txt`).
+All rights reserved, evaluation use permitted (see [LICENSE](LICENSE)). Copyright DPR Drishti Team. NHAI and the
+hackathon evaluators may run and read the code to evaluate it; no other rights are granted. Third-party components keep
+their own licences (for example Leaflet, in `ui/src/vendor/leaflet/LICENSE.txt`). `pymupdf` (AGPL-3.0) is used only by the
+development tests that read the source pages (`requirements-dev.txt`) and is not part of the running server.
+
+Sample documents: the NH-753B Sagbara-Netrang documents were provided by the National Highways Authority of India (NHAI)
+for the hackathon. They are not in this repository.

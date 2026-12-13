@@ -13,8 +13,9 @@ or an independent security assessment.
 - **Identity comes only from the token.** The old `X-Officer` headers are ignored unless the server is started with
   `DRISHTI_ALLOW_HEADER_AUTH=1`, which exists for tests and local development and must not be set in production.
 - **Which routes need a token:** every `POST`, `PATCH`, `DELETE` (uploads, decisions, AI wording, approval actions,
-  deletes, seeding, `POST /api/demo`, `POST /api/runs/<id>/clone`), with a short public list (login/logout, page images,
-  presence pings). **Run data is no longer anonymous**: every `/api/runs/<id>...` read also needs a token (`401` without).
+  deletes, seeding, `POST /api/demo`, `POST /api/runs/<id>/clone`), with a short public list of read-only, static
+  routes that return no review data (the list below is checked against the code by `tests/test_gate2_docs.py`).
+  Page images and presence pings need a signed-in role. **Run data is not anonymous**: every `/api/runs/<id>...` read also needs a token (`401` without).
 - **Who can see and change a run** (`server/access.py`, one gate in front of every `/api/runs/<id>` route):
   - *Saved sample analyses (showcase / pinned) are read only for everyone.* Reads work for any signed-in visitor; any
     change (decide, delete, upload, approve) returns `403 read_only`. `POST /api/runs/<id>/clone` makes an owned, unpinned,
@@ -25,11 +26,29 @@ or an independent security assessment.
   - *Routed officers:* once a run has been forwarded, officers at a level at or above its current approval stage (or who
     already acted on it) can read it and act at their level. Seeded queue samples are owner-only.
   - History, the approvals queue, notifications and the dashboard list only what the caller may open.
-- **CSRF:** the token travels in an `Authorization` header, not a cookie, so a malicious page cannot make a browser send it.
-  Downloads use an authenticated fetch (not a bare link) for the same reason.
+- **CSRF:** the token travels in an `Authorization` header, never in a cookie, so a malicious page cannot make a browser
+  send it. The only cookie is `drishti_visitor` (a random visitor id that lets a returning visitor find their own sample
+  copy; `SameSite=Lax`; it carries no credential and is not accepted as one). Downloads use an authenticated fetch (not a
+  bare link) for the same reason.
 - **Role rules** are enforced server-side in `server/approval.py` (only the current stage acts, only authorised roles).
 - **Known limit:** anyone can sign in with any role, so roles are attribution, not strong access control, until real SSO is
   used; the per-visitor id is a convenience for isolation, not an identity.
+
+## Public routes in the API (no token)
+
+<!-- public-routes:start -->
+- `GET /api/health`
+- `GET /api/officers`
+- `POST /api/login`
+- `POST /api/logout`
+- `GET /api/v2/roles`
+- `GET /api/v2/evaluator/summary`
+- `GET /api/v2/help`
+- `GET /api/v2/help/<topic>`
+<!-- public-routes:end -->
+
+Everything else under `/api` needs a signed-in role; this list is the whole of `server.middleware.POLICY` with kind
+`public`. Sample page images and quotes are not public (`POST /api/page`, `GET .../pages/...` need a role).
 
 ## Public pages (no token)
 

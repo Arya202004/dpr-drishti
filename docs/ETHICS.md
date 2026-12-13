@@ -87,7 +87,11 @@ patterns and are tracked in the changelog.
 
 ## Privacy: what leaves the server
 
-By default nothing leaves the server. Documents are stored under `store/` on the machine that runs the tool and are
+By default no document leaves the server. The one exception is not data from your documents but the browser's own
+requests: when you open the Corridor Map, your browser loads map tiles from **OpenStreetMap** (`tile.openstreetmap.org`)
+or, for the satellite view, **ArcGIS / Esri** (`server.arcgisonline.com`). Those services see your IP address, your
+browser's details and the tiles you view (which show the area of the corridor you look at). Nothing is loaded from them
+until you open the map; the Line Diagram, Register and Road Preview load nothing from outside. Documents are stored under `store/` on the machine that runs the tool and are
 removed when a run is deleted or pruned by the retention policy (`KEEP_RUNS`, `STORE_MAX_MB`).
 
 When `GEMINI_API_KEY` is set on the server, these items are sent to Google's Gemini API, and only these:

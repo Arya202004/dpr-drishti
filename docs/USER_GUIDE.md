@@ -214,3 +214,5 @@ passes. Actions: **Approve**, **Approve with conditions**, **Reject** (with a re
 
 Keyboard help: Tab and Shift+Tab move through controls; every control has a visible focus ring; the first Tab on a page
 offers "Skip to main content". Animations are reduced if your system asks for reduced motion.
+
+Language: the entry screen and Help are available in English and Hindi. All other screens are English only, and the language switch is not shown on them.

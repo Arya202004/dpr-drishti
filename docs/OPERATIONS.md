@@ -86,6 +86,40 @@ own copy on sign-in ("Reset the sample" archives it and makes a new one).
 | `AI_CALLS_PER_IP_DAY` | 100 | AI calls per client IP per day |
 | `AI_RESERVE_CALLS` | 40 | part of `GEMINI_DAILY_CALLS` kept back for the team; visitors are paused once only this is left |
 
+## Sample copies and performance
+
+**Sample copies.** Each evaluator visit and each role sign-in makes an owned copy of the NH-753B review (about 2.4 MB).
+Copies are pruned by `retention.prune_samples()` after every new copy and at start-up: at most `SAMPLE_COPIES_PER_VISITOR`
+(6) per visitor, `SAMPLE_COPIES_KEPT` (200) in all, none idle longer than `SAMPLE_TTL_HOURS` (72), archived copies after one
+hour, and the oldest first when copies together pass `SAMPLE_MAX_MB` (1000). Pinned showcase reviews and copies that have been
+forwarded by an officer sign-in are never touched by this rule. Test: `tests/test_gate2_server.py`.
+
+**Caching.** Read-only requests (review bundle, observation list, one observation, corridor data) take the parsed review
+from a small in-process cache keyed by file modification time and size (`server/api/state.py` `load_run_ro`); a save
+invalidates it, and a writer always reads the file. Spreadsheet source panes read a cell window from the file stream (not the
+whole workbook) and keep each cited range under `store/cache/xlsx/`; a background thread prepares every cited range at
+start-up when the NHAI documents are present. Cold spreadsheet pane: about 3 to 4 s (cost workbook) and 0.2 s (curve
+report); warm: a file read.
+
+**Measured** (one Flask process, Windows laptop, `RATE_LIMIT_SCALE=50`, 15 requests per simulated user, p50 / p95 in ms,
+requests per second; script `load.py` in the working notes of the Gate 2 fix; numbers vary by machine):
+
+| Request | Users | Before p50 / p95 / rps | After p50 / p95 / rps |
+|---|---|---|---|
+| Review bundle | 1 | 77 / 92 / 12.6 | 50 / 255 / 10.0 |
+| Review bundle | 5 | 281 / 389 / 17.1 | 64 / 105 / 73.0 |
+| Review bundle | 20 | 1206 / 1388 / 16.4 | 311 / 799 / 52.8 |
+| Observation list | 1 | 69 / 77 / 14.5 | 31 / 87 / 20.4 |
+| Observation list | 5 | 275 / 375 / 18.1 | 55 / 255 / 49.9 |
+| Observation list | 20 | 1206 / 1452 / 16.3 | 338 / 1513 / 41.8 |
+| One observation | 1 | 45 / 55 / 22.2 | 44 / 115 / 18.7 |
+| One observation | 5 | 197 / 281 / 23.9 | 25 / 333 / 67.6 |
+| One observation | 20 | 840 / 1026 / 23.3 | 99 / 562 / 119.6 |
+
+The single-user p95 got no better (a first read after a save parses the file once); concurrent readers got three to
+five times faster at the median. The server still runs one process, so a burst of 20 simultaneous visitors queues; see the
+cost estimate for the larger VM.
+
 ## AI quota maths (Gemini free tier, `GEMINI_DAILY_CALLS=200`)
 
 Goal: about 30 analyses a day inside 200 calls, i.e. an average of at most 6 calls per analysis.

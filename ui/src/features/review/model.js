@@ -8,9 +8,9 @@
  * Data out: filtered and sorted lists, count tables, history rows and the note template. Nothing here invents a
  * number: every count is a count of rows the server sent (README_V2 section 2).
  *
- *   GRADES, gradeRank(g)                       Critical..Advisory order
  *   readFilter(query, lensFilter) / filterQuery(f)   URL <-> filter {grade[], status[], category[], doc[], volume}
  *   filterObservations(obs, f), sortObservations(obs), filterLabel(f, docs)
+ *   placedAt(o)                                design chainage of the observation's placement, or null
  *   statusKeys(o)                              filter keys an observation matches (to_decide, proposed, regraded ...)
  *   gradeStatusTable(obs)                      rows per grade: {to_decide, accepted, dismissed, referred, total}
  *   evidenceParts(text)                        split a value into plain / number parts (numbers shown bold)
@@ -21,11 +21,7 @@
  *   noteTemplate(ctx)                          the C3 transmittal note filled from the bundle
  */
 
-export const GRADES = ["Critical", "Major", "Minor", "Advisory"];
-const RANK = { Critical: 0, Major: 1, Minor: 2, Advisory: 3 };
-
-/** Sort rank of a grade word (unknown grades last). */
-export const gradeRank = g => (g in RANK ? RANK[g] : 9);
+import { GRADES, gradeRank } from "../../app/grades.js";
 
 /** Status filter values in COPY_DECK A2.4 order. */
 export const STATUS_KEYS = ["to_decide", "proposed", "accepted", "dismissed", "referred", "regraded", "issued"];
@@ -84,11 +80,14 @@ const numOf = id => {
   return m ? Number(m[1]) : 0;
 };
 
-/** Grade first (Critical first), then design chainage (located first), then number - the order OBL-02 states. */
+/** Design chainage of an observation's placement (server field `chainage.design_m`), or null when not placed. */
+export const placedAt = o => (o.chainage ? o.chainage.design_m : null);
+
+/** Grade first (Critical first), then design chainage (placed first), then number - the order OBL-02 states. */
 export function sortObservations(obs) {
   return [...obs].sort((a, b) =>
     gradeRank(a.grade.display) - gradeRank(b.grade.display) ||
-    (a.chainage == null) - (b.chainage == null) || (a.chainage || 0) - (b.chainage || 0) ||
+    (placedAt(a) == null) - (placedAt(b) == null) || (placedAt(a) || 0) - (placedAt(b) || 0) ||
     numOf(a.id) - numOf(b.id) || String(a.id).localeCompare(String(b.id)));
 }
 

@@ -5,32 +5,46 @@
  *
  * Shared loader of one review bundle (GET /api/v2/reviews/<rid>). All tabs of a review read the same object, so a
  * count is the same everywhere (NAVIGATION_IA principle 9). After any action, call `reload()`; the bundle is the
- * server's truth (counts are computed there, never in the browser).
+ * server's truth (counts, lens and permissions are computed there for the acting role, never in the browser).
+ *
+ * Entries are keyed by the session context (app/session `contextKey`) and the cache is emptied when it changes, so a
+ * switch of "Act as" refetches the bundle with the new role's lens and permissions (B3).
  *
  *   const { review, error, loading, reload } = useReview(rid)
  *   reloadReview(rid)   - refresh from anywhere (e.g. after a decision in a child component)
  */
 import { useEffect, useSyncExternalStore } from "react";
 import { api } from "./api";
+import { contextKey, onContextChange, useContextKey } from "./session";
 
-const cache = new Map(); // rid -> {review, error, loading}
+const cache = new Map(); // "<context>|<rid>" -> {review, error, loading}
 const subs = new Set();
 const emit = () => subs.forEach(fn => fn());
+onContextChange(() => { cache.clear(); emit(); });
 
+/** Fetch the bundle again for the current session context (side effect: every reader re-renders). */
 export async function reloadReview(rid) {
-  const cur = cache.get(rid) || {};
-  cache.set(rid, { ...cur, loading: true });
+  const key = `${contextKey()}|${rid}`;
+  const cur = cache.get(key) || {};
+  cache.set(key, { ...cur, loading: true });
   emit();
   try {
-    cache.set(rid, { review: await api.get(`/api/v2/reviews/${rid}`), error: null, loading: false });
+    const review = await api.get(`/api/v2/reviews/${rid}`);
+    cache.set(key, { review, error: null, loading: false });
   } catch (e) {
-    cache.set(rid, { review: null, error: e, loading: false });
+    cache.set(key, { review: null, error: e, loading: false });
   }
   emit();
 }
 
+/**
+ * The review bundle of `rid` for the acting role.
+ * @param {string} rid
+ * @returns {{review: object|null, error: Error|null, loading: boolean, reload: () => Promise<void>}}
+ */
 export function useReview(rid) {
-  useEffect(() => { if (rid && !cache.has(rid)) reloadReview(rid); }, [rid]);
-  const s = useSyncExternalStore(cb => (subs.add(cb), () => subs.delete(cb)), () => cache.get(rid));
+  const key = `${useContextKey()}|${rid}`;
+  useEffect(() => { if (rid && !cache.has(key)) reloadReview(rid); }, [rid, key]);
+  const s = useSyncExternalStore(cb => (subs.add(cb), () => subs.delete(cb)), () => cache.get(key));
   return { review: s?.review || null, error: s?.error || null, loading: !s || s.loading, reload: () => reloadReview(rid) };
 }

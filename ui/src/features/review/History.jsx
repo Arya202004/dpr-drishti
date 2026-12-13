@@ -16,12 +16,12 @@
  * Data in: GET /api/v2/reviews/<rid>/history (cached per review version and filter). Rows: HIS-01..HIS-21, EMP-30.
  */
 import { useMemo, useState } from "react";
-import { Alert, EmptyState, Skeleton } from "../../app/components";
+import { Alert, EmptyState, ObsLink, Skeleton } from "../../app/components";
 import { t, useLang } from "../../app/i18n";
 import { setQuery } from "../../app/router";
 import { plural } from "../../app/format";
 import { historyRows } from "./model";
-import { ObsLink, useRoles } from "./parts";
+import { useRoles } from "./parts";
 import { useHistory } from "./useReviewData";
 
 const PAGE = 100;
@@ -126,8 +126,8 @@ function Row({ r, review, byId }) {
   let on;
   if (r.ids) {
     on = r.ids.length > 1
-      ? <>{r.ids.length} {grades.length === 1 ? grades[0] : "observations"}: <span className="rv-ids">{r.ids.map(id => <ObsLink key={id} review={review} id={id} />)}</span></>
-      : <><ObsLink review={review} id={r.ids[0]} /> {grades[0] || ""}</>;
+      ? <>{r.ids.length} {grades.length === 1 ? grades[0] : "observations"}: <span className="rv-ids">{r.ids.map(id => <ObsLink key={id} rid={review.id} id={id} />)}</span></>
+      : <><ObsLink rid={review.id} id={r.ids[0]} /> {grades[0] || ""}</>;
   } else if (r.what === "receipt_recorded") {
     on = `${review.stage_label} ${review.revision}, ${r.after?.documents ?? review.counts.documents} documents`;
   } else if (r.on?.object_type === "certificate") {

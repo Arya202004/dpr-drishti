@@ -3,9 +3,11 @@
  * @layer    ui
  * @stability stable
  *
- * The review frame (NAVIGATION_IA 6.2; COPY_DECK B0.4-B0.5; mockups 03-06, 10, 11): one header band (title, meta line
- * with the design chainage and its source, the review window, Print and the one primary action) and six tabs in one
- * row. Each tab is a lazily loaded feature module that receives `{review, route, me, reload}`; see ui/src/README_V2.md.
+ * The review frame (NAVIGATION_IA 6.2; COPY_DECK B0.4-B0.5; mockups 03-06, 10, 11): one header band - one line with
+ * the short title (full title in its tooltip), the design chainage and its source, the review window (only while the
+ * review is with the caller), a quiet "Read only" tag when the caller cannot act (reason in its tooltip), Print and
+ * the one primary action - and six tabs in one row. Each tab is a lazily loaded feature module that receives
+ * `{review, route, me, reload}`; see ui/src/README_V2.md. The band is a labelled region (axe "region").
  *
  * The primary action opens the Decision page. While the role's checklist has a blocking row the button stays
  * disabled with a lock and the first reason beside it in a tooltip ("Not available: 3 Critical observations have no
@@ -15,7 +17,7 @@
  * Layout: the header height is published as the CSS variable --rv-top so full-height work areas (Observation detail,
  * document viewer, Decision page) fill the window below it without layout shift.
  *
- * URLs: /reviews/<rid> redirects (replace) to the role's default tab; /reviews/<rid>/<tab>[/<item>[/p/<n>]];
+ * URLs: /reviews/<rid> redirects (replace) to the tab the role lens names (`review.lens.tab`, server/lens.py); /reviews/<rid>/<tab>[/<item>[/p/<n>]];
  * /reviews/<rid>/decision is the Decision page behind the primary button.
  */
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef } from "react";
@@ -26,7 +28,6 @@ import { TABS, navigate } from "../app/router";
 import { useReview } from "../app/useReview";
 import { useDecisionPage } from "../features/review/useReviewData";
 import "../features/review/strings";
-import "../features/review/review.css";
 
 const MODULES = {
   overview: lazy(() => import("../features/review/Overview")),
@@ -39,8 +40,8 @@ const MODULES = {
 };
 const TAB_IDS = { overview: "TAB-01", observations: "TAB-02", documents: "TAB-03", corridor: "TAB-04", register: "TAB-05", history: "TAB-06" };
 
-/** Default tab per level (NAVIGATION_IA 5): L1/L2 observations, L3/L4 overview. */
-export const defaultTab = me => ((me && me.level && me.level >= 3) || !me ? "overview" : "observations");
+/** The tab a review opens on for the caller: the role lens decides (NAVIGATION_IA 5), Overview until it is known. */
+const defaultTab = review => (review && review.lens && review.lens.tab) || "overview";
 
 /** Views that use the whole width and height below the header (three-pane work areas). */
 const isBleed = (tab, item) => tab === "decision" || ((tab === "observations" || tab === "documents") && Boolean(item));
@@ -56,7 +57,7 @@ export default function Review({ route, me }) {
   const { review, error, reload } = useReview(rid);
   const head = useRef(null);
 
-  useEffect(() => { if (!tab) navigate(`/reviews/${rid}/${defaultTab(me)}${window.location.search}`, { replace: true }); }, [rid, tab, me]);
+  useEffect(() => { if (!tab && review) navigate(`/reviews/${rid}/${defaultTab(review)}${window.location.search}`, { replace: true }); }, [rid, tab, review]);
   useEffect(() => {
     if (review) document.title = `${tab === "decision" ? t("DEC-00") : t(TAB_IDS[tab] || "TAB-01")} - ${review.short_title}`;
   }, [review, tab]);
@@ -81,25 +82,27 @@ export default function Review({ route, me }) {
   const prim = review.permissions.primary;
   const onDecision = tab === "decision";
   const bleed = isBleed(tab, route.params.item);
+  const readOnly = review.showcase ? t("RHD-RO-s") : !prim && review.permissions.reason ? review.permissions.reason : "";
 
   return (
     <>
-      <div className="review-header rh rv-quiet" ref={head}>
+      <section className="review-header rh rv-quiet" ref={head} aria-label={t("RHD-00")}>
         <div className="rh__top">
-          <h1 className="rh__title">{review.title}</h1>
+          <h1 className="rh__title" title={review.title}>{review.short_title || review.title}</h1>
           <span className="rh__meta">
             {onDecision ? <span>{pos.level_label}</span> : review.extent ? <span>{review.extent.value} <SourceRefs refs={review.extent.refs} /></span> : null}
-            {pos.with_you && pos.window_days ? (
+            {pos.with_you && pos.window_days && !review.showcase ? (
               <>
                 <span className="rh__sep" aria-hidden="true">·</span>
                 <span title={`${review.stage_label}: ${pos.window_days} days (${pos.window_basis})`}>Day <em>{pos.day}</em> of {pos.window_days}</span>
                 <span className="rh__sep" aria-hidden="true">·</span>
                 <span>due <em>{pos.due}</em></span>
               </>
-            ) : <><span className="rh__sep" aria-hidden="true">·</span><span>{pos.text}</span></>}
+            ) : review.showcase ? null : <><span className="rh__sep" aria-hidden="true">·</span><span>{pos.text}</span></>}
+            {readOnly && !onDecision ? <><span className="rh__sep" aria-hidden="true">·</span><span className="rh__ro" tabIndex={0} title={readOnly} aria-label={`${t("RHD-RO")}: ${readOnly}`}>{t("RHD-RO")}</span></> : null}
           </span>
           <div className="rh__actions no-print">
-            {onDecision ? <Link to={`/reviews/${rid}/${defaultTab(me)}`}>{t("DEC-15")}</Link> : (
+            {onDecision ? <Link to={`/reviews/${rid}/${defaultTab(review)}`}>{t("DEC-15")}</Link> : (
               <>
                 <button type="button" className="btn btn-link rh__print" onClick={() => printView(rid)}>{t("DEC-12")}</button>
                 {prim ? <PrimaryAction review={review} prim={prim} /> : null}
@@ -107,8 +110,6 @@ export default function Review({ route, me }) {
             )}
           </div>
         </div>
-        {!prim && !review.showcase && review.permissions.reason && !onDecision ? <p className="rh__note">{review.permissions.reason}</p> : null}
-        {review.showcase ? <p className="rh__note">Read only: this is the pinned sample review. You can read and print it.</p> : null}
         {onDecision ? null : (
           <Tabs
             label="Review sections"
@@ -122,7 +123,7 @@ export default function Review({ route, me }) {
             }))}
           />
         )}
-      </div>
+      </section>
       <main id="main" className={`${bleed ? "rv-bleed" : "container"} view-enter`} key={tab} tabIndex={-1}>
         {!review.record_check.ok ? (
           <Alert kind="danger" title="Record check failed.">

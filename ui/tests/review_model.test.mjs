@@ -48,7 +48,7 @@ test("filters combine fields with AND and values with OR; proposed and regraded 
 });
 
 test("sort: grade, then located before unlocated, then number", () => {
-  const list = [obs("F-10", "Minor"), obs("F-2", "Critical"), obs("F-9", "Minor", "to_decide", { chainage: 120000 }), obs("OF-1", "Critical")];
+  const list = [obs("F-10", "Minor"), obs("F-2", "Critical"), obs("F-9", "Minor", "to_decide", { chainage: { design_m: 120000, to_m: null, label: "Km 120+000", ref: "r_1", basis: "Stated in Sch B - page 1" } }), obs("OF-1", "Critical")];
   assert.deepEqual(sortObservations(list).map(o => o.id), ["OF-1", "F-2", "F-9", "F-10"]);
 });
 

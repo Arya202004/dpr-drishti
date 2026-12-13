@@ -6,7 +6,9 @@
  * Data and shared selection of the Corridor and Register screens.
  *
  *   const { data, error, loading } = useCorridor(rid)
- *       GET /api/v2/reviews/<rid>/corridor once per review (cached for the session; both screens share it).
+ *       GET /api/v2/reviews/<rid>/corridor once per review and session context (both screens share it). The
+ *       cache is keyed by app/session `contextKey` and emptied when it changes, so "Act as" brings the new role's
+ *       lens (B3).
  *   const sel = useSelection(route)
  *       -> {view, sel, ch, axis, win, vp, all}   from the URL (?view=line|map|3d|sheet&sel=<id>&ch=<m>&axis=existing
  *          &w=<half window m>&vp=oblique|driver|overhead|section&all=1). One selection drives every view (VIZ_SPEC 11).
@@ -17,26 +19,31 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { api } from "../../app/api";
 import { setQuery } from "../../app/router";
+import { contextKey, onContextChange, useContextKey } from "../../app/session";
 
-const cache = new Map(); // rid -> {data, error, loading}
+const cache = new Map(); // "<context>|<rid>" -> {data, error, loading}
 const subs = new Set();
 const emit = () => subs.forEach(fn => fn());
+onContextChange(() => { cache.clear(); emit(); });
 
+/** Fetch the payload for the current session context and publish it. */
 async function load(rid) {
-  cache.set(rid, { loading: true });
+  const key = `${contextKey()}|${rid}`;
+  cache.set(key, { loading: true });
   emit();
   try {
-    cache.set(rid, { data: await api.get(`/api/v2/reviews/${rid}/corridor`), loading: false });
+    cache.set(key, { data: await api.get(`/api/v2/reviews/${rid}/corridor`), loading: false });
   } catch (error) {
-    cache.set(rid, { error, loading: false });
+    cache.set(key, { error, loading: false });
   }
   emit();
 }
 
-/** Corridor payload of a review (see server/corridor/__init__.py `payload`). */
+/** Corridor payload of a review (see server/corridor/__init__.py `payload`) for the acting role. */
 export function useCorridor(rid) {
-  useEffect(() => { if (rid && !cache.has(rid)) load(rid); }, [rid]);
-  const s = useSyncExternalStore(cb => (subs.add(cb), () => subs.delete(cb)), () => cache.get(rid));
+  const key = `${useContextKey()}|${rid}`;
+  useEffect(() => { if (rid && !cache.has(key)) load(rid); }, [rid, key]);
+  const s = useSyncExternalStore(cb => (subs.add(cb), () => subs.delete(cb)), () => cache.get(key));
   return { data: s?.data || null, error: s?.error || null, loading: !s || s.loading };
 }
 

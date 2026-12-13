@@ -27,7 +27,6 @@ import { sourceRows } from "../corridor/StructureCard";
 import { Ch, ObsLink, RefLink, Segmented, StateWords } from "../corridor/parts";
 import { CLASS_TITLE, DIFF_STATES, STATE_SHORT, index, sourceCell } from "../corridor/model";
 import { corridorHref, useCorridor } from "../corridor/useCorridor";
-import "../corridor/styles";
 
 const PAGE = 50;
 const SOURCE_COLS = ["Sch B", "DPR", "BOQ", "PnP"];

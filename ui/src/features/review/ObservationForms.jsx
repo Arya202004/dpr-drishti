@@ -17,7 +17,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../app/api";
 import { t } from "../../app/i18n";
-import { GRADES } from "./model";
+import { GRADES } from "../../app/grades";
 import { Field, ReasonSelect, useFocusOnMount } from "./parts";
 
 const ENDPOINT = { dismiss: "decision", refer: "decision", grade: "grade", remark: "remarks", propose_dismiss: "proposal", propose_grade: "proposal" };

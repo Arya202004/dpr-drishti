@@ -27,7 +27,6 @@ import StructureCard from "./StructureCard";
 import { RefLink, Segmented } from "./parts";
 import { bandAt, index, toDesign, toExisting } from "./model";
 import { selectStructure, setCursor, useCorridor, useSelection } from "./useCorridor";
-import "./styles";
 
 const CorridorMap = lazy(() => import("./CorridorMap"));
 const Road3D = lazy(() => import("./Road3D"));

@@ -33,7 +33,7 @@ import datetime as _dt
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import fmt, roles, severity, sourceref, trail
+from . import dataset, fmt, roles, severity, sourceref, trail
 from .roles import PermissionDenied
 
 #: Engine checks that report coverage (pages that could not be read), not defects (SEVERITY_FRAMEWORK 2.7).
@@ -541,6 +541,12 @@ def permissions(run: Dict[str, Any], actor: Optional[Actor]) -> Dict[str, Any]:
     return {"actions": allowed, "read_only": not any(a in roles.LEVEL_BOUND for a in allowed), "reason": reason, "primary": primary}
 
 
+def _extent_m(v: Dict[str, Any]) -> Optional[List[int]]:
+    """Design extent of the project in metres ``[from, to]`` (the Overview's corridor ruler), or None."""
+    ends = [dataset.chainage_m(x) for x in str(((v.get("project") or {}).get("extent") or {}).get("design", "")).split(" to ")]
+    return ends if len(ends) == 2 and None not in ends and ends[1] > ends[0] else None
+
+
 def header(run: Dict[str, Any], actor: Optional[Actor] = None) -> Dict[str, Any]:
     """Review header and summary (B0.4 + counts) without the long lists."""
     v = adapt(run)
@@ -558,6 +564,7 @@ def header(run: Dict[str, Any], actor: Optional[Actor] = None) -> Dict[str, Any]
         "graded_for": v.get("graded_for", "Appraisal"),
         "project": v.get("project") or {},
         "extent": ext,
+        "extent_m": _extent_m(v),
         "method": v.get("method"),
         "showcase": bool(run.get("showcase") or run.get("pinned")),
         "sample_copy": bool(run.get("sample_copy")),

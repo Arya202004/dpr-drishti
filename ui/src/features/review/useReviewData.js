@@ -4,10 +4,11 @@
  * @stability stable
  *
  * Cached reads that complement the review bundle (one fetch per review version; screens that need the same data
- * share it; no duplicate requests). The version of a review is the number of entries in its record: every decision,
- * remark or movement appends one, so a new version means "fetch again", and nothing else does.
+ * share it; no duplicate requests). The version of a review is the number of entries in its record and the role
+ * the bundle was built for: every decision, remark or movement appends an entry, and "Act as" changes the role, so
+ * either means "fetch again". The store is also emptied when the session context changes (app/session, B3).
  *
- *   reviewVersion(review)                     -> "rid:entries"
+ *   reviewVersion(review)                     -> "rid:entries:role"
  *   useDecisionPage(review, action?)          -> {data, error}   GET /api/v2/reviews/<rid>/decision[?action=]
  *   useObservationDetail(review, oid)         -> {data, error}   GET /api/v2/reviews/<rid>/observations/<oid>
  *   prefetchObservation(review, oid)          -> warms the detail cache (J/K stepping ahead)
@@ -15,15 +16,18 @@
  */
 import { useEffect, useSyncExternalStore } from "react";
 import { api } from "../../app/api";
+import { onContextChange } from "../../app/session";
 
 const store = new Map(); // key -> {data, error, promise}
 const subs = new Set();
 const emit = () => subs.forEach(fn => fn());
 const MAX = 120;
+onContextChange(() => { store.clear(); emit(); });
 
-/** Version key of a review bundle (changes with every record entry). */
-export const reviewVersion = review => `${review.id}:${review.record_check.entries}`;
+/** Version key of a review bundle (changes with every record entry and with the role it was built for). */
+export const reviewVersion = review => `${review.id}:${review.record_check.entries}:${review.lens ? review.lens.role : ""}`;
 
+/** Fetch `path` once per `key` (concurrent callers share the promise); the result is published to every reader. */
 function load(key, path) {
   const hit = store.get(key);
   if (hit) return hit.promise;
@@ -39,6 +43,7 @@ function load(key, path) {
   return entry.promise;
 }
 
+/** One cached entry as React state (`key` null: nothing to load). */
 function useEntry(key, path) {
   useEffect(() => { if (key) load(key, path); }, [key, path]);
   const entry = useSyncExternalStore(cb => (subs.add(cb), () => subs.delete(cb)), () => (key ? store.get(key) : undefined));

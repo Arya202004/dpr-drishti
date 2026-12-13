@@ -11,13 +11,40 @@
  *   actAs(roleId)          evaluator only: switch the role acted as (EVB-02); a new signed token is issued
  *   signOut()
  *   refresh()              re-read /api/v2/me (after reset of the sample, for example)
+ *
+ * Session context (B3): `contextKey()` names who is acting as which role ("evaluator|hq-de|<sample id>", "anon").
+ * Every data cache keys its entries on it and clears itself when it changes (`onContextChange`), so after "Act as"
+ * or a new sign-in no screen keeps the previous role's lens, decision gate or permissions.
+ *
+ *   contextKey()                   current key
+ *   useContextKey()                the key as React state (re-renders on change)
+ *   onContextChange(fn)            subscribe; returns an unsubscribe function
  */
 import { useEffect, useSyncExternalStore } from "react";
 import { api, getToken, onToken, setToken, visitorId } from "./api";
 
 let state = { me: null, loading: Boolean(getToken()), error: null };
 const subs = new Set();
-const set = patch => { state = { ...state, ...patch }; subs.forEach(fn => fn()); };
+const ctxSubs = new Set();
+const keyOf = me => (me ? `${me.id}|${me.role.id}|${me.sample_id || ""}` : "anon");
+let ctx = "anon";
+const set = patch => {
+  state = { ...state, ...patch };
+  const k = keyOf(state.me);
+  if (k !== ctx) {
+    ctx = k;
+    ctxSubs.forEach(fn => fn(k));
+  }
+  subs.forEach(fn => fn());
+};
+const subscribe = cb => (subs.add(cb), () => subs.delete(cb));
+
+/** Who is acting as which role now (cache key prefix of every data hook). */
+export const contextKey = () => ctx;
+/** Subscribe to changes of the session context; returns an unsubscribe function. */
+export const onContextChange = fn => (ctxSubs.add(fn), () => ctxSubs.delete(fn));
+/** The session context key as React state. */
+export const useContextKey = () => useSyncExternalStore(subscribe, contextKey);
 
 export async function refresh() {
   if (!getToken()) return set({ me: null, loading: false });
@@ -55,5 +82,5 @@ export function useSession() {
   useEffect(() => {
     if (!started) { started = true; refresh(); onToken(t => { if (!t) set({ me: null, loading: false }); }); }
   }, []);
-  return useSyncExternalStore(cb => (subs.add(cb), () => subs.delete(cb)), () => state);
+  return useSyncExternalStore(subscribe, () => state);
 }

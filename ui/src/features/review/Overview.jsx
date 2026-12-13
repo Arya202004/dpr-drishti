@@ -17,11 +17,13 @@
  * (certificates). Rows: OVR-01..OVR-74 (strings.js).
  */
 import { useMemo } from "react";
-import { Icon, Link, NotSourced, SourceRefs } from "../../app/components";
+import { GradeMark, Icon, Link, NotSourced, ObsLink, SourceRefs } from "../../app/components";
 import { t, useLang } from "../../app/i18n";
+import { chainageShort } from "../../app/format";
+import { GRADES } from "../../app/grades";
 import { navigate } from "../../app/router";
-import { GRADES, filterQuery, gradeStatusTable } from "./model";
-import { GradeMark, ObsLink, useRoles } from "./parts";
+import { filterQuery, gradeStatusTable } from "./model";
+import { useRoles } from "./parts";
 import { useDecisionPage } from "./useReviewData";
 
 /** URL of the Observations list with a filter (optionally opening one observation). */
@@ -62,7 +64,7 @@ function Insights({ review, lens }) {
   return (
     <ul className="ov__insights" aria-label="Points for your level">
       {lens.insights.map(i => (
-        <li key={i.key}>{i.text} <span className="rv-ids">{i.ids.slice(0, 8).map(id => <ObsLink key={id} review={review} id={id} />)}</span></li>
+        <li key={i.key}>{i.text} <span className="rv-ids">{i.ids.slice(0, 8).map(id => <ObsLink key={id} rid={review.id} id={id} />)}</span></li>
       ))}
     </ul>
   );
@@ -100,7 +102,7 @@ function Readiness({ review, lens, me }) {
         ) : t("OVR-02", { action: words })}
       </h2>
       <p className="ov__sub">
-        {blocker && blocker.observations ? <><span className="rv-ids">{blocker.observations.map(id => <ObsLink key={id} review={review} id={id} />)}</span><span className="rv-sep" aria-hidden="true">·</span></> : null}
+        {blocker && blocker.observations ? <><span className="rv-ids">{blocker.observations.map(id => <ObsLink key={id} rid={review.id} id={id} />)}</span><span className="rv-sep" aria-hidden="true">·</span></> : null}
         <span>{t("OVR-01b", { d: c.decided, n: c.observations })}</span>
       </p>
       <Insights review={review} lens={lens} />
@@ -162,7 +164,7 @@ function Brief({ review }) {
         <thead><tr><th>{t("OBL-10")}</th><th>{t("OBL-03")}</th><th>{t("OBL-12")}</th><th>{t("OBL-04")}</th></tr></thead>
         <tbody>
           {open.slice(0, 10).map(o => (
-            <tr key={o.id}><td><ObsLink review={review} id={o.id} /></td><td><GradeMark grade={o.grade.display} /></td><td title={o.title}>{o.title.split(":")[0]}</td><td>{o.status.label}</td></tr>
+            <tr key={o.id}><td><ObsLink rid={review.id} id={o.id} /></td><td><GradeMark grade={o.grade.display} /></td><td title={o.title}>{o.title.split(":")[0]}</td><td>{o.status.label}</td></tr>
           ))}
         </tbody>
       </table>
@@ -209,36 +211,33 @@ function Counts({ review, table }) {
   );
 }
 
-const parseKm = s => {
-  const m = String(s || "").match(/(\d+)\+(\d+)/);
-  return m ? Number(m[1]) * 1000 + Number(m[2]) : null;
-};
-
-/** B3.5 observations along the corridor (observation track only). Honest when nothing cites a chainage. */
+/**
+ * B3.5 observations along the corridor (observation track only). Positions are the server's `o.chainage` - the one
+ * field the list, the detail and the Corridor also read - so every screen gives the same placed and not-placed count.
+ */
 function Corridor({ review }) {
-  const located = review.observations.filter(o => o.chainage != null);
+  const placed = review.observations.filter(o => o.chainage);
   const total = review.counts.observations;
-  const design = review.project?.extent?.design || "";
-  const [a, b] = design.split(" to ").map(parseKm);
-  const span = a != null && b != null && b > a ? [a, b] : null;
+  const span = review.extent_m;
+  const pos = m => `${((m - span[0]) / (span[1] - span[0])) * 100}%`;
   return (
     <section className="rv-section" aria-labelledby="ov-corr">
       <div className="rv-section__h">
         <h2 id="ov-corr">{t("OVR-60")}</h2>
-        <span className="rv-meta">{located.length ? t("OVR-61", { n: located.length, total }) : t("OVR-61z", { total })}</span>
+        <span className="rv-meta">{placed.length ? t("OVR-61", { n: placed.length, total, m: total - placed.length }) : t("OVR-61z", { total })}</span>
         <span style={{ marginLeft: "auto" }}><Link to={`/reviews/${review.id}/corridor`}>{t("OVR-64")}</Link></span>
       </div>
-      {located.length && span ? (
+      {placed.length && span ? (
         <>
           <div className="ov__track" role="list" aria-label="Observations by design chainage">
-            {located.map(o => (
-              <button key={o.id} type="button" role="listitem" className="ov__pin" style={{ left: `${((o.chainage - span[0]) / (span[1] - span[0])) * 100}%` }}
-                onClick={() => navigate(`/reviews/${review.id}/observations/${o.id}`)} aria-label={`${o.id}, ${o.grade.display}, at km ${(o.chainage / 1000).toFixed(3)}`}>
-                <span>{o.id}</span><GradeMark grade={o.grade.display} label=" " />
+            {placed.map(o => (
+              <button key={o.id} type="button" role="listitem" className="ov__pin" style={{ left: pos(o.chainage.design_m) }} title={`${o.chainage.label} (${o.chainage.basis})`}
+                onClick={() => navigate(`/reviews/${review.id}/observations/${o.id}`)} aria-label={`${o.id}, ${o.grade.display}, at ${o.chainage.label}`}>
+                <span>{o.id}</span><GradeMark grade={o.grade.display} bare />
               </button>
             ))}
           </div>
-          <div className="ov__ticks" aria-hidden="true"><span>{design.split(" to ")[0]}</span><span>design km</span><span>{design.split(" to ")[1]}</span></div>
+          <div className="ov__ticks" aria-hidden="true"><span>{chainageShort(span[0])}</span><span>design km</span><span>{chainageShort(span[1])}</span></div>
         </>
       ) : null}
     </section>

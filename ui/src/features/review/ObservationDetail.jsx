@@ -23,14 +23,14 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../app/api";
-import { Link, useSource, useToast } from "../../app/components";
+import { GradeMark, Link, SourceRefs, useSource, useToast } from "../../app/components";
 import { t } from "../../app/i18n";
 import { pulse } from "../../app/motion";
 import { prefetchPage } from "../../app/pageImage";
 import { navigate, setQuery } from "../../app/router";
 import { filterLabel, firstSentence } from "./model";
 import { ObservationForm } from "./ObservationForms";
-import { Disclosure, Evidence, GradeMark, useRoles } from "./parts";
+import { Disclosure, Evidence, useRoles } from "./parts";
 import { SourceCrop, SourcePane } from "./SourcePane";
 import { prefetchObservation, useObservationDetail } from "./useReviewData";
 import { useWindowed } from "./useWindowed";
@@ -188,7 +188,7 @@ export default function ObservationDetail({ review, list, filter, obs, route, re
         <div className="od__rows" style={{ paddingTop: win.before, paddingBottom: win.after }}>
           {list.slice(win.start, win.end).map(o => (
             <button key={o.id} type="button" className="od__row" aria-current={o.id === obs.id ? "true" : undefined} title={o.title} onClick={() => go(o, false)}>
-              <span className="od__rid">{o.id}</span><GradeMark grade={o.grade.display} label=" " /><span className="od__rt">{o.title}</span>
+              <span className="od__rid">{o.id}</span><GradeMark grade={o.grade.display} bare /><span className="od__rt">{o.title}</span>
             </button>
           ))}
         </div>
@@ -229,8 +229,8 @@ export default function ObservationDetail({ review, list, filter, obs, route, re
           <h2 id="od-ev" className="rv-lbl">{t("OBD-04")}</h2>
           {obs.refs.map((r, i) => (
             <div key={r.ref_id} className="od__lv" aria-current={pane && i === srcIndex ? "true" : undefined}>
-              {r.quote_as_cited ? <span className="od__lv-l" title={r.quote || ""}>{r.quote_as_cited}</span> : null}
-              <span className={r.quote_as_cited ? "od__lv-v" : "od__lv-v od__lv-v--wide"} title={r.quote_as_cited ? undefined : r.quote || ""}><Evidence value={r.value || r.quote || ""} /></span>
+              <span className="od__lv-l">{r.evidence_label || t("OBD-04v")}</span>
+              <span className="od__lv-v" title={r.quote || ""}><Evidence value={r.value || r.quote || ""} /></span>
               <span className="od__lv-s">
                 <button type="button" className="source-ref" aria-label={`${shortRef(r.label)}: ${r.aria || r.label}`} title={r.doc_title} onClick={() => setIndex(i)}>{shortRef(r.label)}</button>
               </span>
@@ -263,7 +263,12 @@ export default function ObservationDetail({ review, list, filter, obs, route, re
             decisions.length ? <ol className="od__hist">{decisions.map(e => <li key={e.seq}>{e.sentence}</li>)}</ol> : <p>{t("OBD-26n")}</p>
           ) : <p className="rv-meta" aria-busy="true">Loading the record</p>}
         </Disclosure>
-        <p className="od__corridor">{obs.chainage != null ? <Link to={`/reviews/${review.id}/corridor?sel=${obs.id}&ch=${obs.chainage}`}>Show on the Line Diagram</Link> : t("EMP-23")}</p>
+        <p className="od__corridor">
+          {obs.chainage ? (
+            <><Link to={`/reviews/${review.id}/corridor?ch=${obs.chainage.design_m}`}>{t("OBD-29c", { label: obs.chainage.label })}</Link>{" "}
+              <SourceRefs refs={obs.refs.filter(r => r.ref_id === obs.chainage.ref)} /></>
+          ) : t("EMP-23")}
+        </p>
       </article>
 
       {pane && ref ? <SourcePane review={review} refs={obs.refs} index={srcIndex} onIndex={setIndex} onShown={onShown}

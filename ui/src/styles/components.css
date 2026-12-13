@@ -172,3 +172,20 @@ mark.hl { background: var(--accent-tint); outline: 2px solid var(--accent); colo
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0ms !important; }
 }
+
+/* ---- inline marks and segmented buttons (app/components/marks.jsx, Segmented.jsx) */
+.grade-mark { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.grade-mark svg { flex: none; }
+.grade-mark--Critical svg { color: var(--critical); } .grade-mark--Major svg { color: var(--major); }
+.grade-mark--Minor svg { color: var(--minor); } .grade-mark--Advisory svg { color: var(--advisory); }
+.obs-link { display: inline-flex; align-items: center; gap: 4px; margin-right: var(--s-2); }
+.ch { font-family: var(--font-mono); font-size: .93em; white-space: nowrap; }
+.ch--strong { font-weight: var(--w-strong); }
+.seg { display: inline-flex; border: 1px solid var(--control); border-radius: var(--radius-sm); overflow: hidden; flex: none; }
+.seg button { font: inherit; font-size: var(--fs-14); padding: 0 var(--s-3); height: 34px; border: 0; border-right: 1px solid var(--control);
+  background: var(--surface); color: var(--ink-2); cursor: pointer; white-space: nowrap; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-checked="true"] { background: var(--ink); color: var(--surface); font-weight: var(--w-strong); }
+.seg button:focus-visible { box-shadow: inset var(--focus); outline: none; }
+.seg--sm button { height: 28px; font-size: var(--fs-13); padding: 0 var(--s-2); }
+.seg__n { margin-left: 6px; font-weight: var(--w-strong); font-variant-numeric: tabular-nums; }

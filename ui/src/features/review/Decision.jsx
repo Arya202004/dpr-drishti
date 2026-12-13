@@ -24,8 +24,10 @@ import { api } from "../../app/api";
 import { Alert, Icon, Link, Modal, Skeleton, useToast } from "../../app/components";
 import { t, useLang } from "../../app/i18n";
 import { dateTime } from "../../app/format";
-import { GRADES, noteTemplate } from "./model";
-import { Field, GradeMark, ObsLink, ReasonSelect, useRoles } from "./parts";
+import { GradeMark, ObsLink } from "../../app/components";
+import { GRADES } from "../../app/grades";
+import { noteTemplate } from "./model";
+import { Field, ReasonSelect, useRoles } from "./parts";
 import { useDecisionPage } from "./useReviewData";
 
 const SAVE_DELAY = 1200;
@@ -165,7 +167,7 @@ function DecisionPage({ review, me, reload, data, roles }) {
               {rows.map(r => (
                 <tr key={r.id} id={r.id}>
                   <td>{r.id === "note_written" ? <button type="button" className="rv-link" onClick={() => noteBox.current?.focus()}>{r.label}</button> : r.label}
-                    {r.observations && r.observations.length ? <span className="rv-ids"> {r.observations.slice(0, 8).map(id => <ObsLink key={id} review={review} id={id} />)}</span> : null}</td>
+                    {r.observations && r.observations.length ? <span className="rv-ids"> {r.observations.slice(0, 8).map(id => <ObsLink key={id} rid={review.id} id={id} />)}</span> : null}</td>
                   <td>{!r.blocking ? t("DEC-04i") : r.done ? (r.certificate ? review.position.certificates?.[r.certificate]?.date || "" : r.id === "note_written" ? `draft ${saved}` : "") : r.observations ? `${r.observations.length} without a decision` : r.reason}</td>
                   <td>{r.blocking ? <span className={`rv-state rv-state--${r.done ? "done" : "todo"}`}>{r.done ? t("DEC-04d") : t("DEC-04n")}</span> : <span className="rv-state rv-state--info" />}</td>
                 </tr>

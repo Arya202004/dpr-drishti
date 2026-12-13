@@ -22,13 +22,14 @@
  */
 import { useCallback, useMemo, useRef, useState } from "react";
 import { api } from "../../app/api";
-import { EmptyState, Link, Modal, useSource, useToast } from "../../app/components";
+import { EmptyState, GradeMark, Link, Modal, useSource, useToast } from "../../app/components";
 import { t, useLang } from "../../app/i18n";
 import { reorder } from "../../app/motion";
 import { navigate, setQuery } from "../../app/router";
+import { chainageShort } from "../../app/format";
+import { GRADES } from "../../app/grades";
 import ObservationDetail from "./ObservationDetail";
-import { GRADES, STATUS_KEYS, filterLabel, filterObservations, filterQuery, readFilter, sortObservations } from "./model";
-import { GradeMark } from "./parts";
+import { STATUS_KEYS, filterLabel, filterObservations, filterQuery, readFilter, sortObservations } from "./model";
 import { useWindowed } from "./useWindowed";
 
 const ROW_H = 32;
@@ -156,7 +157,7 @@ function ObservationList({ review, list, filter, route, reload, lens }) {
                 <td className="ol__id">{o.id}</td>
                 <td><GradeMark grade={o.grade.display} /></td>
                 <td title={o.title}>{o.title.split(": ")[0]}</td>
-                <td className="rv-meta">{o.chainage != null ? `${Math.floor(o.chainage / 1000)}+${String(Math.round(o.chainage % 1000)).padStart(3, "0")}` : ""}</td>
+                <td className="rv-meta" title={o.chainage ? `${o.chainage.label} (${o.chainage.basis})` : t("EMP-23")}>{o.chainage ? chainageShort(o.chainage.design_m) : ""}</td>
                 <td>
                   {o.refs.length ? (
                     <><button type="button" className="source-ref" aria-label={`${shortRef(o.refs[0].label)}: ${o.refs[0].aria || o.refs[0].label}`} title={o.refs[0].doc_title} onClick={() => openSource(o.refs, 0)}>{shortRef(o.refs[0].label)}</button>

@@ -4,11 +4,8 @@
  * @stability stable
  *
  * Small pieces shared by the review workspace screens (Overview, Observations, Documents, History, Decision).
- * Shared UI for the whole application lives in app/components; these are specific to the workspace hierarchy
- * (mockups README "text tiers": the grade is a glyph and a word in ink, not a tinted tag, inside dense tables).
+ * Shared UI for the whole application (GradeMark, ObsLink, Ch, Segmented) lives in app/components.
  *
- *   <GradeMark grade="Critical" />                 glyph + word (shape carries the grade in greyscale)
- *   <ObsLink review={review} id="F-02" />           link to an observation's detail (push)
  *   <Evidence value="Rs 52.69 crore" />             value with its numbers in bold tabular figures
  *   <Disclosure head="Why Critical" first="About Rs 8.4 crore ..." more="More">body</Disclosure>
  *   <Field label id error>control</Field>          label + control + inline error (forms of B5 / B10)
@@ -18,23 +15,7 @@
  */
 import { useEffect, useState } from "react";
 import { api } from "../../app/api";
-import { Icon, Link } from "../../app/components";
 import { evidenceParts } from "./model";
-
-const GLYPH = { Critical: "critical", Major: "major", Minor: "minor", Advisory: "advisory" };
-
-/**
- * Grade glyph and word.
- * @param {{grade: string, label?: string}} props  `label` replaces the word (e.g. a translated grade)
- */
-export function GradeMark({ grade, label }) {
-  return <span className={`rv-g rv-g--${grade}`}><Icon name={GLYPH[grade] || "advisory"} size={12} />{label || grade}</span>;
-}
-
-/** Link to one observation of the review (pushes history, NAVIGATION_IA 7.4). */
-export function ObsLink({ review, id, children }) {
-  return <Link to={`/reviews/${review.id}/observations/${encodeURIComponent(id)}`}>{children || id}</Link>;
-}
 
 /** A document value with its figures set in bold (mockup: "only the key values are in bold tabular figures"). */
 export function Evidence({ value }) {

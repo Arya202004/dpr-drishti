@@ -11,6 +11,7 @@
  *   crore(790.08)             -> "Rs 790.08 crore"
  *   rupeesExact(7901523821)   -> "Rs 7,90,15,23,821"       (FMT-09)
  *   chainage(162950)          -> "Km 162+950"              (FMT-01; existing: "Km 162+840 (existing)", FMT-02)
+ *   chainageShort(119999.6)   -> "120+000"                 (dense cells; the accessible name uses chainage())
  *   chainageRange(a, b)       -> "Km 116+670 to Km 172+900" (FMT-03: "to", never a hyphen)
  *   metres(15)                -> "15 m"; length(56230)    -> "56.230 km"; length(640) -> "640 m" (FMT-04/05)
  *   date("2026-12-13T08:35:00Z")     -> "13 Dec 2026"            (FMT-13, IST calendar day)
@@ -43,11 +44,17 @@ export const crore = cr => (cr == null ? "" : rupees(Number(cr) * 1e7));
 /** Exact rupees with Indian grouping (arithmetic observations). */
 export const rupeesExact = amount => (amount == null ? "" : `Rs ${indian(Math.round(Number(amount)))}`);
 
+/** Metres -> "162+950" (rounded to the metre first, so 119999.6 is "120+000", never "119+1000"). */
+export function chainageShort(m) {
+  if (m == null || m === "") return "";
+  const v = Math.round(Number(m));
+  return `${Math.floor(v / 1000)}+${String(v % 1000).padStart(3, "0")}`;
+}
+
 /** Metres -> "Km 162+950"; `existing` appends "(existing)". */
 export function chainage(m, existing = false) {
   if (m == null || m === "") return "";
-  const v = Math.round(Number(m));
-  const s = `Km ${Math.floor(v / 1000)}+${String(v % 1000).padStart(3, "0")}`;
+  const s = `Km ${chainageShort(m)}`;
   return existing ? `${s} (existing)` : s;
 }
 

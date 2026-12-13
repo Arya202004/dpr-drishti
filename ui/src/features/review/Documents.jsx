@@ -20,12 +20,11 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../app/api";
-import { EmptyState, Link, Skeleton, SourceView, useToast } from "../../app/components";
+import { EmptyState, GradeMark, Link, ObsLink, Skeleton, SourceView, useToast } from "../../app/components";
 import { t, useLang } from "../../app/i18n";
 import { pageUrl, prefetchPage } from "../../app/pageImage";
 import { navigate, setQuery } from "../../app/router";
 import { filterQuery, refsByPage, revisionFromName } from "./model";
-import { GradeMark, ObsLink } from "./parts";
 
 const ZOOMS = [1, 1.5, 2];
 /** Role in the submission from the stored category ("Report - DPR main report" -> "DPR main report"). */
@@ -205,7 +204,7 @@ function PageSide({ review, items }) {
   return (
     <>
       <h2>{t("DOC-V04", { n: byObs.length })}</h2>
-      <ul>{byObs.map(o => <li key={o.id}><ObsLink review={review} id={o.id} /><GradeMark grade={o.grade.display} /> <span title={o.title}>{o.title.split(": ")[0]}</span></li>)}</ul>
+      <ul>{byObs.map(o => <li key={o.id}><ObsLink rid={review.id} id={o.id} /><GradeMark grade={o.grade.display} /> <span title={o.title}>{o.title.split(": ")[0]}</span></li>)}</ul>
       {items.length ? <p className="rv-meta">{t("DOC-V05", { n: exact, m: items.length - exact })}</p> : null}
     </>
   );
@@ -220,7 +219,7 @@ function DocSide({ review, items, hl }) {
       <ul>
         {items.map(({ obs, ref }) => (
           <li key={ref.ref_id} aria-current={ref.ref_id === hl ? "true" : undefined}>
-            <ObsLink review={review} id={obs.id} />
+            <ObsLink rid={review.id} id={obs.id} />
             <button type="button" className="rv-link" onClick={() => setQuery({ hl: ref.ref_id }, { replace: true })}>{placeOf(ref)}</button>
           </li>
         ))}

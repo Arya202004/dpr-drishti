@@ -3,13 +3,17 @@
  * @layer    ui
  * @stability stable
  *
- * Entry point: loads the three style layers in cascade order (tokens, base, components) and mounts <App/>.
- * Pages and feature screens are code-split (see app/App.jsx and pages/Review.jsx).
+ * Entry point: loads the style layers in cascade order (tokens, base, components, then the feature styles of the
+ * review workspace and the corridor) and mounts <App/>. Pages and feature screens are code-split (see app/App.jsx and
+ * pages/Review.jsx); their CSS is imported here because the bundler does not load CSS of lazily loaded chunks, so all
+ * styles are in main.css and no orphan chunk CSS is emitted.
  */
 import { createRoot } from "react-dom/client";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/components.css";
+import "./features/review/review.css";
+import "./features/corridor/corridor.css";
 import App from "./app/App.jsx";
 
 createRoot(document.getElementById("root")).render(<App />);

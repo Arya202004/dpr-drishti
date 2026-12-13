@@ -1,0 +1,100 @@
+/**
+ * @module   ui/tests/review_model
+ * @layer    ui
+ * @stability stable
+ *
+ * Unit tests of features/review/model.js (pure helpers). Run: node --test ui/tests/review_model.test.mjs
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  evidenceParts, filterLabel, filterObservations, filterQuery, firstSentence, gradeStatusTable, historyRows,
+  noteTemplate, readFilter, refsByPage, revisionFromName, sortObservations, statusKeys,
+} from "../src/features/review/model.js";
+
+const obs = (id, grade, code = "to_decide", extra = {}) => ({
+  id, title: `${id} title: detail`, category: "Consistency", chainage: null, volumes: [], refs: [{ doc_id: "d_dpr", page: 3, label: "DPR - page 3" }],
+  grade: { display: grade, gate: grade, system: grade, officer: null }, status: { code }, ...extra,
+});
+
+test("readFilter applies the lens default only when the URL names no filter", () => {
+  assert.deepEqual(readFilter({}, { status: "to_decide" }).status, ["to_decide"]);
+  assert.deepEqual(readFilter({ all: "1" }, { status: "to_decide" }).status, []);
+  assert.deepEqual(readFilter({ g: "Critical,Major" }, { status: "to_decide" }), { grade: ["Critical", "Major"], status: [], category: [], doc: [], volume: "" });
+  assert.equal(readFilter({}, { volume: "environment" }).volume, "environment");
+});
+
+test("filterQuery round-trips and marks an empty filter with all=1", () => {
+  const f = { grade: ["Minor"], status: [], category: [], doc: ["d_boq"], volume: "" };
+  const q = filterQuery(f);
+  assert.equal(q.g, "Minor");
+  assert.equal(q.all, null);
+  assert.deepEqual(readFilter(Object.fromEntries(Object.entries(q).filter(([, v]) => v != null))), f);
+  assert.equal(filterQuery({ grade: [], status: [], category: [], doc: [], volume: "" }).all, "1");
+});
+
+test("filters combine fields with AND and values with OR; proposed and regraded are extra keys", () => {
+  const list = [
+    obs("F-01", "Critical"),
+    obs("F-02", "Major", "accepted", { grade: { display: "Minor", gate: "Major", system: "Major", officer: { grade: "Minor" } } }),
+    obs("F-03", "Minor", "to_decide", { status: { code: "to_decide", proposal: { label: "Proposed" } }, volumes: ["environment"] }),
+  ];
+  assert.deepEqual(statusKeys(list[1]), ["accepted", "regraded"]);
+  const f = { grade: [], status: ["proposed", "regraded"], category: [], doc: [], volume: "" };
+  assert.deepEqual(filterObservations(list, f).map(o => o.id), ["F-02", "F-03"]);
+  assert.deepEqual(filterObservations(list, { ...f, status: [], volume: "environment" }).map(o => o.id), ["F-03"]);
+  assert.deepEqual(filterObservations(list, { ...f, status: [], doc: ["d_boq"] }), []);
+  assert.equal(filterLabel({ grade: ["Critical"], status: ["to_decide"], category: [], doc: ["d_dpr"], volume: "" }, [{ id: "d_dpr", label: "DPR" }]), "Critical; To decide; DPR");
+});
+
+test("sort: grade, then located before unlocated, then number", () => {
+  const list = [obs("F-10", "Minor"), obs("F-2", "Critical"), obs("F-9", "Minor", "to_decide", { chainage: 120000 }), obs("OF-1", "Critical")];
+  assert.deepEqual(sortObservations(list).map(o => o.id), ["OF-1", "F-2", "F-9", "F-10"]);
+});
+
+test("gradeStatusTable counts rows the server sent", () => {
+  const { rows, total } = gradeStatusTable([obs("F-1", "Critical"), obs("F-2", "Critical", "accepted"), obs("F-3", "Advisory", "dismissed")]);
+  assert.equal(rows.Critical.to_decide, 1);
+  assert.equal(rows.Critical.accepted, 1);
+  assert.equal(rows.Advisory.dismissed, 1);
+  assert.deepEqual([total.total, total.to_decide, rows.Major.total], [3, 1, 0]);
+});
+
+test("text helpers", () => {
+  assert.deepEqual(evidenceParts("Rs 52.69 crore on 68,222 ha").filter(p => p.num).map(p => p.text), ["52.69", "68,222"]);
+  assert.equal(firstSentence("About Rs 8 crore. The rest follows."), "About Rs 8 crore.");
+  assert.equal(firstSentence("One sentence only"), "One sentence only");
+  assert.equal(revisionFromName("Cost Estimate - Road works (R4) (15.09.2026).xlsx"), "R4, 15.09.2026");
+  assert.equal(revisionFromName("NH 753B Draft DPR (Main Report)-R1.pdf"), "R1");
+  assert.equal(revisionFromName("Schedule A (NH-753B).pdf"), "");
+  assert.equal(refsByPage([obs("F-1", "Major"), obs("F-2", "Minor")]).get("d_dpr|3").length, 2);
+});
+
+test("historyRows groups by level and collapses a batch", () => {
+  const ev = (seq, what, id, t, level = 1, why = null) => ({
+    seq, what, at_utc: `2026-12-13T05:${t}:00Z`, who: { login: "k", role_id: "piu-pd", level }, why,
+    on: id ? { object_type: "observation", object_id: id } : null,
+  });
+  const groups = historyRows([
+    ev(1, "receipt_recorded", null, "00", null),
+    ev(2, "accept", "F-64", "10"), ev(3, "accept", "F-82", "10"), ev(4, "dismiss", "F-16", "11", 1, { reason_text: "rounding" }),
+    ev(5, "forward", null, "20"), ev(6, "accept", "F-01", "30", 2),
+  ]);
+  assert.equal(groups.length, 3);
+  assert.deepEqual(groups[1].rows.map(r => r.ids), [["F-64", "F-82"], ["F-16"], null]);
+  assert.equal(groups[2].level, 2);
+});
+
+test("noteTemplate fills counts from the bundle", () => {
+  const review = {
+    title: "NH-753B Test - Draft DPR R1", stage_label: "Draft DPR", counts: { documents: 15 },
+    extent: { value: "Km 116+670 to Km 172+900", refs: [{ label: "Sch B - page 3" }] },
+    position: { received: "13 Dec 2026", window_basis: "RFP 2017, page 125", window_days: 30, certificates: {} },
+    observations: [obs("F-01", "Critical", "accepted"), obs("F-02", "Minor")],
+  };
+  const text = noteTemplate({ review, decision: { label: "Forward to Regional Office" }, me: { name: "K. Patel", role: { title: "Project Director", designation: "Project Director, PIU" } }, now: "13 Dec 2026, 14:00 IST" });
+  assert.match(text, /To: {3}Regional Office/);
+  assert.match(text, /accepted 1 \(Critical 1, Major 0\)/);
+  assert.match(text, /\(a\) F-01 \(Critical\): F-01 title \(DPR - page 3\)\./);
+  assert.match(text, /Purpose: Forwarded for necessary action/);
+});

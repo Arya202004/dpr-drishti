@@ -10,6 +10,10 @@
  *   <SourceRefs refs={refs} max={1} />        several sources: first (most authoritative, REF-08) + "+N" (opens list)
  *   <NotSourced />                            REF-10: "Not sourced - not shown as fact"
  *   const { openSource, close } = useSource(); openSource(refs, index)
+ *   const { setInlinePane } = useSource(); setInlinePane(handler | null)
+ *                                             a screen with its own source pane (Observation detail) receives the
+ *                                             openings instead of the drawer while registered:
+ *                                             handler(refs, index); the URL still carries ?src=<ref_id> (replaced)
  *
  * A ref is the server's SourceRef shape (server/sourceref.py): {ref_id, doc_id, doc_label, doc_title, kind
  * (pdf|xlsx|pptx|kmz|derived), page, printed_page, locator, bbox, page_size, quote, quote_verified, evidence_line,
@@ -20,25 +24,32 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
+import { pageUrl } from "../pageImage";
 import { t } from "../i18n";
 import { navigate, setQuery, useRoute } from "../router";
 import Icon from "./Icon";
 import { Skeleton } from "./basic";
 
-const Ctx = createContext({ openSource: () => {}, close: () => {}, current: null });
+const Ctx = createContext({ openSource: () => {}, close: () => {}, current: null, setInlinePane: () => {} });
 export const useSource = () => useContext(Ctx);
 
 export function SourceProvider({ children }) {
   const route = useRoute();
   const [open, setOpen] = useState(null); // {refs, index}
+  const inline = useRef(null); // handler of a screen that shows sources in its own pane
   const rid = route.params.rid;
   const src = route.query.src;
 
   const openSource = useCallback((refs, index = 0) => {
     const list = (refs || []).filter(Boolean);
     if (!list.length) return;
-    setOpen({ refs: list, index });
-    setQuery({ src: list[index].ref_id });
+    if (inline.current) inline.current(list, index);
+    else setOpen({ refs: list, index });
+    setQuery({ src: list[index].ref_id }, { replace: Boolean(inline.current) });
+  }, []);
+  const setInlinePane = useCallback(handler => {
+    inline.current = handler;
+    if (handler) setOpen(null);
   }, []);
   const close = useCallback(() => {
     setOpen(null);
@@ -48,6 +59,7 @@ export function SourceProvider({ children }) {
   // Back removes ?src= -> close; a pasted link with ?src= -> load that ref and open.
   useEffect(() => {
     if (!src) { if (open) setOpen(null); return; }
+    if (inline.current) return; // the screen's own pane reads ?src= itself
     if (open && open.refs.some(r => r.ref_id === src)) {
       const i = open.refs.findIndex(r => r.ref_id === src);
       if (i !== open.index) setOpen({ ...open, index: i });
@@ -56,7 +68,7 @@ export function SourceProvider({ children }) {
     if (rid) api.get(`/api/v2/reviews/${rid}/refs/${encodeURIComponent(src)}`).then(r => setOpen({ refs: [r], index: 0 })).catch(() => {});
   }, [src, rid]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const value = useMemo(() => ({ openSource, close, current: open }), [openSource, close, open]);
+  const value = useMemo(() => ({ openSource, close, current: open, setInlinePane }), [openSource, close, open, setInlinePane]);
   return (
     <Ctx.Provider value={value}>
       {children}
@@ -144,11 +156,16 @@ function SourcePane({ refs, index, rid, onIndex, onClose }) {
 /** Body of the pane by document kind: page image with the quote boxed, cells, slide text, placemarks or inputs. */
 export function SourceView({ ref_: ref, width = 900 }) {
   const [state, setState] = useState({ loading: true });
+  const rid = useRoute().params.rid;
   useEffect(() => {
     let url = null;
     let live = true;
     const done = s => live && setState(s);
-    if (ref.kind === "pdf" && ref.page) {
+    if (ref.kind === "pdf" && ref.page && rid && ref.doc_id) {
+      pageUrl({ rid, docId: ref.doc_id, page: ref.page, width, hl: [ref.ref_id] })
+        .then(u => done({ img: u }))
+        .catch(e => done({ error: e.message }));
+    } else if (ref.kind === "pdf" && ref.page) {
       api.blob("/api/page", { docid: ref.doc_id, page: ref.page, width, boxes: ref.bbox ? [{ box: ref.bbox, role: "quote" }] : [] })
         .then(b => { url = URL.createObjectURL(b); done({ img: url }); })
         .catch(e => done({ error: e.message }));

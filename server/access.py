@@ -197,6 +197,17 @@ def visible_ids(p: Optional[Principal], limit: int, v2: bool = False) -> List[st
     return out
 
 
+def sample_id(key: Optional[str]) -> Optional[str]:
+    """Id of the evaluator's live (not archived) copy of the sample owned by ``key``, or None."""
+    if not key:
+        return None
+    for f in sorted((config.STORE / "runs").glob("*.json"), key=lambda p: -p.stat().st_mtime):
+        m = meta(f.stem)
+        if m and m["sample_copy"] and m["owner_key"] == key and not m["archived"] and m["schema"] == "v2":
+            return f.stem
+    return None
+
+
 def _deny(status: int, code: str, message: str):
     resp = jsonify({"error": message, "code": code})
     resp.status_code = status

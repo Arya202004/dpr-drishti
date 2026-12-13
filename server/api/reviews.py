@@ -141,7 +141,7 @@ def v2_me() -> ResponseReturnValue:
             "level": r["level"],
             "evaluator": actor.evaluator,
             "act_as": actor.role_id if actor.evaluator else None,
-            "sample_id": _sample_id(actor.key) if actor.evaluator else None,
+            "sample_id": access.sample_id(actor.key) if actor.evaluator else None,
         }
     )
 
@@ -488,23 +488,12 @@ def v2_page(rid: str, doc_id: str, page: int) -> ResponseReturnValue:
 # --------------------------------------------------------------------------------------------------- evaluator sample
 
 
-def _sample_id(key: Optional[str]) -> Optional[str]:
-    """Id of the evaluator's live (not archived) copy of the sample, or None."""
-    if not key:
-        return None
-    for f in sorted((config.STORE / "runs").glob("*.json"), key=lambda p: -p.stat().st_mtime):
-        m = access.meta(f.stem)
-        if m and m["sample_copy"] and m["owner_key"] == key and not m["archived"] and m["schema"] == "v2":
-            return f.stem
-    return None
-
-
 def ensure_sample(actor) -> Dict[str, Any]:
     """Create the evaluator's own copy of the NH-753B sample once (Q-17). Returns ``{review_id, created}``."""
     from .. import showcase
 
     with _SAMPLE_LOCK:
-        rid = _sample_id(actor.key)
+        rid = access.sample_id(actor.key)
         if rid:
             return {"review_id": rid, "created": False}
         src = showcase.source()
@@ -534,7 +523,7 @@ def v2_sample_reset() -> ResponseReturnValue:
     actor = current_actor()
     if not actor or not actor.evaluator:
         return {"error": "The sample review is available in evaluator mode only.", "code": "forbidden"}, 403
-    old = _sample_id(actor.key)
+    old = access.sample_id(actor.key)
     if old:
         with run_lock(old):
             run = load_run(old)

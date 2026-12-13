@@ -1,0 +1,3516 @@
+{
+ "generated": "2026-12-13",
+ "scope": "DPR Drishti standards availability",
+ "classes": {
+  "USABLE_NOW": [
+   "NHAI-DPR-RFP-2017",
+   "NHAI-PC-11.128-2026",
+   "NHAI-PC-10.2.47-2026",
+   "NHAI-PC-11.81-2026",
+   "NHAI-PC-11.63-2024",
+   "NHAI-LIBRARY",
+   "IRC-SP-84",
+   "IRC-SP-87",
+   "IRC-37-2018",
+   "IRC-73"
+  ],
+  "AVAILABLE_NOT_READ": [
+   "MORTH-SPECS-5REV",
+   "MORTH-STD-DATA-BOOK",
+   "MORTH-SOR",
+   "NHAI-MASTER-CIRCULAR-2023",
+   "NHAI-DPR-RFP-STD-2024-26",
+   "NHAI-PC-LA-ALIGNMENT",
+   "NHAI-PC-UTILITY",
+   "NHAI-PC-TREES",
+   "NHAI-PC-SAFETY",
+   "NHAI-PC-OTHER-DPR",
+   "NHAI-MCA-SCHEDULES",
+   "IRC-86",
+   "IRC-5",
+   "IRC-6",
+   "IRC-SP-13",
+   "IRC-SP-42",
+   "IRC-SP-50",
+   "IRC-SP-55",
+   "IRC-67",
+   "IRC-SP-19",
+   "IRC-SP-73",
+   "IRC-SP-99",
+   "IRC-OTHER-DPR-RELEVANT",
+   "IRC-NOT-FOUND",
+   "PUBLIC-DPR-CORPUS"
+  ],
+  "PAYWALLED_UNAVAILABLE": [
+   "MORTH-SPECS-6REV",
+   "IRC-58",
+   "IRC-35"
+  ]
+ },
+ "caveats": [
+  "law.resource.org file names for 'recent' IRC items (e.g. irc.gov.in.073.2023.pdf, 005.2024, 067.2022, sp.013.2022, sp.019.2020, sp.048.2023, sp.090.2023) do NOT match the code number in the content: verified covers are IRC:137-2022, IRC:130-2020, IRC:136-2023, IRC:SP:104-2024, IRC:SP:122-2019, IRC:SP:129-2022, IRC:SP:132-2022. Always verify cover page.",
+  "morth.gov.in / morth.nic.in PDF URLs returned an HTML single-page-app shell (40,934 bytes) to curl and WebFetch; MoRTH-hosted documents could not be fetched automatically. NHAI library and nhai.gov.in work.",
+  "Most NHAI circular PDFs on library.nhai.org are scanned images; OCR tooling install was denied by the session permission classifier, so read only by rendering pages to images."
+ ],
+ "sources": [
+  {
+   "id": "MORTH-SPECS-5REV",
+   "title": "Specifications for Road and Bridge Works (Fifth Revision, April 2013)",
+   "issuer": "MoRTH, published by IRC",
+   "year_edition": "2013 (5th rev; 6th rev announced Oct 2026, effective 01.01.2027 per NHAI PC 11.128/2026)",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "https://law.resource.org/pub/in/bis/irc/mort.250.2013.pdf (HTTP 200, 4.2 MB, ~900 pp, text layer OK, extracted 2.1M chars)",
+    "https://morth.nic.in/sites/default/files/Section%20100.docx (search hit only; morth sites returned SPA shell to automated fetch)"
+   ],
+   "could_read": "Yes (full text extracted; readable; but clause-level rule extraction NOT yet done, so classed AVAILABLE-NOT-READ)",
+   "licence_redistribution": "IRC copyright (c) Indian Roads Congress. Public.Resource.Org hosts it as part of Indian standards 'incorporated into law' (free to read/download/copy per law.resource.org statement); Indian Roads Congress has not granted an explicit open licence. Use for internal rule extraction is low risk; redistribution of full text not cleared - store extracted rule + citation only.",
+   "checkable_rules": [
+    "Sections 300 (embankment/subgrade compaction), 400-500 (granular/bituminous layers), 600 (rigid), 1500-2500 (structures/foundations): material grades, layer thicknesses, compaction %, tolerances - largely objective numeric; extraction pending"
+   ],
+   "notes": "Mostly referenced by SP:84 (cl.4.1.1 'Section 300', 4.2.2.3 'Clause 305', 5.4.2(iii) 'Clause 602.5', 7.9.2 'Section 2500'). WARNING: 6th revision supersedes for bids on/after 01.01.2027 - version gate required."
+  },
+  {
+   "id": "MORTH-SPECS-6REV",
+   "title": "Specifications for Road and Bridge Works (Sixth Revision, Oct 2026)",
+   "issuer": "MoRTH / IRC",
+   "year_edition": "2026",
+   "classification": "PAYWALLED/UNAVAILABLE",
+   "urls_checked": [
+    "Not located. Existence/effective date known only from NHAI PC 11.128/2026 (read)"
+   ],
+   "could_read": "No",
+   "licence_redistribution": "unknown",
+   "checkable_rules": "Not available - no copy found; track IRC/MoRTH release",
+   "notes": ""
+  },
+  {
+   "id": "MORTH-STD-DATA-BOOK",
+   "title": "MoRTH Standard Data Book for analysis of rates",
+   "issuer": "MoRTH / IRC",
+   "year_edition": "2019 (ed. not verified)",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "Not directly fetched; not found in law.resource.org index"
+   ],
+   "could_read": "No",
+   "licence_redistribution": "unknown",
+   "checkable_rules": [
+    "Rate-analysis norms (output of plant/labour per unit): numeric, not extracted"
+   ],
+   "notes": "Needs search on morth.gov.in (site blocks automated fetch)"
+  },
+  {
+   "id": "MORTH-SOR",
+   "title": "MoRTH / state PWD Schedule of Rates (SOR)",
+   "issuer": "State PWDs / MoRTH regional offices",
+   "year_edition": "varies",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "Not fetched"
+   ],
+   "could_read": "No",
+   "licence_redistribution": "state-specific",
+   "checkable_rules": [
+    "Item rate lookup (numeric) for cost estimate cross-check; state-wise, not national"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "NHAI-DPR-RFP-2017",
+   "title": "NHAI RFP: Consultancy services for DPR for bypass/ring roads Gorakhpur, Bareilly, Moradabad, Kanpur, Ayodhya (NHDP VII), Aug 2017 - includes Appendix VII 'DPR Checklist for 8 stages', ToR, sample executive summary",
+   "issuer": "NHAI",
+   "year_edition": "Aug 2017",
+   "classification": "USABLE-NOW",
+   "urls_checked": [
+    "https://nhai.gov.in/nhai/sites/default/files/tender/OtherDocuments/2_RFP_GB.pdf (HTTP 200, 292 pp, text layer OK)"
+   ],
+   "could_read": "Yes",
+   "licence_redistribution": "Government of India publication, publicly posted; no explicit reuse licence stated on page (GODL not confirmed). Store citations + short extracts only.",
+   "checkable_rules": [
+    "Stage 1-7 checklists pp.222-237 (Yes/No/NA presence items); ToR survey frequency/accuracy numerics pp.34-58"
+   ],
+   "notes": "Printed page = PDF page. Project-specific RFP (2017) but ToR and checklist are the best public DPR content template found. MoRTH standard DPR RFP (2023-2026 revisions) not retrievable."
+  },
+  {
+   "id": "NHAI-PC-11.128-2026",
+   "title": "NHAI Policy Circular 11.128/2026 dt 09.12.2026: Adoption of 6th Revision of MoRTH Specifications in Bid Documents",
+   "issuer": "NHAI",
+   "year_edition": "2026",
+   "classification": "USABLE-NOW",
+   "urls_checked": [
+    "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.128.pdf (HTTP 200, 4 pp scan, no text layer; read via rendered image)"
+   ],
+   "could_read": "Yes (image)",
+   "licence_redistribution": "Government of India publication, publicly posted; no explicit reuse licence stated on page (GODL not confirmed). Store citations + short extracts only.",
+   "checkable_rules": [
+    "Version gate: 6th Rev effective 01.01.2027 for bids received on/after"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "NHAI-PC-10.2.47-2026",
+   "title": "NHAI PC 10.2.47/2026 dt 22.02.2026 enclosing MoRTH circular RW/NH-33044/33/2025-S&R(P&B) dt 03.11.2025: design criteria and pavement type for service roads and slip roads",
+   "issuer": "NHAI / MoRTH",
+   "year_edition": "2025-26",
+   "classification": "USABLE-NOW",
+   "urls_checked": [
+    "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.2.47.pdf (6 pp scan; read via images)"
+   ],
+   "could_read": "Yes (image)",
+   "licence_redistribution": "Government of India publication, publicly posted; no explicit reuse licence stated on page (GODL not confirmed). Store citations + short extracts only.",
+   "checkable_rules": [
+    "Service road design life, min 20 msa, min binder/wearing thickness, pavement type by rainfall"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "NHAI-PC-11.81-2026",
+   "title": "NHAI PC 11.81/2026 dt 08.01.2026: Guidelines on sharing of complete DPR on website (encl. MoRTH circular 26.11.2025)",
+   "issuer": "NHAI / MoRTH",
+   "year_edition": "2026",
+   "classification": "USABLE-NOW",
+   "urls_checked": [
+    "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.81.pdf (5 pp scan; pp.1-2 read)"
+   ],
+   "could_read": "Partly (pp.1-2 read; pp.3-5 annexure not read)",
+   "licence_redistribution": "Government of India publication, publicly posted; no explicit reuse licence stated on page (GODL not confirmed). Store citations + short extracts only.",
+   "checkable_rules": [
+    "DPR volume list (I Main, II Design, III Materials, IV EAR/EMP/RAP, V Tech Specs, IX Drawings, X Drainage Plan)"
+   ],
+   "notes": "Supersedes/updates PC 11.51/2023. Shows volume numbering gaps (VI-VIII not listed, probably BOQ/Cost/Bid docs - unverified)."
+  },
+  {
+   "id": "NHAI-PC-11.63-2024",
+   "title": "NHAI PC 11.63/2024 dt 25.10.2024: SoP for DPR Cell at NHAI HQ (and 1.7.1.22/2024, 1.7.1.25/2025, 1.7.1.26/27/2025 establishing the cell)",
+   "issuer": "NHAI",
+   "year_edition": "2024-25",
+   "classification": "USABLE-NOW",
+   "urls_checked": [
+    "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.63.pdf (6 pp scan; pp.1-2 read)"
+   ],
+   "could_read": "Partly",
+   "licence_redistribution": "Government of India publication, publicly posted; no explicit reuse licence stated on page (GODL not confirmed). Store citations + short extracts only.",
+   "checkable_rules": [
+    "DPR Cell review scope: alignment, design parameters per IRC, testing frequency adequacy, cost estimate & rate analysis, pre-construction cost, Schedule B/C deviations from IRC (judgement-heavy, defines reviewer checklist)"
+   ],
+   "notes": "Direct evidence of what NHAI reviewers check; matches product purpose."
+  },
+  {
+   "id": "NHAI-LIBRARY",
+   "title": "NHAI Library (library.nhai.org) - Policy Circulars catalogue 1997-2026 (1,929 listed), Acts/Rules, MoRTH technical circular index",
+   "issuer": "NHAI",
+   "year_edition": "live",
+   "classification": "USABLE-NOW",
+   "urls_checked": [
+    "https://library.nhai.org/ , /CircularTree , /Circulars (2.5 MB HTML, server-rendered, all 1,929 rows incl. PDF links), /nhailibrary/Assets/policy/ministrycirculars.pdf (80 pp text, index of MoRTH technical circulars)"
+   ],
+   "could_read": "Yes",
+   "licence_redistribution": "No login, no CAPTCHA, no terms-of-use page found; footer only '(c) 2021 NHAI'. PDF links of form Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/<no>.pdf download without auth. Most circular PDFs are scanned images (no text layer) -> OCR needed (OCR tool install was blocked in this session).",
+   "checkable_rules": [
+    "See library_catalog in JSON"
+   ],
+   "notes": "Best single official source for NHAI circulars; categories: Administration, Finance, Pre-construction, PPP, Consultancy, Standard documents, Road Safety, QA, Commercial Ops etc."
+  },
+  {
+   "id": "NHAI-MASTER-CIRCULAR-2023",
+   "title": "NHAI Master Circular 2023 (37-page index + chapters; chapter 7 Pre-Construction/Land Acquisition separate 31-page file)",
+   "issuer": "NHAI",
+   "year_edition": "2023",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "https://nhai.gov.in/nhai/sites/default/files/mix_file/Master_Circulare-2023.pdf (200, 37 pp, scan/mostly image)",
+    "https://nhai.gov.in/nhai/sites/default/files/mix_file/PreConstructionLandAcquisition.pdf (200, 31 pp, text OK)"
+   ],
+   "could_read": "Downloaded; only ToC/headers read",
+   "licence_redistribution": "Government of India publication, publicly posted; no explicit reuse licence stated on page (GODL not confirmed). Store citations + short extracts only.",
+   "checkable_rules": [
+    "LA committee approval, 3A/3D sequencing, utility shifting, tree felling policy: rules not yet extracted"
+   ],
+   "notes": "Next step: read ch.7 file for 3A/3D/3G timelines."
+  },
+  {
+   "id": "NHAI-DPR-RFP-STD-2024-26",
+   "title": "NHAI/MoRTH Standard RFP for DPR consultancy (PC 11.57/2024 + amendments 11.60/11.65/11.72/11.80/11.85/11.90/11.95/11.100/11.112/2026; MoRTH RFP 29.09.2025)",
+   "issuer": "NHAI / MoRTH",
+   "year_edition": "2024-2026",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.57.pdf (443 pp scan, downloaded 20 MB)",
+    "11.112.pdf (28 pp scan)",
+    "morth.gov.in RFP_Document_for_DPR.pdf -> returns SPA HTML, not PDF"
+   ],
+   "could_read": "Downloaded, scanned, not read (no OCR)",
+   "licence_redistribution": "Government of India publication, publicly posted; no explicit reuse licence stated on page (GODL not confirmed). Store citations + short extracts only.",
+   "checkable_rules": [
+    "Current ToR / deliverables / checklists - expected richest rule source; unread"
+   ],
+   "notes": "HIGH PRIORITY for OCR."
+  },
+  {
+   "id": "NHAI-PC-LA-ALIGNMENT",
+   "title": "NHAI PCs 7.1.87/2025 (Revised guidelines Project Alignment & Land Acquisition Plan approval via Data Lake), 7.1.82/2025, 7.1.83/2025 (LA timeline optimisation), 7.1.78/2023 (LAC approval), 7.1.86/2025 (JMS standardisation)",
+   "issuer": "NHAI",
+   "year_edition": "2023-25",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "library.nhai.org .../Pdf/7.1.87.pdf (23 pp scan, downloaded)",
+    "7.1.83.pdf",
+    "7.1.78.pdf"
+   ],
+   "could_read": "Downloaded, not read",
+   "licence_redistribution": "Government of India publication, publicly posted; no explicit reuse licence stated on page (GODL not confirmed). Store citations + short extracts only.",
+   "checkable_rules": [
+    "3A/3D/3G timelines, LAP approval stages"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "NHAI-PC-UTILITY",
+   "title": "NHAI PCs 7.2.17/2025, 7.2.18/2025, 7.2.19/2025, 7.2.16/2022, 7.2.14/2022 (utility shifting peer review, estimates, statutory charges)",
+   "issuer": "NHAI",
+   "year_edition": "2022-25",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "library.nhai.org .../Pdf/7.2.17.pdf (2 pp scan)"
+   ],
+   "could_read": "Downloaded one; not read",
+   "licence_redistribution": "Government of India publication, publicly posted; no explicit reuse licence stated on page (GODL not confirmed). Store citations + short extracts only.",
+   "checkable_rules": [
+    "Peer review of utility shifting estimates by DPR consultants"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "NHAI-PC-TREES",
+   "title": "NHAI PCs 7.4.6/2022 (Tree Transplantation SOP), 7.4.8/2022 & 7.4.7/2022 (avenue/median plantation specification), 7.4.16/2024 (sapling specs), 7.4.11/2023, 7.4.12/2023",
+   "issuer": "NHAI",
+   "year_edition": "2022-24",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "library.nhai.org .../Pdf/7.4.6.pdf (15 pp scan)"
+   ],
+   "could_read": "Downloaded; not read",
+   "licence_redistribution": "Government of India publication, publicly posted; no explicit reuse licence stated on page (GODL not confirmed). Store citations + short extracts only.",
+   "checkable_rules": [
+    "Tree felling compensatory plantation ratios, transplantation norms: not extracted"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "NHAI-PC-SAFETY",
+   "title": "NHAI PC 12.26/2022 Road Safety Audit Policy; 12.28/2022 Mandatory third-party RSA at DPR stage (111 pp, text layer present, not read); 12.27/2022",
+   "issuer": "NHAI",
+   "year_edition": "2022",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "library.nhai.org .../Pdf/12.26.pdf, 12.28.pdf"
+   ],
+   "could_read": "Downloaded; 12.28 has text layer; not read",
+   "licence_redistribution": "Government of India publication, publicly posted; no explicit reuse licence stated on page (GODL not confirmed). Store citations + short extracts only.",
+   "checkable_rules": [
+    "RSA at DPR stage - stage/checklist items"
+   ],
+   "notes": "12.28 is readable without OCR: quick next step."
+  },
+  {
+   "id": "NHAI-PC-OTHER-DPR",
+   "title": "NHAI PCs: 10.2.31/2022 Technical scrutiny of DPR - site inspection of project facilities; 11.51/2023 sharing complete DPR with NIT; 11.102/2026 checklist for submission (MoRTH 24.10.2024); 10.2.51/2026 access-controlled NH design guidelines (18 pp); 17.5.104/2026 toll plaza layout for barrier-free tolling (11 pp); 18.102/2025 wayside amenities; 11.89/2026 RCC skew structures; 10.3.10/2026 DPR foreclosure guidelines",
+   "issuer": "NHAI",
+   "year_edition": "2022-26",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "library.nhai.org .../Pdf/<no>.pdf for each (all downloaded)"
+   ],
+   "could_read": "Downloaded; scanned; not read",
+   "licence_redistribution": "Government of India publication, publicly posted; no explicit reuse licence stated on page (GODL not confirmed). Store citations + short extracts only.",
+   "checkable_rules": [
+    "Likely numeric: toll plaza layout, access-control spacing, skew limits"
+   ],
+   "notes": "10.2.51/2026 and 17.5.104/2026 are high value for geometric/toll checks."
+  },
+  {
+   "id": "NHAI-MCA-SCHEDULES",
+   "title": "Model Concession Agreement / Standard EPC/HAM/BOT bid documents (Schedules A Site, B Development/Scope, C Project Facilities, D Specifications & Standards, E Applicable Permits - per MoRTH MCA structure)",
+   "issuer": "MoRTH/NHAI (PPPAC-vetted)",
+   "year_edition": "varies; HAM Revised MCA PC 11.114/2026; EPC PC 11.125/2026; HAM RFP 11.127/2026",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "https://nhai.gov.in/nhai/sites/default/files/project_agreement/N0200429002AP.pdf (signed agreement incl. Schedules A-D, not fetched)",
+    "library.nhai.org PCs 11.114, 11.125, 11.126, 11.127/2026 (listed, not downloaded)",
+    "https://www.pppinindia.gov.in/assets/doc/signed-conccession-agreement/ (signed agreements)"
+   ],
+   "could_read": "No",
+   "licence_redistribution": "Government of India publication, publicly posted; no explicit reuse licence stated on page (GODL not confirmed). Store citations + short extracts only.",
+   "checkable_rules": [
+    "Schedule D 'deviations from specifications' and Schedule B/A: cross-document consistency targets (SP:84 cl.2.2.2, 2.3, 2.9.4 explicitly say deviations must be listed in Schedules B/D)"
+   ],
+   "notes": "Signed concession agreements on nhai.gov.in/pppinindia.gov.in are a lawful public corpus of real Schedule A-D text."
+  },
+  {
+   "id": "IRC-SP-84",
+   "title": "IRC:SP:84-2014 Manual of Specifications & Standards for Four Laning of Highways through PPP (First Revision)",
+   "issuer": "IRC",
+   "year_edition": "2014",
+   "classification": "USABLE-NOW",
+   "urls_checked": [
+    "https://archive.org/download/govlawircy2014sp84/govlawircy2014sp84.pdf ; https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.084.2014.pdf (both 200, ~14 MB, text OK)"
+   ],
+   "could_read": "Yes",
+   "licence_redistribution": "IRC copyright (c) Indian Roads Congress. Public.Resource.Org hosts it as part of Indian standards 'incorporated into law' (free to read/download/copy per law.resource.org statement); Indian Roads Congress has not granted an explicit open licence. Use for internal rule extraction is low risk; redistribution of full text not cleared - store extracted rule + citation only.",
+   "checkable_rules": [
+    "Geometric (Section 2), embankment (4), pavement (5), drainage (6), structures (7), toll plaza (10): ~35 numeric rules extracted"
+   ],
+   "notes": "Printed page = PDF page - 10. Note a later revision (IRC:SP:84-2019) exists; not found on law.resource.org, so 2014 values may be superseded - flag."
+  },
+  {
+   "id": "IRC-SP-87",
+   "title": "IRC:SP:87-2013 Manual for Six Laning of Highways through PPP (First Revision)",
+   "issuer": "IRC",
+   "year_edition": "2013",
+   "classification": "USABLE-NOW",
+   "urls_checked": [
+    "https://archive.org/download/govlawircy2013sp87 ; https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.087.2013.pdf"
+   ],
+   "could_read": "Yes",
+   "licence_redistribution": "IRC copyright (c) Indian Roads Congress. Public.Resource.Org hosts it as part of Indian standards 'incorporated into law' (free to read/download/copy per law.resource.org statement); Indian Roads Congress has not granted an explicit open licence. Use for internal rule extraction is low risk; redistribution of full text not cleared - store extracted rule + citation only.",
+   "checkable_rules": [
+    "ROW 60 m, lane 3.5 m, pavement design period (extracted)"
+   ],
+   "notes": "Same caveat on later revisions."
+  },
+  {
+   "id": "IRC-37-2018",
+   "title": "IRC:37-2018 Guidelines for the Design of Flexible Pavements (Fourth Revision)",
+   "issuer": "IRC",
+   "year_edition": "2018 (Nov)",
+   "classification": "USABLE-NOW",
+   "urls_checked": [
+    "https://law.resource.org/pub/in/bis/irc/irc.gov.in.037.2019.pdf (file name year mislabelled; cover verified IRC:37-2018; 3.5 MB)"
+   ],
+   "could_read": "Yes",
+   "licence_redistribution": "IRC copyright (c) Indian Roads Congress. Public.Resource.Org hosts it as part of Indian standards 'incorporated into law' (free to read/download/copy per law.resource.org statement); Indian Roads Congress has not granted an explicit open licence. Use for internal rule extraction is low risk; redistribution of full text not cleared - store extracted rule + citation only.",
+   "checkable_rules": [
+    "Design period, traffic growth, lateral distribution, VDF, min sub-base thickness"
+   ],
+   "notes": "Also hosted: IRC:37-2012 (tentative, superseded)."
+  },
+  {
+   "id": "IRC-58",
+   "title": "IRC:58 Guidelines for the Design of Plain Jointed Rigid Pavements (2015 / 2024 rev)",
+   "issuer": "IRC",
+   "year_edition": "2015",
+   "classification": "PAYWALLED/UNAVAILABLE",
+   "urls_checked": [
+    "Not in law.resource.org index (only SP:58-1999 fly-ash embankment guideline)"
+   ],
+   "could_read": "No",
+   "licence_redistribution": "IRC paywalled (IRC e-bookstore)",
+   "checkable_rules": [
+    "Rigid pavement thickness/joint rules - unavailable"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "IRC-73",
+   "title": "IRC:73-1980 Geometric Design Standards for Rural (Non-Urban) Highways",
+   "issuer": "IRC",
+   "year_edition": "1980 (scan dated 1990 archive)",
+   "classification": "USABLE-NOW",
+   "urls_checked": [
+    "https://archive.org/download/govlawircy1990sp73_0/govlawircy1990sp73_0.pdf (200, 3.5 MB OCR text OK)"
+   ],
+   "could_read": "Yes",
+   "licence_redistribution": "IRC copyright (c) Indian Roads Congress. Public.Resource.Org hosts it as part of Indian standards 'incorporated into law' (free to read/download/copy per law.resource.org statement); Indian Roads Congress has not granted an explicit open licence. Use for internal rule extraction is low risk; redistribution of full text not cleared - store extracted rule + citation only.",
+   "checkable_rules": [
+    "Terrain classes, land width, building lines, SSD/OSD, curves"
+   ],
+   "notes": "Old edition (SP:84 says geometrics 'shall conform to IRC:73'). The law.resource.org filename irc.gov.in.073.2023.pdf is actually IRC:137-2022 (FRP bars) - filename indices are unreliable."
+  },
+  {
+   "id": "IRC-86",
+   "title": "IRC:86-1983 Geometric Design Standards for Urban Roads in Plains",
+   "issuer": "IRC",
+   "year_edition": "1983",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "https://archive.org/download/govlawircy1983sp86_0 ; https://law.resource.org/pub/in/bis/irc/irc.gov.in.086.1983.pdf (downloaded, text OK)"
+   ],
+   "could_read": "Downloaded; rules not extracted",
+   "licence_redistribution": "IRC copyright (c) Indian Roads Congress. Public.Resource.Org hosts it as part of Indian standards 'incorporated into law' (free to read/download/copy per law.resource.org statement); Indian Roads Congress has not granted an explicit open licence. Use for internal rule extraction is low risk; redistribution of full text not cleared - store extracted rule + citation only.",
+   "checkable_rules": [
+    "Urban lane widths, design speeds - numeric"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "IRC-5",
+   "title": "IRC:5 Standard Specifications & Code of Practice for Road Bridges Section I General Features (7th Rev, 1998)",
+   "issuer": "IRC",
+   "year_edition": "1998 (8th rev 2015/2024 exists)",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "https://archive.org/download/govlawircy1998sp05_0 (1998 ed.)"
+   ],
+   "could_read": "Downloaded; not read",
+   "licence_redistribution": "IRC copyright (c) Indian Roads Congress. Public.Resource.Org hosts it as part of Indian standards 'incorporated into law' (free to read/download/copy per law.resource.org statement); Indian Roads Congress has not granted an explicit open licence. Use for internal rule extraction is low risk; redistribution of full text not cleared - store extracted rule + citation only.",
+   "checkable_rules": [
+    "Clearances, widths, HFL freeboard: numeric"
+   ],
+   "notes": "Law.resource file irc.gov.in.005.2024.pdf is actually IRC:130-2020 (road asset mgmt)."
+  },
+  {
+   "id": "IRC-6",
+   "title": "IRC:6-2014 Loads and Stresses (Section II, 4th Rev, incl. amendments to Dec 2013)",
+   "issuer": "IRC",
+   "year_edition": "2014",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "https://law.resource.org/pub/in/bis/irc/irc.gov.in.006.2014.pdf (verified title)"
+   ],
+   "could_read": "Downloaded; text OK; not extracted",
+   "licence_redistribution": "IRC copyright (c) Indian Roads Congress. Public.Resource.Org hosts it as part of Indian standards 'incorporated into law' (free to read/download/copy per law.resource.org statement); Indian Roads Congress has not granted an explicit open licence. Use for internal rule extraction is low risk; redistribution of full text not cleared - store extracted rule + citation only.",
+   "checkable_rules": [
+    "Live load classes 70R/A, impact, seismic: numeric tables"
+   ],
+   "notes": "Later edition 2014 (incl. amendments) - confirm latest."
+  },
+  {
+   "id": "IRC-SP-13",
+   "title": "IRC:SP:13-2004 Guidelines for Design of Small Bridges and Culverts",
+   "issuer": "IRC",
+   "year_edition": "2004",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "https://archive.org/download/govlawircy2004sp13_0 (8.7 MB, text 550k chars)"
+   ],
+   "could_read": "Downloaded; not extracted",
+   "licence_redistribution": "IRC copyright (c) Indian Roads Congress. Public.Resource.Org hosts it as part of Indian standards 'incorporated into law' (free to read/download/copy per law.resource.org statement); Indian Roads Congress has not granted an explicit open licence. Use for internal rule extraction is low risk; redistribution of full text not cleared - store extracted rule + citation only.",
+   "checkable_rules": [
+    "Culvert spans/cushions/waterway: numeric"
+   ],
+   "notes": "law.resource file irc.gov.in.sp.013.2022.pdf is actually IRC:SP:104-2024 (steel bridges)."
+  },
+  {
+   "id": "IRC-SP-42",
+   "title": "IRC:SP:42-2014 Guidelines on Road Drainage (First Revision)",
+   "issuer": "IRC",
+   "year_edition": "2014",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.042.2014.pdf (verified)"
+   ],
+   "could_read": "Downloaded; not extracted",
+   "licence_redistribution": "IRC copyright (c) Indian Roads Congress. Public.Resource.Org hosts it as part of Indian standards 'incorporated into law' (free to read/download/copy per law.resource.org statement); Indian Roads Congress has not granted an explicit open licence. Use for internal rule extraction is low risk; redistribution of full text not cleared - store extracted rule + citation only.",
+   "checkable_rules": [
+    "Return periods, velocities, drain sizing"
+   ],
+   "notes": "SP:84 cl.6.2.3 cross-refers cl.9.4 (permissible velocity)."
+  },
+  {
+   "id": "IRC-SP-50",
+   "title": "IRC:SP:50-2013 Guidelines on Urban Drainage (First Revision)",
+   "issuer": "IRC",
+   "year_edition": "2013",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.050.2013.pdf (verified)"
+   ],
+   "could_read": "Downloaded; not extracted",
+   "licence_redistribution": "IRC copyright (c) Indian Roads Congress. Public.Resource.Org hosts it as part of Indian standards 'incorporated into law' (free to read/download/copy per law.resource.org statement); Indian Roads Congress has not granted an explicit open licence. Use for internal rule extraction is low risk; redistribution of full text not cleared - store extracted rule + citation only.",
+   "checkable_rules": [
+    "Urban drain design"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "IRC-SP-55",
+   "title": "IRC:SP:55-2014 Guidelines on Traffic Management in Work Zones",
+   "issuer": "IRC",
+   "year_edition": "2014",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "https://law.resource.org/pub/in/bis/irc/irc.gov.in.sp.055.2014.pdf (verified)"
+   ],
+   "could_read": "Downloaded; not extracted",
+   "licence_redistribution": "IRC copyright (c) Indian Roads Congress. Public.Resource.Org hosts it as part of Indian standards 'incorporated into law' (free to read/download/copy per law.resource.org statement); Indian Roads Congress has not granted an explicit open licence. Use for internal rule extraction is low risk; redistribution of full text not cleared - store extracted rule + citation only.",
+   "checkable_rules": [
+    "Taper lengths, signage spacing: numeric"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "IRC-67",
+   "title": "IRC:67-2012 Code of Practice for Road Signs (Third Rev)",
+   "issuer": "IRC",
+   "year_edition": "2012",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "https://archive.org/download/govlawircy2012sp67_0 (download failed in this session - 146-byte response)"
+   ],
+   "could_read": "No (download failed)",
+   "licence_redistribution": "IRC copyright (c) Indian Roads Congress. Public.Resource.Org hosts it as part of Indian standards 'incorporated into law' (free to read/download/copy per law.resource.org statement); Indian Roads Congress has not granted an explicit open licence. Use for internal rule extraction is low risk; redistribution of full text not cleared - store extracted rule + citation only.",
+   "checkable_rules": [
+    "Sign sizes/placement"
+   ],
+   "notes": "Retry; law.resource file irc.gov.in.067.2022.pdf is actually IRC:136-2023 (financial analysis)."
+  },
+  {
+   "id": "IRC-35",
+   "title": "IRC:35 Code of Practice for Road Markings",
+   "issuer": "IRC",
+   "year_edition": "2015",
+   "classification": "PAYWALLED/UNAVAILABLE",
+   "urls_checked": [
+    "Not in law.resource.org index"
+   ],
+   "could_read": "No",
+   "licence_redistribution": "IRC paywalled",
+   "checkable_rules": [
+    "Marking dimensions"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "IRC-SP-19",
+   "title": "IRC:SP:19-2001 Manual for Survey, Investigation and Preparation of Road Projects (2nd Rev)",
+   "issuer": "IRC",
+   "year_edition": "2001",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "https://archive.org/download/govlawircy2001sp19 (downloaded, 312k chars)"
+   ],
+   "could_read": "Downloaded; not extracted",
+   "licence_redistribution": "IRC copyright (c) Indian Roads Congress. Public.Resource.Org hosts it as part of Indian standards 'incorporated into law' (free to read/download/copy per law.resource.org statement); Indian Roads Congress has not granted an explicit open licence. Use for internal rule extraction is low risk; redistribution of full text not cleared - store extracted rule + citation only.",
+   "checkable_rules": [
+    "Survey accuracy/frequency: ToR cites it"
+   ],
+   "notes": "law.resource file irc.gov.in.sp.019.2020.pdf is actually IRC:SP:122-2019 (green rating)."
+  },
+  {
+   "id": "IRC-SP-73",
+   "title": "IRC:SP:73-2007 Manual for Two-Laning of State Highways on BOT (current: SP:73-2018 for NH two-lane with paved shoulder - not found)",
+   "issuer": "IRC",
+   "year_edition": "2007",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "https://archive.org/download/govlawircy2007sp73"
+   ],
+   "could_read": "Downloaded; not read",
+   "licence_redistribution": "IRC copyright (c) Indian Roads Congress. Public.Resource.Org hosts it as part of Indian standards 'incorporated into law' (free to read/download/copy per law.resource.org statement); Indian Roads Congress has not granted an explicit open licence. Use for internal rule extraction is low risk; redistribution of full text not cleared - store extracted rule + citation only.",
+   "checkable_rules": [
+    "Two-lane geometrics"
+   ],
+   "notes": "SP:73-2018 not found."
+  },
+  {
+   "id": "IRC-SP-99",
+   "title": "IRC:SP:99-2013 Manual of Specifications and Standards for Expressways",
+   "issuer": "IRC",
+   "year_edition": "2013",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "https://archive.org/download/govlawircy2013sp99"
+   ],
+   "could_read": "Downloaded; not read",
+   "licence_redistribution": "IRC copyright (c) Indian Roads Congress. Public.Resource.Org hosts it as part of Indian standards 'incorporated into law' (free to read/download/copy per law.resource.org statement); Indian Roads Congress has not granted an explicit open licence. Use for internal rule extraction is low risk; redistribution of full text not cleared - store extracted rule + citation only.",
+   "checkable_rules": [
+    "Expressway geometrics"
+   ],
+   "notes": ""
+  },
+  {
+   "id": "IRC-OTHER-DPR-RELEVANT",
+   "title": "IRC:SP:88-2010 Manual on Road Safety Audit; IRC:SP:93-2011 Env. clearance requirements; IRC:SP:54-2000 Project Preparation Manual for Bridges; IRC:64-1990 Capacity of roads rural; IRC:66-1976 sight distance; IRC:SP:23-1993 vertical curves; IRC:108-1996 traffic prediction; IRC:102-1988 bypass traffic studies; IRC:104-1988 EIA; IRC:SP:41-1994 at-grade intersections; IRC:9-1972 traffic census; IRC:62-1976 access control; IRC:SP:44 Highway Safety Code",
+   "issuer": "IRC",
+   "year_edition": "various (old editions)",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "archive.org govlawirc* items; titles verified via archive.org metadata API"
+   ],
+   "could_read": "Several downloaded; not read",
+   "licence_redistribution": "IRC copyright (c) Indian Roads Congress. Public.Resource.Org hosts it as part of Indian standards 'incorporated into law' (free to read/download/copy per law.resource.org statement); Indian Roads Congress has not granted an explicit open licence. Use for internal rule extraction is low risk; redistribution of full text not cleared - store extracted rule + citation only.",
+   "checkable_rules": [
+    "Older editions; superseded editions (e.g. IRC:108-2015, IRC:SP:88-2019) not found"
+   ],
+   "notes": "RFP checklist cites IRC:108, 102, SP:41, SP:19, SP:16, 81, 78, 10, 5."
+  },
+  {
+   "id": "IRC-NOT-FOUND",
+   "title": "IRC:78 (foundations 2014 on archive: govlawircy201478 verified title 'Section VII Foundations and Substructure'), IRC:81, IRC:SP:16 (2008 evenness on archive), IRC:SP:58-1999, IRC:112-2011 concrete bridges (archive), IRC:SP:35/40",
+   "issuer": "IRC",
+   "year_edition": "-",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "archive.org items exist for 78, 112, SP:16, SP:40; IRC:81-1997 archive item govlawircy1997sp81_0; IRC:35 and IRC:58 absent"
+   ],
+   "could_read": "Not downloaded",
+   "licence_redistribution": "IRC copyright (c) Indian Roads Congress. Public.Resource.Org hosts it as part of Indian standards 'incorporated into law' (free to read/download/copy per law.resource.org statement); Indian Roads Congress has not granted an explicit open licence. Use for internal rule extraction is low risk; redistribution of full text not cleared - store extracted rule + citation only.",
+   "checkable_rules": [],
+   "notes": ""
+  },
+  {
+   "id": "PUBLIC-DPR-CORPUS",
+   "title": "Public real DPR / feasibility / tender documents as benchmark corpus",
+   "issuer": "NHAI, State PWDs, NHIDCL, infracon.nic.in, pppinindia.gov.in",
+   "year_edition": "various",
+   "classification": "AVAILABLE-NOT-READ",
+   "urls_checked": [
+    "https://infracon.nic.in/WriteReadData/consultantprojectsDPR/*.pdf (search hits, not opened)",
+    "https://nhai.gov.in/nhai/sites/default/files/project_agreement/*.pdf (signed concession agreements)",
+    "https://www.pppinindia.gov.in/assets/doc/signed-conccession-agreement/",
+    "https://nhidcl.com/sites/default/files/tenders/... (RFPs, Vol V Technical Specification 13.01.2024 at nhidcl.com/sites/default/files/corrigendum/9a77a-volume_v_technical_specification_13.01.2024.pdf)"
+   ],
+   "could_read": "Not opened",
+   "licence_redistribution": "Government of India publication, publicly posted; no explicit reuse licence stated on page (GODL not confirmed). Store citations + short extracts only.",
+   "checkable_rules": [
+    "Real DPR text for benchmarking; MoRTH PC 11.81/2026 now requires NHAI to upload complete DPRs (Vols I-V, IX, X) on its website -> expect a growing public corpus (not yet located)"
+   ],
+   "notes": "No ready-made labelled dataset found."
+  }
+ ],
+ "rules": [
+  {
+   "rule_id": "R001",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.2.1 Table 2.1, p.10",
+   "parameter": "design_speed",
+   "rule_text": "Ruling/minimum design speed: plain & rolling terrain (cross slope up to 25%) 100/80 km/h; mountainous & steep (>25%) 60/40 km/h. Short stretches <1 km ignored in terrain classification.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R002",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.2.2, p.10",
+   "parameter": "design_speed_deviation",
+   "rule_text": "Minimum (not ruling) design speed only where site restrictive; such stretches must be listed as deviation in Schedule D.",
+   "rule_type": "numeric+cross-doc",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R003",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.3, p.10",
+   "parameter": "row_min",
+   "rule_text": "Minimum ROW 60 m available for 4-lane highway; extra land to be listed in Schedule B.",
+   "rule_type": "numeric+cross-doc",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R004",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.4, p.10",
+   "parameter": "lane_width",
+   "rule_text": "Standard lane width 3.5 m.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R005",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.5.1 Table 2.2, p.10-11",
+   "parameter": "median_width",
+   "rule_text": "Min median width (plain/rolling): open country raised 5.0 m / depressed 7.0 m; built-up raised 2.5 m (depressed n/a); approach to grade-separated structures raised 5.0 m; mountainous raised 2.5 m. Raised medians include 0.5 m kerb shyness each side.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R006",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.5.4, p.11",
+   "parameter": "median_transition",
+   "rule_text": "Median width change transition 1 in 50.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R007",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.5.5, p.11",
+   "parameter": "median_barrier",
+   "rule_text": "Depressed median: crash barrier/wire rope barrier both sides; not required if median >9 m.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R008",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.6.1 Table 2.3, p.11",
+   "parameter": "shoulder_width",
+   "rule_text": "Plain/rolling outer shoulders: open country paved 1.5 + earthen 2.0 = 3.5 m; built-up 2.0 m (paved); approaches to structures/bridges as tabulated (1.5+2.0 grade-sep; 2.0 bridges).",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R009",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.6.2, p.12",
+   "parameter": "kerb_channel_high_embankment",
+   "rule_text": "Embankment >6 m high: kerb with channel at end of paved shoulder; earthen shoulder raised to kerb level.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R010",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.7.2 Table 2.5, p.12",
+   "parameter": "curve_widening",
+   "rule_text": "Extra pavement/roadway width per carriageway on curves: R 75-100 m 0.9 m; R 101-300 m 0.6 m.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R011",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.8.1, p.13",
+   "parameter": "crossfall",
+   "rule_text": "Crossfall 2.5% bituminous, 2.0% cement concrete (carriageway, paved shoulder, paved median).",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R012",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.8.3, p.13",
+   "parameter": "earthen_shoulder_crossfall",
+   "rule_text": "Earthen shoulder crossfall >= 0.5% steeper than pavement and min 3.0%; reverse 0.5% on super-elevated outer side.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R013",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.9.3, p.13",
+   "parameter": "superelevation_max",
+   "rule_text": "Super-elevation limited to 7% if radius < desirable minimum; 5% if radius > desirable minimum.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R014",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.9.4 Table 2.6, p.13",
+   "parameter": "min_radius",
+   "rule_text": "Min horizontal curve radius: plain/rolling desirable 400 m, absolute 250 m; mountainous/steep desirable 150 m, absolute 75 m. Absolute minimum only for sections listed in Schedule B.",
+   "rule_type": "numeric+cross-doc",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R015",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.9.5 Table 2.7, p.13-14",
+   "parameter": "sight_distance",
+   "rule_text": "Safe stopping / desirable minimum sight distance: 100 km/h 180/360 m; 80 km/h 130/260 m; 60 km/h 90/180 m; 40 km/h 45/90 m (table verified on rendered page).",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R016",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.9.6.2 Table 2.8, p.14",
+   "parameter": "gradient",
+   "rule_text": "Ruling/limiting gradient: plain&rolling 2.5%/3.3%; mountainous 5.0%/6.0%; steep 6.0%/7.0%.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R017",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.9.2, p.13",
+   "parameter": "transition_curves",
+   "rule_text": "All horizontal curves: circular portion flanked by spiral transitions both ends.",
+   "rule_type": "objective-boolean",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R018",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.10.1, p.14",
+   "parameter": "underpass_lateral",
+   "rule_text": "Vehicular underpass lateral clearance >= 12 m (7 m carriageway + 2x2.5 m); LVUP >= 10.5 m incl. 1.5 m footpath each side; pedestrian/cattle underpass >= 7 m.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R019",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.10.2, p.15",
+   "parameter": "underpass_vertical",
+   "rule_text": "Vertical clearance at underpasses: VUP 5.5 m; LVUP 3.5 m; pedestrian/cattle 3.0 m (4.5 m where elephants/camels).",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R020",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.11.2, p.15",
+   "parameter": "overpass_vertical",
+   "rule_text": "Minimum 5.5 m vertical clearance over all points of carriageway under an overpass.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R021",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.12.1(iv), p.15-16",
+   "parameter": "village_road_intersection_spacing",
+   "rule_text": "Access at village/other district road intersections subject to min 3 km from nearest intersection; locations listed in Schedule B.",
+   "rule_type": "numeric+cross-doc",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R022",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.12.2.1, p.16",
+   "parameter": "service_road_geometry",
+   "rule_text": "Service road open country: 7 m carriageway + 1.5 m earthen shoulder each side; built-up 7.5 m carriageway incl 0.25 m kerb shyness with raised footpath; parking bay 20 m x 3 m.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R023",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.12.2.2, p.16",
+   "parameter": "service_road_at_bridges",
+   "rule_text": "Bridges <60 m on service-road stretches: 2-lane bridge for service road; bridges >=60 m: service road merges 50 m before bridge.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R024",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.12.2.4 and 2.12.3, p.16",
+   "parameter": "service_road_speed_accel_lanes",
+   "rule_text": "Service road min design speed 40 km/h; acceleration/deceleration lanes designed for 60 km/h differential, width min 5.5 m, taper 1 in 15.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R025",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.13.4, p.21",
+   "parameter": "ped_cattle_crossings",
+   "rule_text": "PUP/CUP/FOB not needed within 2 km of VUP/VOP/LVUP; mandatory within 200 m of school/hospital/factory/industrial area.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R026",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.14.1-2.14.4, p.21-22",
+   "parameter": "median_openings",
+   "rule_text": "Median openings: >=2 km apart open country, >=500 m built-up; not in front of service road entry (>=150 m and >= accel+weaving+decel length); 3.5 m shelter lane; opening length 18-20 m.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R027",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.15.1, p.22",
+   "parameter": "footpath_built_up",
+   "rule_text": "Raised footpath min 1.5 m wide, kerb 200 mm high, drain pipes across at max 10 m interval.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R028",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.2.16, p.22",
+   "parameter": "utility_corridor",
+   "rule_text": "2 m wide strip at extreme edge of ROW for utilities; utility crossing ducts 600 mm dia NP-4 pipe with inspection chamber at 1 km spacing in built-up areas.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R029",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.4.2.1, p.42",
+   "parameter": "subgrade_level",
+   "rule_text": "Top of subgrade >=0.5 m above general ground level; bottom of subgrade >=1.0 m above HFL/water table.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R030",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.5.4.1, p.47",
+   "parameter": "flex_design_period",
+   "rule_text": "Flexible pavement minimum design period 15 years or operation period whichever more; bituminous surfacing min 10 years. (NOTE: IRC:37-2018 recommends 20 yr for NH - cross-document conflict to flag.)",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R031",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.5.4.2, p.47",
+   "parameter": "rigid_design",
+   "rule_text": "Rigid pavement min 30 years, no stage construction; DLC 150 mm; GSB drainage layer 150 mm, drainage coeff >= 30 m/day; DLC extends 0.75 m beyond PQC.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R032",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.6.2.3-6.2.4, p.53",
+   "parameter": "drain_slopes",
+   "rule_text": "Longitudinal drain slope >= 0.3% lined, >= 1.0% unlined; unlined drain side slopes not steeper than 2H:1V.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R033",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.7.5, p.67",
+   "parameter": "design_flood",
+   "rule_text": "Structure waterway not less than existing bridge; design discharge for 100-year return period flood.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R034",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.7.7, p.68",
+   "parameter": "pipe_culvert",
+   "rule_text": "New pipe culverts min 1200 mm dia NP-4 (IS:458); existing <900 mm to be replaced; earth cushion over pipe >=600 mm.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R035",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.7.4(v), p.67",
+   "parameter": "box_girder_depth",
+   "rule_text": "Box girder minimum clear depth inside 1.50 m; haunches min 300 x 150 mm.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R036",
+   "source": "IRC:SP:84-2014",
+   "locator": "cl.10.3, 10.4.3, p.118",
+   "parameter": "toll_plaza",
+   "rule_text": "Land for toll plaza: lanes for 20-yr projected peak hour, minimum 16 toll lanes; toll islands min 25 m long x 1.9 m wide.",
+   "rule_type": "numeric",
+   "scope": "4-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R037",
+   "source": "IRC:SP:87-2013",
+   "locator": "cl.2.3, pdf p.22",
+   "parameter": "row_min_6lane",
+   "rule_text": "Minimum ROW 60 m for 6-lane highway; lane width 3.5 m (cl.2.4).",
+   "rule_type": "numeric",
+   "scope": "6-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R038",
+   "source": "IRC:SP:87-2013",
+   "locator": "cl.5.4.1, pdf p.54",
+   "parameter": "flex_design_period_6l",
+   "rule_text": "Flexible min design period 15 yrs (base/sub-base) and 10 yrs initial surfacing.",
+   "rule_type": "numeric",
+   "scope": "6-lane PPP",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R039",
+   "source": "IRC:37-2018",
+   "locator": "cl.4.3.1, p.14 (pdf 24)",
+   "parameter": "design_period",
+   "rule_text": "Recommended design period 20 years for NH/SH/urban roads, 15 yrs other roads; >300 msa corridors/expressways long-life or min 30 yrs.",
+   "rule_type": "numeric",
+   "scope": "pavement",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R040",
+   "source": "IRC:37-2018",
+   "locator": "cl.4.2.2, p.14 (pdf 24)",
+   "parameter": "growth_rate_floor",
+   "rule_text": "Where data absent or estimated growth <5%, min annual growth rate 5% for commercial vehicles.",
+   "rule_type": "numeric",
+   "scope": "pavement",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R041",
+   "source": "IRC:37-2018",
+   "locator": "cl.4.3.2, p.14 (pdf 24)",
+   "parameter": "stage_construction",
+   "rule_text": "Stage construction: base and sub-base designed for full period; stage-1 design traffic = 1.67 x stage-1 traffic; not allowed for cement-treated bases.",
+   "rule_type": "numeric",
+   "scope": "pavement",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R042",
+   "source": "IRC:37-2018",
+   "locator": "cl.4.5.1, p.16-17 (pdf 26-27)",
+   "parameter": "lateral_distribution",
+   "rule_text": "Share of commercial traffic for design: single lane both directions 100%; intermediate 5.5 m 75%; two-lane 50%; 4-lane single carriageway 40%; dual 2-lane 75% per direction; dual 3-lane 60%; dual 4-lane 45%.",
+   "rule_type": "numeric",
+   "scope": "pavement",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R043",
+   "source": "IRC:37-2018",
+   "locator": "cl.7.2.2, p.22 (pdf 32)",
+   "parameter": "gsb_min_thickness",
+   "rule_text": "Min GSB: drainage layer 100 mm and filter layer 100 mm; single filter-cum-drainage 150 mm.",
+   "rule_type": "numeric",
+   "scope": "pavement",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R044",
+   "source": "IRC:37-2018",
+   "locator": "cl.4.3 (diversion), pdf p.89",
+   "parameter": "diversion_road_msa",
+   "rule_text": "Diversion road: min design traffic 10 msa for four-lane highways; 2 msa for single/two-lane roads (verify clause no.).",
+   "rule_type": "numeric (clause unverified)",
+   "scope": "pavement",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R045",
+   "source": "IRC:73-1980",
+   "locator": "Table 1, p.3 (pdf 13)",
+   "parameter": "terrain_class",
+   "rule_text": "IRC:73-1980 terrain by cross slope: plain 0-10%, rolling 10-25%, mountainous 25-60%, steep >60% (SP:84 collapses to plain&rolling <=25%, mountainous&steep >25%).",
+   "rule_type": "numeric",
+   "scope": "rural highways",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R046",
+   "source": "IRC:73-1980",
+   "locator": "Table 3, p.5 (pdf 15)",
+   "parameter": "land_width",
+   "rule_text": "Recommended land width NH/SH: open areas plain/rolling 45 m (range 30-60), built-up 30 m (30-60), mountainous 24 m open / 20 m built-up. (1980 table, superseded for NH by SP:84/87 60 m.)",
+   "rule_type": "numeric",
+   "scope": "rural highways",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R047",
+   "source": "IRC:73-1980",
+   "locator": "Table 11, p.15 (pdf 25)",
+   "parameter": "SSD",
+   "rule_text": "Stopping sight distance rounded: 40 km/h 45 m, 60 km/h 80 m, 80 km/h 120 m, 100 km/h 180 m (reaction time 2.5 s). NOTE SP:84 uses 130 m at 80 km/h and 90 m at 60 km/h - values differ between documents.",
+   "rule_type": "numeric",
+   "scope": "rural highways",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R048",
+   "source": "NHAI-RFP-DPR-Aug2017",
+   "locator": "p.34 cl.3.4.4",
+   "parameter": "bypass_access_control",
+   "rule_text": "Bypasses access controlled; side-road entry/exit grade-separated at major roads or spacing not less than 5 km.",
+   "rule_type": "numeric",
+   "scope": "NHAI DPR ToR",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R049",
+   "source": "NHAI-RFP-DPR-Aug2017",
+   "locator": "p.34 cl.3.6",
+   "parameter": "wayside_amenities",
+   "rule_text": "Wayside amenities land min 5 acres (length:depth about 3:2) at 30-50 km spacing, both sides.",
+   "rule_type": "numeric",
+   "scope": "NHAI DPR ToR",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R050",
+   "source": "NHAI-RFP-DPR-Aug2017",
+   "locator": "p.41",
+   "parameter": "traffic_count",
+   "rule_text": "Classified volume count 7 days continuous, direction-wise; ATCC classification accuracy >90%, counting >95%.",
+   "rule_type": "numeric",
+   "scope": "NHAI DPR ToR",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R051",
+   "source": "NHAI-RFP-DPR-Aug2017",
+   "locator": "p.42 cl.4.9.3",
+   "parameter": "od_survey",
+   "rule_text": "O-D and commodity survey 1 day (24 h) both directions.",
+   "rule_type": "numeric",
+   "scope": "NHAI DPR ToR",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R052",
+   "source": "NHAI-RFP-DPR-Aug2017",
+   "locator": "p.46 cl.4.11.2",
+   "parameter": "topo_accuracy",
+   "rule_text": "Topographic survey fundamental horizontal and vertical accuracy 5 cm or better; min 25 check points or 1 per 4 km.",
+   "rule_type": "numeric",
+   "scope": "NHAI DPR ToR",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R053",
+   "source": "NHAI-RFP-DPR-Aug2017",
+   "locator": "p.47/p.49",
+   "parameter": "cross_sections",
+   "rule_text": "Highway cross sections every 50 m (drawing format and survey).",
+   "rule_type": "numeric",
+   "scope": "NHAI DPR ToR",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R054",
+   "source": "NHAI-RFP-DPR-Aug2017",
+   "locator": "p.48",
+   "parameter": "survey_width",
+   "rule_text": "Topographic survey to extend min 30 m beyond centre line of proposed divided carriageway/land boundary; min 100 m either side where roads cross.",
+   "rule_type": "numeric",
+   "scope": "NHAI DPR ToR",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R055",
+   "source": "NHAI-RFP-DPR-Aug2017",
+   "locator": "p.50-51",
+   "parameter": "inventory_frequency",
+   "rule_text": "Road inventory: land use every 1 km; carriageway width/surface and shoulder type every 500 m; subgrade soil type every 500 m; embankment height/cut depth every 200 m.",
+   "rule_type": "numeric",
+   "scope": "NHAI DPR ToR",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R056",
+   "source": "NHAI-RFP-DPR-Aug2017",
+   "locator": "p.54",
+   "parameter": "pavement_investigation",
+   "rule_text": "Deflection tests every 500 m on mainline; test pits every 500 m and per homogeneous segment.",
+   "rule_type": "numeric",
+   "scope": "NHAI DPR ToR",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R057",
+   "source": "NHAI-RFP-DPR-Aug2017",
+   "locator": "p.55",
+   "parameter": "subgrade_sampling",
+   "rule_text": "Min 3 subgrade samples per homogeneous segment; new alignments test pits at 5 km or per soil type whichever more.",
+   "rule_type": "numeric",
+   "scope": "NHAI DPR ToR",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R058",
+   "source": "NHAI-RFP-DPR-Aug2017",
+   "locator": "p.58",
+   "parameter": "approach_boreholes",
+   "rule_text": "Approach pavement bore holes at each major change or at 2 km intervals whichever less, to >=2 m below embankment base or rock.",
+   "rule_type": "numeric",
+   "scope": "NHAI DPR ToR",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R059",
+   "source": "NHAI-RFP-DPR-Aug2017",
+   "locator": "p.224/233 (checklist)",
+   "parameter": "traffic_projection",
+   "rule_text": "Checklist requires 7-day IHMCL-based count, projection per IRC:108, projected traffic for 20 years, PCU and TVU, O-D per IRC:102, junction surveys per IRC:SP:41, axle load per IRC:SP:19.",
+   "rule_type": "objective-boolean",
+   "scope": "NHAI DPR checklist",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R060",
+   "source": "NHAI-RFP-DPR-Aug2017",
+   "locator": "p.68",
+   "parameter": "toll_wim",
+   "rule_text": "At least 50% of total toll lanes each side equipped with weigh-in-motion (text partly read; verify).",
+   "rule_type": "numeric",
+   "scope": "NHAI DPR ToR",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R061",
+   "source": "NHAI-PC-10.2.47/2026",
+   "locator": "Annex-I (MoRTH 03.11.2025) para 3(A), annex p.2",
+   "parameter": "service_road_life",
+   "rule_text": "Service/slip road design life n_SR = n_cons (construction period, years) + 6 years.",
+   "rule_type": "numeric+cross-doc",
+   "scope": "service roads",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R062",
+   "source": "NHAI-PC-10.2.47/2026",
+   "locator": "Annex-I para 3(B)(ii), annex p.2",
+   "parameter": "service_road_msa",
+   "rule_text": "Service/slip road flexible design minimum 20 msa; bituminous binder course >= 60 mm, wearing course >= 40 mm.",
+   "rule_type": "numeric",
+   "scope": "service roads",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R063",
+   "source": "NHAI-PC-10.2.47/2026",
+   "locator": "Annex-I para 3(C), annex p.2-3",
+   "parameter": "service_road_pavement_type",
+   "rule_text": "Rigid pavement where annual rainfall >1500 mm or waterlogging prone; rigid where main carriageway rigid (preferably); rigid in urban/industrial/defence/SEZ/mining areas; flexible elsewhere.",
+   "rule_type": "numeric+judgement",
+   "scope": "service roads",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R064",
+   "source": "NHAI-PC-10.2.47/2026",
+   "locator": "Annex-I para 3(D), annex p.3",
+   "parameter": "service_road_drainage",
+   "rule_text": "Service road with drainage to be completed before main carriageway work starts.",
+   "rule_type": "objective-boolean",
+   "scope": "service roads",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R065",
+   "source": "NHAI-PC-11.128/2026",
+   "locator": "p.1 (09.12.2026)",
+   "parameter": "specs_version",
+   "rule_text": "MoRTH 6th Revision of Specifications for Road and Bridge Works (IRC, Oct 2026) effective 01.01.2027; applies to NH bids received on/after 01.01.2027; replaces 5th Rev. references in Schedule D/MCA.",
+   "rule_type": "version-gate",
+   "scope": "all NH",
+   "status": "VERIFIED-READ"
+  },
+  {
+   "rule_id": "R066",
+   "source": "NHAI-PC-11.81/2026",
+   "locator": "p.2 para 3 (08.01.2026)",
+   "parameter": "dpr_volumes",
+   "rule_text": "DPR volumes to be uploaded: I Main Report, II Design Report, III Materials Report, IV EAR incl EMP and RAP, V Technical Specifications, IX Drawing Volume, X Drainage Plan.",
+   "rule_type": "objective-boolean",
+   "scope": "DPR completeness",
+   "status": "VERIFIED-READ"
+  }
+ ],
+ "unverified_items": [
+  {
+   "rule_id": "U01",
+   "source": "IRC:SP:84-2019/IRC:SP:87 later revisions",
+   "parameter": "ROW/lane/shoulder values may differ in newer revisions",
+   "status": "UNVERIFIED"
+  },
+  {
+   "rule_id": "U02",
+   "source": "IRC:73 current edition (2023?)",
+   "parameter": "Current geometric values, SSD at 80 km/h (SP:84 uses 130 m vs IRC:73-1980 120 m)",
+   "status": "UNVERIFIED"
+  },
+  {
+   "rule_id": "U03",
+   "source": "IRC:58",
+   "parameter": "rigid pavement thickness/joint rules",
+   "status": "UNVERIFIED"
+  },
+  {
+   "rule_id": "U04",
+   "source": "IRC:35",
+   "parameter": "marking widths",
+   "status": "UNVERIFIED"
+  },
+  {
+   "rule_id": "U05",
+   "source": "MoRTH Specs 5th/6th Rev",
+   "parameter": "layer thickness, compaction % per clause 305, tolerances",
+   "status": "UNVERIFIED"
+  },
+  {
+   "rule_id": "U06",
+   "source": "NHAI Master Circular 2023 ch.7",
+   "parameter": "3A/3D/3G timelines, LA committee approvals, tree felling compensation ratio, utility shifting charges",
+   "status": "UNVERIFIED"
+  },
+  {
+   "rule_id": "U07",
+   "source": "MoRTH PC 2018 policy on LA/tree felling/utility shifting (eccentric widening)",
+   "parameter": "could not retrieve (morth.gov.in returns SPA HTML)",
+   "status": "UNVERIFIED"
+  },
+  {
+   "rule_id": "U08",
+   "source": "NHAI DPR checklist (current MoRTH standard RFP 2023-26)",
+   "parameter": "only 2017 version read",
+   "status": "UNVERIFIED"
+  }
+ ],
+ "library_nhai_org": {
+  "base": "https://library.nhai.org/",
+  "login_required": false,
+  "captcha": false,
+  "terms_found": false,
+  "total_circulars_listed": 1929,
+  "pdf_url_pattern": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/<policy_no>.pdf",
+  "year_counts": {
+   "2026": 202,
+   "2025": 141,
+   "2024": 104,
+   "2023": 105,
+   "2022": 93,
+   "2021": 91,
+   "2020": 111,
+   "2019": 66,
+   "2018": 34,
+   "2017": 57,
+   "2016": 52,
+   "2015": 59,
+   "2014": 83,
+   "2013": 109,
+   "2012": 90,
+   "2011": 51,
+   "2010": 61,
+   "2009": 56,
+   "2008": 58,
+   "2007": 33,
+   "2006": 51,
+   "2005": 58,
+   "2004": 45,
+   "2003": 48,
+   "2002": 27,
+   "2000": 3,
+   "1999": 1,
+   "1997": 3,
+   "": 34,
+   "0014": 1,
+   "0008": 1,
+   "0005": 1
+  },
+  "dpr_relevant_circulars": [
+   {
+    "circular_no": "11.128/2026",
+    "date": "09.12.2026",
+    "title": "6 Adoption of 6th Revision of Ministry’s Specifications for Road and Bridge Works in Bid Documents of NH Works. reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.128.pdf"
+   },
+   {
+    "circular_no": "11.126/2026",
+    "date": "07.12.2026",
+    "title": "( ) ( ) Amendment and Corrigendum to the Revised Model Concession Agreement (MCA) for Hybrid Annuity Model (HAM) Projects. reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.126.pdf"
+   },
+   {
+    "circular_no": "4.43/2026",
+    "date": "26.11.2026",
+    "title": "/ Production of Project Documentary Film by the Contractor/ Concessionaire. reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/4.43.pdf"
+   },
+   {
+    "circular_no": "17.3.9/2026",
+    "date": "20.11.2026",
+    "title": "26.10.2026 . . . 917( ) ( )/ ( ) Mechanism for assessment and payment of compensation on account of introduction of Concessional Local Pass (Annual) under Gazette Notification No. G.S.R. 917(E) dated ",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.3.9.pdf"
+   },
+   {
+    "circular_no": "17.5.105/2026",
+    "date": "14.11.2026",
+    "title": "/ ( ) – 17.5.93/2025 26.11.2025 Standardization of Service Level Requirements and Damages for Electronic Toll Collection (ETC) Infrastructure Operation & Maintenance by System Integrators engaged by E",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.105.pdf"
+   },
+   {
+    "circular_no": "18.145/2026",
+    "date": "12.11.2026",
+    "title": "– / – . 18.144/2026 27.10.2026 Enhancement of Look and Feel of National Highways – Delegation of Powers for Approval of Estimates and Mode of Execution of Items Outside the Scope of the Concessionaire",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/18.145.pdf"
+   },
+   {
+    "circular_no": "10.2.54/2026",
+    "date": "10.11.2026",
+    "title": "/ - ( ) - / Standard Request for Pre-Qualification (RFQ) for the Empanelment of Agencies for implementing Maintenance Works to be taken up on Risk and Cost of the Concessionaire/ Contractor - Amendmen",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.2.54.pdf"
+   },
+   {
+    "circular_no": "17.3.8/2026",
+    "date": "31.10.2026",
+    "title": ". . . 917( ) 26.10.2026 ( ) Implementation of Provisions relating to Concessional Local Pass (Annual) under G.S.R. 917(E) dated 26.10.2026 of MoRT&H. – reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.3.8.pdf"
+   },
+   {
+    "circular_no": "17.5.104/2026",
+    "date": "30.10.2026",
+    "title": "- - Toll Plaza layout and Infrastructure for Barrier-Free Tolling on future and under-construction four-lane and above National Highways Projects– reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.104.pdf"
+   },
+   {
+    "circular_no": "18.144/2026",
+    "date": "27.10.2026",
+    "title": "– / Enhancement of Look and Feel of National Highways – Delegation of Powers for Approval of Estimates and Mode of Execution of Items Outside the Scope of the Concessionaire/ Contractor.reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/18.144.pdf"
+   },
+   {
+    "circular_no": "17.5.103/2026",
+    "date": "26.10.2026",
+    "title": "- PM RAHAT Scheme – Display of Public Awareness Material at Toll Plazas and Digital Screens on National Highways.reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.103.pdf"
+   },
+   {
+    "circular_no": "11.116 / 2026",
+    "date": "16.10.2026",
+    "title": ", , ( ) Standard Operating Procedure (SOP) for Comprehensive Rehabilitation, Operation, Maintenance and Smart Monitoring of Public Toilet Facilities and Parking at Toll Plazas on National Highways. re",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.116.pdf"
+   },
+   {
+    "circular_no": "4.42/2026",
+    "date": "08.10.2026",
+    "title": "/ Production of Project Documentary Film by the Contractor/ Concessionaire. reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/4.42.pdf"
+   },
+   {
+    "circular_no": "11.115/2026",
+    "date": "05.10.2026",
+    "title": "( ) ( ) Standard Operating Procedure (SOP) for undertaking Data collection and Pavement Strength Analysis through Centralised Falling Weight Deflectometer (FWD) Agencies of NHAI. reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.115.pdf"
+   },
+   {
+    "circular_no": "11.114/2026",
+    "date": "27.09.2026",
+    "title": "( ) ( ) Revised Model Concession Agreement (MCA) for Hybrid Annuity Model (HAM) Projects. reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.114.pdf"
+   },
+   {
+    "circular_no": "1.2.5.4/2026",
+    "date": "25.09.2026",
+    "title": "( ) , 1997 , , 25.09.2026 . 31011/15/2022- . -IV 09.09.2026 NHAI (Leave Travel Concession) Regulations, 1997 Adoption of DoPT O.M. No. 31011/15/2",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/1.2.5.4.pdf"
+   },
+   {
+    "circular_no": "7.1.92/2026",
+    "date": "24.09.2026",
+    "title": "15 , 2024 NH-11011/101/2023-LA – ( ) , 1956 , ( ) , 2013 Endorsement and implementation of MoRT&H Circular No. NH-11011/101/2023-LA dated 15th May, 2024 – Applicability of the Right to Fair Compensati",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.92.pdf"
+   },
+   {
+    "circular_no": "7.1.91/ 2026",
+    "date": "23.09.2026",
+    "title": "NH-24028/02/2024-NH 06th May, 2025 - – , Endorsement and implementation of MoRTH Circular No. NH-24028/02/2024-NH dated 06th May, 2025 - LA and Forest & Wildlife clearance – Milestones for approval, a",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.91.pdf"
+   },
+   {
+    "circular_no": "7.4.21/2026",
+    "date": "22.09.2026",
+    "title": "( ) Uniform Methodology for Ground Truthing of Median and Avenue Plantations Assessed via DAMS Plantation Module and Mandating the Use of DAMS by Joint Advisors (E&P) – reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.4.21.pdf"
+   },
+   {
+    "circular_no": "9.4.37/2026",
+    "date": "21.09.2026",
+    "title": ", / - Amendment/ Modifications in specifications of Mechanised Road Sweeping Machines and Automatic Pothole Filling, Compacting and Patching Machine in NHAI Maintenance Manual - reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/9.4.37.pdf"
+   },
+   {
+    "circular_no": "10.2.51/2026",
+    "date": "20.09.2026",
+    "title": "( - - ) Guidelines for design and development of Access Controlled National Highways (High-Speed Corridors - other than Expressways) - reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.2.51.pdf"
+   },
+   {
+    "circular_no": "11.112/2026",
+    "date": "19.09.2026",
+    "title": "– 02.09.2026 Standard RFP Document for Procurement of DPR Consultancy Services – Adoption of amendments issued by MoRT&H vide Circular dated 02.09.2026 - reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.112.pdf"
+   },
+   {
+    "circular_no": "9.4.36/2026",
+    "date": "18.09.2026",
+    "title": "/ – Amendment/ Modifications in the list of Equipment mentioned in Standard RFP Document of PBMC Mode for O&M Works – Undertaking for Mobilisation of Mechanised Equipment- reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/9.4.36.pdf"
+   },
+   {
+    "circular_no": "11.109/2026",
+    "date": "28.08.2026",
+    "title": "- ( - ) 11.66/2025 Comprehensive Technical Amendments to Policy Circular No. 11.66/2025 regarding Provisions of Automated & Intelligent Machine-Aided Construction (AI-MC) in Standard RFP Documents - r",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.109.pdf"
+   },
+   {
+    "circular_no": "17.5.101/2026",
+    "date": "27.08.2026",
+    "title": "- - ( ) Standardization of Office-cum-Operation & Maintenance (O&M) Centre Buildings at Toll Plazas on National Highways and Expressways - reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.101.pdf"
+   },
+   {
+    "circular_no": "7.4.20/2026",
+    "date": "26.08.2026",
+    "title": "( )/ ( ) - Guidelines for ensuring compliance of Plantation obligations prior to issuance of Provisional Certificate of Completion (PCC)/Provisional Commercial Operation Date (PCOD) and during the O&M",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.4.20.pdf"
+   },
+   {
+    "circular_no": "7.4.19/2026",
+    "date": "25.08.2026",
+    "title": "\" / / \" 7.4.9 15 , 2023 Withdrawal of NHAI Policy Circular No. 7.4.9 dated 15th March, 2023 regarding \"Delinking Avenue Plantations from EPC/HAM/BOT Toll Projects - reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.4.19.pdf"
+   },
+   {
+    "circular_no": "11.107/2026",
+    "date": "20.08.2026",
+    "title": "- , - - Modifications in Schedule-C, Schedule-E and Schedule-M of the Standard EPC Agreement for Standardisation of Ambulance Services - reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.107.pdf"
+   },
+   {
+    "circular_no": "11.108/2026",
+    "date": "20.08.2026",
+    "title": "- - Modifications in Schedule-C and Schedule-K of the Draft Concession Agreement of HAM Mode for Standardisation of Ambulance Services - reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.108.pdf"
+   },
+   {
+    "circular_no": "11.106/2026",
+    "date": "18.08.2026",
+    "title": "( ) ( ) Changes in the Model Concession Agreement (MCA) for BOT (Toll) Project. reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.106.pdf"
+   },
+   {
+    "circular_no": "18.136/2026",
+    "date": "14.08.2026",
+    "title": "/ Use of Waste Plastic in Bituminous Concrete Wearing Course Mix/Service Road in National Highways Construction & Maintenance Works –reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/18.136.pdf"
+   },
+   {
+    "circular_no": "11.104/2026",
+    "date": "10.08.2026",
+    "title": "15.03.2023 – : - Endorsement and Implementation of MoRT&H Circular dated 15.03.2023 – Policy Guidelines on Reuse of Materials reclaimed from existing Pavement layers. reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.104.pdf"
+   },
+   {
+    "circular_no": "16.17/2026",
+    "date": "08.08.2026",
+    "title": "/ , , Updating/Maintaining on NHAI Website the lists of Debarred /Blacklisted Concessionaires/ Contractors, Consultants and Individuals. Reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/16.17.pdf"
+   },
+   {
+    "circular_no": "11.102/2026",
+    "date": "07.08.2026",
+    "title": "24.10.2024 – ( > 1.5 ) Endorsement and Implementation of MoRT&H Circular dated 24.10.2024 – Checklist for submission of Proposals for Long Tunnel Projects (Length > 1.5 Km). reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.102.pdf"
+   },
+   {
+    "circular_no": "11.101/2026",
+    "date": "05.08.2026",
+    "title": "( ) Adoption of Changes in the Model Concession Agreement (MCA) for Capacity Augmentation of projects under Tolling.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.101.pdf"
+   },
+   {
+    "circular_no": "15.13/2026",
+    "date": "31.07.2026",
+    "title": "( ) 01.07.2026 Implementation of MoRT&H Circular dated 01.07.2026 on \"Specification including mandatory Certification and Quality Assurance for Rockfall Mitigation Measures for National Highways Proje",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/15.13.pdf"
+   },
+   {
+    "circular_no": "9.4.35/2026",
+    "date": "23.07.2026",
+    "title": "/ – Amendment/ Modifications in the List of Equipments mentioned in Standard RFP Document of PBMC Mode for O&M Works - Clarifications regarding Hiring Charges assessment of Mechanised Road Sweepers. r",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/9.4.35.pdf"
+   },
+   {
+    "circular_no": "11.100/2026",
+    "date": "21.07.2026",
+    "title": "– Standard RFP Document for Procurement of DPR Consultancy Services – Adoption of amendments issued by MoRT&H for National Highway Projects in Hilly Terrain – reg:-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.100.pdf"
+   },
+   {
+    "circular_no": "11.97/2026",
+    "date": "14.07.2026",
+    "title": ". 11.93 11.05.2026 Standardization of Toilet Blocks at Toll Plazas on National Highways and Expressways – Clarification regarding applicability of Policy Circular No. 11.93 dated 11.05.2026 – reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.97.pdf"
+   },
+   {
+    "circular_no": "11.95/2026",
+    "date": "20.06.2026",
+    "title": "– 11.85 17.02.2026 Standard RFP Document for Procurement of DPR Consultancy Services – Modifications in Policy Circular No. 11.85 dated 17.02.2026 regarding Mandatory Training Requirement for Key Pers",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.95.pdf"
+   },
+   {
+    "circular_no": "10.3.10/2026",
+    "date": "18.06.2026",
+    "title": "01.07.2025 - - - Endorsement and Implementation of MoRT&H Circular dated 01.07.2025 – Policy Guidelines on Foreclosure of DPR Consultancy Assignments Delayed Beyond Three Years – reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.3.10.pdf"
+   },
+   {
+    "circular_no": "9.4.34/2026",
+    "date": "12.06.2026",
+    "title": "Clarifications regarding modifications in the list of equipment’s mentioned in Standard RFP Document of PBMC Mode for O&M Works – Reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/9.4.34.pdf"
+   },
+   {
+    "circular_no": "17.6.12/2026",
+    "date": "05.06.2026",
+    "title": "01.04.2024 02.06.2024 (63 ) ( ) Delegation of Powers regarding Grant of Relief to Concessionaires on account of Deferment of Annual User Fee Revision (Roll Back) for the Period from 01.04.2024 to 02.0",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.6.12.pdf"
+   },
+   {
+    "circular_no": "11.93/2026",
+    "date": "11.05.2026",
+    "title": "– Standardization of Toilet Blocks at Toll Plazas on National Highways and Expressways – reg:",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.93.pdf"
+   },
+   {
+    "circular_no": "11.91/2026",
+    "date": "21.04.2026",
+    "title": "( ) ( ) Standard Operating Procedure (SOP) for conducting Falling Weight Deflectometer (FWD) surveys on Flexible Pavements and analysis of collected FWD data – reg:",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.91.pdf"
+   },
+   {
+    "circular_no": "7.1.89/2026",
+    "date": "09.04.2026",
+    "title": ", 1956 , 2013 96 , Applicability of exemption from Income Tax, Stamp Duties etc. under Section 96 of RFCTLARR Act, 2013 to Compensation paid for Land Acquisition under the National Highways Act, 1956-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.89.pdf"
+   },
+   {
+    "circular_no": "11.90/2026",
+    "date": "12.03.2026",
+    "title": "– 11.85 17.02.2026 – Standard RFP Document for Procurement of DPR Consultancy Services- Modifications in Policy Circular No. 11.85 dated. 17.02.2026-reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.90.pdf"
+   },
+   {
+    "circular_no": "11.88/2026",
+    "date": "07.03.2026",
+    "title": "Implementation of MoRTH Standard Operating Procedure (SOP) for National Highway Tunnel Alignment Studies and Approval – reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.88.pdf"
+   },
+   {
+    "circular_no": "10.2.48/2026",
+    "date": "06.03.2026",
+    "title": ". . . . . . . (Precision Positioning Services) Mandatory utilization of Survey of India's Precision Positioning Services through the CORS Network for all DPR Consultants.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.2.48.pdf"
+   },
+   {
+    "circular_no": "10.2.47/2026",
+    "date": "22.02.2026",
+    "title": "Guidelines on Design Criteria and Pavement Type for Service Roads and Slip Roads in National Highway Projects.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.2.47.pdf"
+   },
+   {
+    "circular_no": "11.85/2026",
+    "date": "17.02.2026",
+    "title": "Revised Standard RFP Document for Procurement of DPR Consultancy Services. (Modification BY POLICY CIRCULAR NO. 11.90/2026 Dt. 12.03.2026)",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.85.pdf"
+   },
+   {
+    "circular_no": "10.2.46/2026",
+    "date": "11.02.2026",
+    "title": "Amendment to Standard RFP document for Procurement of Consultancy Services of Authority Engineer and Independent Engineer.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.2.46.pdf"
+   },
+   {
+    "circular_no": "18.114/2026",
+    "date": "10.02.2026",
+    "title": "/ / / / / Modifications in Standard Operating Procedure (SOP) for taking over the Project Highways completed under BOT/HAM/OMT/TOT/EPC Mode upon completion of Concession Period/DLPs",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/18.114.pdf"
+   },
+   {
+    "circular_no": "18.113/2026",
+    "date": "12.01.2026",
+    "title": "\" \" ( ) 13.10.2025 Extension of Campaign and SOP dated 13.10.2025 regarding \"Clean Toilet Picture Challenge Scheme for Toll Plaza Toilets\".",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/18.113.pdf"
+   },
+   {
+    "circular_no": "11.81/2026",
+    "date": "08.01.2026",
+    "title": "Guidelines on Sharing of Complete DPR on website.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.81.pdf"
+   },
+   {
+    "circular_no": "1.2.3.12/2025",
+    "date": "02.01.2026",
+    "title": "/ Providing CUG Numbers to Incident Management Managers at Public Funded Stretched/Toll Plazas.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/1.2.3.12.pdf"
+   },
+   {
+    "circular_no": "12.44/2025",
+    "date": "18.12.2025",
+    "title": "( ) Placement of NHAI Project Information Sign Board with QR (Quick Response) Code Sign Board and Horizontal Signs on Pavement.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/12.44.pdf"
+   },
+   {
+    "circular_no": "11.80/2025",
+    "date": "12.12.2025",
+    "title": "- 11.57/2025 14.06.2025 Standard RFP Document for Procurement of DPR Consultancy Services- Modification in Policy Circular no. 11.57/2024 dated 14.06.2024.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.80.pdf"
+   },
+   {
+    "circular_no": "11.79 /2025",
+    "date": "08.12.2025",
+    "title": "11.50/2023 04.07.2023 ‘ / ’ - Withdrawal of NHAI Policy Circular No. 11.50/2023 dated 04th July, 2023 titled ‘Applicability of discount/premium on COS Proposals pertaining to Utility Shifting’-reg",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.79.pdf"
+   },
+   {
+    "circular_no": "17.5.93/2025",
+    "date": "26.11.2025",
+    "title": "Implementation, O&M of Toll & ETC Infrastructure at Toll Plazas for EPC/HAM/O&M Projects",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.93.pdf"
+   },
+   {
+    "circular_no": "4.37/2025",
+    "date": "11.11.2025",
+    "title": "Policy Guidelines and Delegation of Powers for release of Advertisements, Participation in Exhibitions, Empanelment of Advertising Agencies and Specifications for NHAI Logo & Tagline-Reg",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/4.37.pdf"
+   },
+   {
+    "circular_no": "9.4.32",
+    "date": "08.11.2025",
+    "title": "Amendment Modifications in the list of Equipments mentioned in Standard RFP Document of PBMC Mode for O&M Works - Reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/9.4.32.pdf"
+   },
+   {
+    "circular_no": "7.2.19/2025",
+    "date": "23.10.2025",
+    "title": "Clarification and Revised Policy for Reimbursement of Statutory and Ancillary Charges in Utility Shifting Works for National Highway Projects (HAM & EPC Modes) with specific provisions for Transmissio",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.2.19.pdf"
+   },
+   {
+    "circular_no": "1.7.1.27/2025",
+    "date": "11.10.2025",
+    "title": "Establishment of Detailed Project Report (DPR) Cell at NHAI HQ Amendments in Policy Circular No. 1.7.1.25/2025 dated 03.04.2025- Reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/1.7.1.27.pdf"
+   },
+   {
+    "circular_no": "1.3.3.29/2025",
+    "date": "29.09.2025",
+    "title": "Nomination of Contract Site Engineers Engaged by National Highways Authority of India for \"Certificate Course for Road Safety Auditors” -reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/1.3.3.29.pdf"
+   },
+   {
+    "circular_no": "12.41/2025",
+    "date": "23.09.2025",
+    "title": "Placement of NHAI Project Information Sign Board with QR (Quick Response) Code Sign Board and Horizontal Signs on Pavement -reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/12.41.pdf"
+   },
+   {
+    "circular_no": "12.40/2025",
+    "date": "20.09.2025",
+    "title": "Legend Formats of Advance Directions Signs of Overhead and Shoulder Mounted Boards, Toll Plazas, Kilometre Stones etc on National Highways arid Expressways-Reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/12.40.pdf"
+   },
+   {
+    "circular_no": "1.7.1.26/2025",
+    "date": "06.09.2025",
+    "title": "Establishment of Detailed Project Report (DPR) Cell at NHAI HQ – Amendments in Policy Circular No. 1.7.1.25/2025 dated 03.04.2025 - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/1.7.1.26.pdf"
+   },
+   {
+    "circular_no": "7.2.18/2025",
+    "date": "03.09.2025",
+    "title": "Clarification and Revised Policy for Reimbursement of Statutory and Ancillary Charges in Utility Shifting Works for National Highway Projects (Hybrid Annuity Mode - HAM & Engineering, Procurement, and",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.2.18.pdf"
+   },
+   {
+    "circular_no": "11.72/2025",
+    "date": "23.08.2025",
+    "title": "Standard RFP Document for Procurement of DPR Consultancy Services- Modification in Policy Circular No. 11.57/2024 dated 14.06.2024- reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.72.pdf"
+   },
+   {
+    "circular_no": "5.13/2025",
+    "date": "19.08.2025",
+    "title": "Inclusion of Contact Details of Independent External Monitors (IEMs) in Standard RFPs -reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/5.13.pdf"
+   },
+   {
+    "circular_no": "1.2.5.3/2025",
+    "date": "10.08.2025",
+    "title": "Admissibility to Travel by Tejas Express, Vande Bharat Express & Humsafar Express Trains under Leave Travel Concession (LTC)-reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/1.2.5.3.pdf"
+   },
+   {
+    "circular_no": "11.69/2025",
+    "date": "07.08.2025",
+    "title": "Non-deduction of Threshold Amount from the additional cost incurred by Concessionaire on Change-in-Law Claims under Clause-41.1 of MCA for BOT (Toll) for 4 laning dt. 24.08.2020, MCA for Capacity Augm",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.69.pdf"
+   },
+   {
+    "circular_no": "7.1.88/2025",
+    "date": "11.07.2025",
+    "title": "Policy Guidelines for engagement of Retired Revenue Officers/Staff to provide Assistance in Land Acquisition at ROs/PIUs -reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.88.pdf"
+   },
+   {
+    "circular_no": "7.1.87/2025",
+    "date": "06.07.2025",
+    "title": "Revised Guidelines for Project Alignment and Land Acquisition Plan (LAP) approvals through Data Lake -reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.87.pdf"
+   },
+   {
+    "circular_no": "7.1.86/2025",
+    "date": "02.07.2025",
+    "title": "Standardization of Joint Measurement Survey (JMS) under Land Acquisition for National Highways -reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.86.pdf"
+   },
+   {
+    "circular_no": "7.1.85/2025",
+    "date": "20.06.2025",
+    "title": "Empanelment of Advocates & Allotment of Land Acquisition, Arbitration & Court Cases and Payment of Fee to Advocates -reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.85.pdf"
+   },
+   {
+    "circular_no": "2.1.84/2025",
+    "date": "12.06.2025",
+    "title": "Standard Operating Procedure for Dispute Resolution through Dispute Resolution Board (DRB)/ Conciliation provided in the Contract/ Concession Agreement -reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/2.1.84.pdf"
+   },
+   {
+    "circular_no": "7.4.17/2025",
+    "date": "22.05.2025",
+    "title": "Revised Standard Operating Procedure (SOP) for Implementation of Green Highways (Plantation, Transplantation, Beautification and Maintenance) Policy - 2015 -reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.4.17.pdf"
+   },
+   {
+    "circular_no": "2.1.83/2025",
+    "date": "02.05.2025",
+    "title": "Amendment to the provisions of Contract/ Concession Agreements pertaining to the constitution of Dispute Resolution Board (DRB) -reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/2.1.83.pdf"
+   },
+   {
+    "circular_no": "7.1.83/2025",
+    "date": "09.04.2025",
+    "title": "Optimization of LA Activities Timeline for Land Acquisition under Section 3 of National Highways Act, 1956- reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.83.pdf"
+   },
+   {
+    "circular_no": "18.103/2025",
+    "date": "05.04.2025",
+    "title": "Modifications in Standard Operating Procedure (SOP) for taking over the Project Highways completed under BOT/ HAM/ OMT/ TOT/ EPC Mode upon completion of Concession Period/ DLPs - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/18.103.pdf"
+   },
+   {
+    "circular_no": "18.102/2025",
+    "date": "04.04.2025",
+    "title": "Development of Wayside Amenities along National Highways and Expressways Descoping of Construction of Wayside Amenities from Scope of Road Contractor and adherence to approved Layout Plans - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/18.102.pdf"
+   },
+   {
+    "circular_no": "1.7.1.25/2025",
+    "date": "03.04.2025",
+    "title": "Establishment of Detailed Project Report (DPR) Cell at NHAI HQ – Amendments in Policy Circular No. 1.7.1.22/2024 dated 24.05.2024 - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/1.7.1.25.pdf"
+   },
+   {
+    "circular_no": "12.38/2025",
+    "date": "19.03.2025",
+    "title": "Budgetary Rate for Traffic Signs, Pavement Markings and Road Safety Items and Short Term Measures on Black Spots -reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/12.38.pdf"
+   },
+   {
+    "circular_no": "18.101/2025",
+    "date": "11.03.2025",
+    "title": "Rectification of Pavement Distresses Observed during NSV Testing and Submission of Action Taken Report through Priority Maintenance Module of Datalake Portal, NHAl -reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/18.101.pdf"
+   },
+   {
+    "circular_no": "1.2.6.6/2025",
+    "date": "07.03.2025",
+    "title": "Extension of Special Concessions/Incentives to the Central Government (NHAI) Employees working in Kashmir Valley for a further period of three years w.e.f. 01.08.2024-reg",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/1.2.6.6.pdf"
+   },
+   {
+    "circular_no": "10.2.44/2025",
+    "date": "03.03.2025",
+    "title": "Standard Request for Pre-Qualification (RFQ) for the Empanelment of Agencies for Implementing Maintenance Works to be taken up on Risk and Cost of the Concessionaire/ Contractor - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.2.44.pdf"
+   },
+   {
+    "circular_no": "11.65/2025",
+    "date": "25.02.2025",
+    "title": "Standard RFP Document for Procurement of DPR Consultancy Services – Modification in Policy Circular No. 11.57/2024 dated 14.06.2024 for provision of Cattle-Shelter on Project Stretches – reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.65.pdf"
+   },
+   {
+    "circular_no": "7.2.17/2025",
+    "date": "19.02.2025",
+    "title": "Peer review of Utility Shifting Works/ Estimates proposed by DPR Consultants: - Addendum to Policy Circular No 7.2.13/2021 dated 30.03.2021 and Policy Circular No. 7.2.14/2022 dated 17.06.2022- reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.2.17.pdf"
+   },
+   {
+    "circular_no": "10.2.42/2025",
+    "date": "18.02.2025",
+    "title": "Clarification on considering experience of In-hand DPR of National Highways Works of other Executing Agencies of MoRT&H (i.e. MoRTH, NHIDCL, PWD NH Wing, BRO, State Bridge & Road Corporations) during ",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.2.42.pdf"
+   },
+   {
+    "circular_no": "2.1.80/2025",
+    "date": "13.02.2025",
+    "title": "Standard Operating Procedure for Conciliation provided in the Contract / Concession Agreement for the Disputes/ Claims Recommended/ Decided by Dispute Resolution Board (DRB) - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/2.1.80.pdf"
+   },
+   {
+    "circular_no": "7.1.82/2025",
+    "date": "24.01.2025",
+    "title": "Revised Guideline for Alignment & Land Acquisition plan (LAP) approval through Data Lake - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.82.pdf"
+   },
+   {
+    "circular_no": "7.4.16/2024",
+    "date": "19.12.2024",
+    "title": "Specifications of Saplings for Avenue and Median plantations - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.4.16.pdf"
+   },
+   {
+    "circular_no": "18.99/2024",
+    "date": "04.12.2024",
+    "title": "Initiating Concessionaire Rating for Performance Assessment and Healthy Competition amongst Highway Development Agencies - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/18.99.pdf"
+   },
+   {
+    "circular_no": "8.3.47/2024",
+    "date": "22.11.2024",
+    "title": "Delegation of Power for release of 75% compensation towards Force Majeure Cost Claims arising due to Farmer Agitation as Indirect Political Event under BOT (Toll) Concessions -reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.3.47.pdf"
+   },
+   {
+    "circular_no": "11.63/2024",
+    "date": "25.10.2024",
+    "title": "SoP for Detailed Project Report (DPR) Cell at NHAI HQ - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.63.pdf"
+   },
+   {
+    "circular_no": "7.4.15/2024",
+    "date": "21.10.2024",
+    "title": "Standard Operating Procedure (SOP) for Greening of National Highways through CSR Scheme of Plantation- reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.4.15.pdf"
+   },
+   {
+    "circular_no": "11.60/2024",
+    "date": "05.09.2024",
+    "title": "Standard RFP Document for Procurement of DPR Consultancy Services -Modification in Policy Circular No. 11.57/2024 dated 14.06.2024 along with costing guidelines for DPR Consultancy Services - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.60.pdf"
+   },
+   {
+    "circular_no": "8.3.46/2024",
+    "date": "03.09.2024",
+    "title": "Clarification and Methodology to be adopted for acceptance of Boundary Wall constructed along ROW (Right of Way) in Greenfield Alignments on NHs/Expressways - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.3.46.pdf"
+   },
+   {
+    "circular_no": "7.4.14/2024",
+    "date": "02.09.2024",
+    "title": "Revised Standard Operating Procedure (SOP) for Implementation of Green Highways (Plantation, Transplantation, Beautification and Maintenance) Policy - 2015 - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.4.14.pdf"
+   },
+   {
+    "circular_no": "17.5.89/2024",
+    "date": "19.08.2024",
+    "title": "Amendments in the provisions of Toll Plaza consequent upon implementation of Electronic Toll Collection (ETC)/ FASTag on all lanes",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.89.pdf"
+   },
+   {
+    "circular_no": "11.57/2024",
+    "date": "14.06.2024",
+    "title": "Standard RFP Document for Procurement of DPR Consultancy Services - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.57.pdf"
+   },
+   {
+    "circular_no": "18.95/2024",
+    "date": "11.06.2024",
+    "title": "Development of Wayside Amenities along National Highways and Expressways Descoping of Construction of Wayside Amenities from Scope of Road Contractor and adherence to approved layout plans",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/18.95.pdf"
+   },
+   {
+    "circular_no": "3.3.32/2024",
+    "date": "27.05.2024",
+    "title": "Acceptance of GST Audit Report and Payment of GST to the Contractors & Concessionaires under Change in Law and Clarification against regular monthly payment of GST to the Consultants/Contractors/Servi",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/3.3.32.pdf"
+   },
+   {
+    "circular_no": "1.7.1.22/2024",
+    "date": "24.05.2024",
+    "title": "Establishment of Detailed Project Report (DPR) Cell at NHAI HQ -reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/1.7.1.22.pdf"
+   },
+   {
+    "circular_no": "3.3.31/2024",
+    "date": "16.05.2024",
+    "title": "Acceptance of GST Audit Report and Payment of GST to the Contractors & Concessionaires under Change in Law and Clarification against regular monthly payment of GST to the Consultants/Contractors/Servi",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/3.3.31.pdf"
+   },
+   {
+    "circular_no": "7.1.80/2024",
+    "date": "25.04.2024",
+    "title": "Standard Operating Procedure (SOP) for Handling and monitoring of Land Acquisition Arbitration & Court Cases– Reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.80.pdf"
+   },
+   {
+    "circular_no": "11.56/2024",
+    "date": "02.04.2024",
+    "title": "Changes in the provisions of Model Concession Agreement (MCA) for Capacity Augmentation on BOT (Toll) – reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.56.pdf"
+   },
+   {
+    "circular_no": "2.1.70/2024",
+    "date": "25.01.2024",
+    "title": "Guidelines for defending the cases, of charging tariffs equivalent to Local Municipal bodies for Street Lighting in the Projects of NHAI, before CGRF/APTEL/Courts – reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/2.1.70.pdf"
+   },
+   {
+    "circular_no": "13.26/2024",
+    "date": "18.01.2024",
+    "title": "Installation of Vehicle Location Tracking Devices/ GPS on Construction Vehicles deployed at site by Contractor/ Concessionaire – Reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/13.26.pdf"
+   },
+   {
+    "circular_no": "10.1.37/ 2023",
+    "date": "10.11.2023",
+    "title": "Clarification/Modification of Policy Circulars No. 10.1.33/2022 Dated 25.04.2022 regarding technical capacity provisions in RFP/ Bidding of future consultancy assignments for maximum works to be permi",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.1.37.pdf"
+   },
+   {
+    "circular_no": "7.1.78/2023",
+    "date": "03.11.2023",
+    "title": "Optimization of Planning & Execution of Projects - Approval of project by Land Acquisition Committee (LAC) - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.78.pdf"
+   },
+   {
+    "circular_no": "17.5.86/2023",
+    "date": "05.10.2023",
+    "title": "/ Standard Operating Procedure during Violence/Anticipated Violence at Toll Plaza – reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.86.pdf"
+   },
+   {
+    "circular_no": "13.25/2023",
+    "date": "18.09.2023",
+    "title": "Use of Bitumen: Demand-Supply, Type & Grade, Specifications, Source of Procurement and Quality in Construction of National Highways Projects",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/13.25.pdf"
+   },
+   {
+    "circular_no": "11.51/2023",
+    "date": "03.08.2023",
+    "title": "/ Guidelines on sharing of complete DPR along with NIT/RFP.-reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.51.pdf"
+   },
+   {
+    "circular_no": "7.4.13/2023",
+    "date": "01.08.2023",
+    "title": "Regarding Nerium and Thevetia species plantations on National Highways.-reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.4.13.pdf"
+   },
+   {
+    "circular_no": "17.5.85/2023",
+    "date": "31.07.2023",
+    "title": "Standard Operating Procedure for Go-Live of Public Toll Plazas- reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.85.pdf"
+   },
+   {
+    "circular_no": "18.90/2023",
+    "date": "20.07.2023",
+    "title": ", . Development of Wayside Amenities along National Highways and Expressways- De-scoping of Construction of Wayside Amenities from scope of road contractor and adherence to approved standard layout pl",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/18.90.pdf"
+   },
+   {
+    "circular_no": "7.4.12/ 2023",
+    "date": "12.07.2023",
+    "title": "Role of Joint Advisors (Environment & Plantation) posted at ROs w.r.t Enumeration of trees, Identification of Compensatory Afforestation areas, preparation of Feasibility Study Report, Evaluation of a",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.4.12.pdf"
+   },
+   {
+    "circular_no": "18.89/2023",
+    "date": "05.07.2023",
+    "title": "Development of Wayside Amenities along National Highways and Expressways De-scoping of Construction of Wayside Amenities from scope of road contractor and adherence to approved standard layout plan-re",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/18.89.pdf"
+   },
+   {
+    "circular_no": "11.50/2023",
+    "date": "04.07.2023",
+    "title": "Applicability of discount/ premium on COS Proposals pertaining to Utility Shifting - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.50.pdf"
+   },
+   {
+    "circular_no": "7.4.11/ 2023",
+    "date": "03.07.2023",
+    "title": "Densification of Plantations including Planting of Bamboo, Initiating the Plantations in ROW from the Appointed date, Conservation of Existing Trees in ROW at the time of Initiating the Construction o",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.4.11.pdf"
+   },
+   {
+    "circular_no": "1.2.6.2/2023",
+    "date": "21.06.2023",
+    "title": "Implementation of Special Concession to Central Government employees working in Kashmir Valley as per DoPT Office Memorandum dated 14.10.2020 & 12.09.2022-reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/1.2.6.2.pdf"
+   },
+   {
+    "circular_no": "9.2.36/2023",
+    "date": "23.05.2023",
+    "title": "Start of Construction by Contractor / Concessionaire before appointed date",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/9.2.36.pdf"
+   },
+   {
+    "circular_no": "11.48/2023",
+    "date": "24.04.2023",
+    "title": "Changes in standard RFP for HAM and BOT (Toll) Projects",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.48.pdf"
+   },
+   {
+    "circular_no": "11.47/2023",
+    "date": "19.04.2023",
+    "title": "Changes in the Model Concession Agreement of BOT (Toll) Project permitting the change of ownership from existing 2 years to 1 year after Commercial Operation Date (COD)",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.47.pdf"
+   },
+   {
+    "circular_no": "7.4.10/2023",
+    "date": "06.04.2023",
+    "title": "Regarding Nerium and Thevetia species plantations on National Highways",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.4.10.pdf"
+   },
+   {
+    "circular_no": "7.4.9/2023",
+    "date": "15.03.2023",
+    "title": "Delinking Avenue Plantations from EPC/HAM/BOT Toll Projects.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.4.9.pdf"
+   },
+   {
+    "circular_no": "14.23/2023",
+    "date": "23.01.2023",
+    "title": "Policy Guidelines for Development of Wayside Amenities along National Highways and Expressways- Pre-approved Access Permissions - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/14.23.pdf"
+   },
+   {
+    "circular_no": "11.45/2023",
+    "date": "02.01.2023",
+    "title": "Amendment to Schedule H of Standard EPC Agreement for National Highways and Centrally Sponsored Road works proposed to be implemented on Engineering Procurement and Construction (EPC) mode of Contract",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.45.pdf"
+   },
+   {
+    "circular_no": "11.44/2022",
+    "date": "23.12.2022",
+    "title": "Standard EPC Agreement for National Highways and Centrally Sponsored Road works proposed to be implemented on Engineering Procurement and Construction (EPC) mode of Contract – Amendment to Schedule H-",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.44.pdf"
+   },
+   {
+    "circular_no": "10.2.32/2022",
+    "date": "05.12.2022",
+    "title": "“Amendments to Standard RFP Documents for engagement of Consultancy Services for Authority’s Engineer(AE)/Independent Engineer (IE)/ Supervision Consultant (SC) of NH Projects regarding - Issue of cla",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.2.32.pdf"
+   },
+   {
+    "circular_no": "16.16/2022",
+    "date": "11.11.2022",
+    "title": "Clarification on Debarment process of the Bidder/ Contractor/ Concessionaire/ Firms for the procurement of projects/ Services by NHAI - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/16.16.pdf"
+   },
+   {
+    "circular_no": "12.28/2022",
+    "date": "31.10.2022",
+    "title": "Mandatory Third party Road Safety Audit at Detailed Project Report (DPR) stage- Draft RFP for appointment of Empanelled Road Safety Consultants at DPR Stage- reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/12.28.pdf"
+   },
+   {
+    "circular_no": "7.4.8/2022",
+    "date": "06.10.2022",
+    "title": "Specification for Avenue and Median Plantations - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.4.8.pdf"
+   },
+   {
+    "circular_no": "18.83/2022",
+    "date": "01.10.2022",
+    "title": "Standard Operating Procedure (SOP) for taking over the Project Highways completed under BOT/ HAM/ OMT/ TOT/ EPC Mode upon completion of Concession Periods/ DLPs - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/18.83.pdf"
+   },
+   {
+    "circular_no": "7.2.16/2022",
+    "date": "20.09.2022",
+    "title": "Decentralization of review/approval process of Utility Shifting Works/ Estimates",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.2.16.pdf"
+   },
+   {
+    "circular_no": "11.41/2022",
+    "date": "12.08.2022",
+    "title": "Amendment to RFP documents for engagement of Authority Engineer/ Independent Engineer/ DPR Consultant",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.41.pdf"
+   },
+   {
+    "circular_no": "7.4.7/2022",
+    "date": "12.07.2022",
+    "title": "Specification for Avenue and Median Plantations - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.4.7.pdf"
+   },
+   {
+    "circular_no": "11.40/2022",
+    "date": "04.07.2022",
+    "title": "Amendment in the Standard EPC Agreement for considering maintenance payment exclusive of GST and reimbursement of GST at applicable rates - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.40.pdf"
+   },
+   {
+    "circular_no": "1.7.1.17/2022",
+    "date": "01.07.2022",
+    "title": "Standing Committee for vetting of specifications pertaining to Intelligent Transportation Systems (ITS) - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/1.7.1.17.pdf"
+   },
+   {
+    "circular_no": "7.2.14/2022",
+    "date": "17.06.2022",
+    "title": "Peer review of Utility Shifting Works/Estimates proposed by DPR Consultants:- Addendum to Policy Circular No 7.2.13/2021 , Dated 30th March,2021 - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.2.14.pdf"
+   },
+   {
+    "circular_no": "11.37/2022",
+    "date": "03.06.2022",
+    "title": "Changes in the Model Concession Agreement of BOT (Toll) project permitting the change of ownership from existing 2 years to 1 year after Commercial Operation Date (COD) - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.37.pdf"
+   },
+   {
+    "circular_no": "8.4.33/2022",
+    "date": "27.05.2022",
+    "title": "SOP to check Escrow Defaults & strengthening of NHAI defense against Claims of Concessionaire in Conciliation or / and Arbitration matters – reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.4.33.pdf"
+   },
+   {
+    "circular_no": "12.26/2022",
+    "date": "27.05.2022",
+    "title": "NHAI Road Safety Audit Policy – reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/12.26.pdf"
+   },
+   {
+    "circular_no": "10.2.31/2022",
+    "date": "18.05.2022",
+    "title": "Technical Scrutiny of DPR - Site Inspection to verify Project Facilities proposed in Technical Schedules/DPR of each project before submitting the project for appraisal – reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.2.31.pdf"
+   },
+   {
+    "circular_no": "10.1.34/2022",
+    "date": "10.05.2022",
+    "title": "Addendum to Standard RFP Documents for engagement of Technical Consultants Extension of the provision of reduced Omnibus Bank Guarantee up to 31.10.2022 in the RFP documents – Reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.1.34.pdf"
+   },
+   {
+    "circular_no": "7.1.76/2022",
+    "date": "25.04.2022",
+    "title": "Land Acquisition- measures to be taken to expedite the land acquisition and reduce LA cost- reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.76.pdf"
+   },
+   {
+    "circular_no": "7.4.6/2022",
+    "date": "19.04.2022",
+    "title": "Tree Transplantation Guidelines - Standard Operating Protocol (SOP)- reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.4.6.pdf"
+   },
+   {
+    "circular_no": "8.3.44/2022",
+    "date": "19.04.2022",
+    "title": "Methodology for calculation of Force Majeure Cost arising due to Farmer Agitation as Indirect Political Event under clause 34.7 of Concession Agreement- reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.3.44.pdf"
+   },
+   {
+    "circular_no": "18.79/2022",
+    "date": "11.03.2022",
+    "title": "Standard Operating Procedure (SOP) for Award of Wayside Amenities along National Highways and Expressways- reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/18.79.pdf"
+   },
+   {
+    "circular_no": "9.1.12/2022",
+    "date": "10.03.2022",
+    "title": "Assessment of existing commitments of prospective bidders in EPC projects subsequent to issue of NHAI Policy Guidelines No. 11.32/2021 dated 07.12.2021 to the extent of clause 2.2.2.1 of standard RFP ",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/9.1.12.pdf"
+   },
+   {
+    "circular_no": "16.14/2022",
+    "date": "31.01.2022",
+    "title": "Standard operating procedure to debar/penalize/declare the Contractor/Concessionaire as Non-Performer in National Highways and other centrally sponsored road projects",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/16.14.pdf"
+   },
+   {
+    "circular_no": "10.1.31/2022",
+    "date": "27.01.2022",
+    "title": "Addendum to Standard RFP Documents for engagement of Technical Consultants- Extension of the provision of reduced Omnibus Bank Guarantee up to 31.03.2022 in the RFP documents",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.1.31.pdf"
+   },
+   {
+    "circular_no": "8.3.43/2022",
+    "date": "17.01.2022",
+    "title": "Expenditure to be taken into account while considering a proposal for releasing Performance Security in reference to Article 9.3 of Model Concession Agreement (MCA) of Hybrid Annuity Mode (HAM) projec",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.3.43.pdf"
+   },
+   {
+    "circular_no": "11.32/2021",
+    "date": "07.12.2021",
+    "title": "Amendment in the Standard Request for Proposal (RFP) and Standard EPC Agreement for National Highways and other centrally sponsored road projects proposed to be implemented on EPC mode of contract to ",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.32.pdf"
+   },
+   {
+    "circular_no": "11.33/2021",
+    "date": "07.12.2021",
+    "title": "Amendment in the Combined Single Stage Request for Proposal (RFP) and Model Concession Agreement for National Highways and other centrally sponsored road projects proposed to be implemented on BOT (To",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.33.pdf"
+   },
+   {
+    "circular_no": "11.34/2021",
+    "date": "07.12.2021",
+    "title": "Amendment in the Standard Request for Proposal (RFP) and Model Concession Agreement for National Highways and other centrally sponsored road projects proposed to be implemented on Hybrid Annuity Model",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.34.pdf"
+   },
+   {
+    "circular_no": "7.1.75/2021",
+    "date": "06.12.2021",
+    "title": "Details to be given for approval of revised preconstruction costs (Land Acquisition, Utility Shifting, etc.) in the projects- reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.75.pdf"
+   },
+   {
+    "circular_no": "16.11/2021",
+    "date": "16.11.2021",
+    "title": "Standard operating procedure to debar/penalize/declare as Non-Performer the Contractor/Concessionaire in National Highways and other centrally sponsored road projects.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/16.11.pdf"
+   },
+   {
+    "circular_no": "11.31/2021",
+    "date": "31.08.2021",
+    "title": "Amendment in Article 8.3(iv) of Standard EPC Agreement – reg",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.31.pdf"
+   },
+   {
+    "circular_no": "8.3.40/2021",
+    "date": "02.07.2021",
+    "title": "Policy Circular on forceful stoppage of toll collection at toll plazas on NH due to Farmer’s Agitation. – Relief to be provided to BOT (Toll) concessionaires.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.3.40.pdf"
+   },
+   {
+    "circular_no": "11.30/2021",
+    "date": "17.06.2021",
+    "title": "Regarding amendment in the Standard Request for Proposal (RFP) and Standard EPC Agreement for National Highways and Centrally Sponsored Road works proposed to be implemented on EPC mode of contract.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.30.pdf"
+   },
+   {
+    "circular_no": "11.29/2021",
+    "date": "16.06.2021",
+    "title": "Regarding amendment in the Standard Request for Proposal (RFP) and Model Concession Agreement (MCA) for National Highways and Centrally Sponsored Road works proposed to be implemented on HAM mode",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.29.pdf"
+   },
+   {
+    "circular_no": "17.5.82/2021",
+    "date": "24.05.2021",
+    "title": "Amendments in the provisions of Toll Plaza consequent upon implementation of Electronic Toll Collection (ETC)/ FASTag on all lanes.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.82.pdf"
+   },
+   {
+    "circular_no": "2.1.49/2021",
+    "date": "24.05.2021",
+    "title": "Establishment of a Conciliation & Settlement Mechanism for Contractual Disputes under the contract agreements with the Contractors/ Concessionaires/ Consultants in NHAI - Regarding Extension of time p",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/2.1.49.pdf"
+   },
+   {
+    "circular_no": "7.2.13/2021",
+    "date": "30.03.2021",
+    "title": "Peer Review of Utility Shifting Works/ Estimates proposed by DPR Consultants-reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.2.13.pdf"
+   },
+   {
+    "circular_no": "7.1.70/2021",
+    "date": "11.03.2021",
+    "title": "Inclusion of Land identification & Monetization plan for Development of Wayside Amenities, Logistic Parks in all upcoming Greenfield/Brownfield NH, Bypasses and Ring Road Project proposal placed befor",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.70.pdf"
+   },
+   {
+    "circular_no": "9.3.19/2021",
+    "date": "23.02.2021",
+    "title": "Clarification to the Bank Rate mentioned in Cl. 19.2.1 of Standard EPC Agreement for National Highways and centrally sponsored Road & Bridge works proposed to be implemented on Engineering, Procuremen",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/9.3.19.pdf"
+   },
+   {
+    "circular_no": "7.2.12/2021",
+    "date": "15.01.2021",
+    "title": "Inclusion of Utility Shifting works in the RFPs/Bids as part of Civil Construction under Hybrid Annuity and EPC Mode- Amendment in policy circular dated 13.10.2020- reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.2.12.pdf"
+   },
+   {
+    "circular_no": "6.26/2021",
+    "date": "11.01.2021",
+    "title": "Communication of Project related correspondences between BOT (Toll) Concessionaires, IEs and NHAI through Project Management Software and Data Lake Portal.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/6.26.pdf"
+   },
+   {
+    "circular_no": "18.64/2021",
+    "date": "08.01.2021",
+    "title": "Delegation of Provision of Underground Tunnels at Toll Plazas.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/18.64.pdf"
+   },
+   {
+    "circular_no": "7.2.11/2021",
+    "date": "06.01.2021",
+    "title": "Revision of Delegation of Power to sanction the estimates of utility shifting and detailed instructions/guidelines for processing utility shifting estimates in view of serious findings of Vigilance.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.2.11.pdf"
+   },
+   {
+    "circular_no": "12.23/2020",
+    "date": "31.12.2020",
+    "title": "Addendum to Standard RFP document for engagement of Safety Consultants for all highway projects under NHAI-reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/12.23.pdf"
+   },
+   {
+    "circular_no": "11.25/2020",
+    "date": "29.12.2020",
+    "title": "Model Concession Agreement (MCA) for capacity augmentation of Projects under Tolling– reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.25.pdf"
+   },
+   {
+    "circular_no": "11.23/2020",
+    "date": "21.12.2020",
+    "title": "Revised Model Concession Agreement (MCA) of BOT (Toll) projects – reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.23.pdf"
+   },
+   {
+    "circular_no": "11.22/2020",
+    "date": "02.12.2020",
+    "title": "Amendment in Cl. 10.2.6 of Model Concession Agreement of HAM.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.22.pdf"
+   },
+   {
+    "circular_no": "11.21/2020",
+    "date": "24.11.2020",
+    "title": "Changes in Model Concession Agreement (MCA) of Hybrid Annuity Mode (HAM) Projects-reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.21.pdf"
+   },
+   {
+    "circular_no": "10.2.26/2020",
+    "date": "03.11.2020",
+    "title": "Mandatory Association of the Engineering/Technical Institutes who adopted NH stretches under MoU with NHAI in preparation of DPR/Feasibility Report.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.2.26.pdf"
+   },
+   {
+    "circular_no": "6.24/2020",
+    "date": "03.11.2020",
+    "title": "Communication of Project related correspondences between Concessionaires/Contractors, AEs/ IEs and NHAI through Project Management Software and Data Lake Portal.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/6.24.pdf"
+   },
+   {
+    "circular_no": "7.2.10/2020",
+    "date": "13.10.2020",
+    "title": "Inclusion of Utility Shifting works in the RFPs/Bids as part of Civil Construction under Hybrid Annuity and EPC Mode- Amendment in policy circular dated 06.03.2020 – reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.2.10.pdf"
+   },
+   {
+    "circular_no": "18.55/2020",
+    "date": "08.10.2020",
+    "title": "Procedure for site visit/ inspection of works in DPR stage, on-going works and completed works.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/18.55.pdf"
+   },
+   {
+    "circular_no": "8.3.38/2020",
+    "date": "16.09.2020",
+    "title": "Relief to the OMT Concessionaires relating to force majeure in the concession agreement due to COVID-19.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.3.38.pdf"
+   },
+   {
+    "circular_no": "10.1.23/2020",
+    "date": "04.09.2020",
+    "title": "Addendum to standard RFP document for engagement of technical consultants – reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.1.23.pdf"
+   },
+   {
+    "circular_no": "18.50/2020",
+    "date": "20.08.2020",
+    "title": "Development of Wayside Amenities along National Highways and Expressways-reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/18.50.pdf"
+   },
+   {
+    "circular_no": "10.2.24/2020",
+    "date": "22.07.2020",
+    "title": "Peer Review of DPRs by engaging retired government officers - Reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.2.24.pdf"
+   },
+   {
+    "circular_no": "8.3.35/2020",
+    "date": "09.07.2020",
+    "title": "HAM Projects - SoP for removing from the scope of work the remaining site not provided to Concessionaire within the period of the Appointed Date plus 20% of construction period.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.3.35.pdf"
+   },
+   {
+    "circular_no": "7.1.66/2020",
+    "date": "08.07.2020",
+    "title": "Mandatory Certification of project length (land) available without any encumbrances & obstructions/ hindrances by Concessionaires/Contractors",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.66.pdf"
+   },
+   {
+    "circular_no": "18.48/2020",
+    "date": "08.07.2020",
+    "title": "Drainage Systems: Adequacy & Effectiveness.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/18.48.pdf"
+   },
+   {
+    "circular_no": "2.1.39/2020",
+    "date": "02.06.2020",
+    "title": "Establishment of a Conciliation & Settlement Mechanism for Contractual Disputes under the contract agreements with the Contractors/ Concessionaires/ Consultants in NHAI - Regarding Extension of time p",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/2.1.39.pdf"
+   },
+   {
+    "circular_no": "7.2.9/2020",
+    "date": "27.05.2020",
+    "title": "Inclusion of Utility Shifting works in the RFPs/Bids of Civil Work Contracts on Hybrid Annuity & EPC Modes.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.2.9.pdf"
+   },
+   {
+    "circular_no": "8.3.33/2020",
+    "date": "26.05.2020",
+    "title": "Relief Measures to the BOT (Toll) Concessionaires from the impact of COVID-19 - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.3.33.pdf"
+   },
+   {
+    "circular_no": "8.4.20/2020",
+    "date": "26.05.2020",
+    "title": "COVID-19 Loan to the BOT (Toll) Concessionaires “ reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.4.20.pdf"
+   },
+   {
+    "circular_no": "7.1.65/2020",
+    "date": "21.05.2020",
+    "title": "Serious Delays in land acquisition, leading to huge losses to NHAI.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.65.pdf"
+   },
+   {
+    "circular_no": "7.2.8/2020",
+    "date": "06.03.2020",
+    "title": "Inclusion of Utility Shifting works in the RFPs/Bids as part of Civil Construction under Hybrid Annuity and EPC mode -reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.2.8.pdf"
+   },
+   {
+    "circular_no": "8.4.19/2020",
+    "date": "24.02.2020",
+    "title": "Qualification criteria in case of Harmonious Substitutions of existing Concessionaires or selected bidders/consortiums by Fund Houses",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.4.19.pdf"
+   },
+   {
+    "circular_no": "9.5.3/2020",
+    "date": "04.02.2020",
+    "title": "Land Acquisition & Construction of way-side Amenities (WSAs)/Rest Areas and identification of monetizable land parcels in the projects (Not yet awarded)",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/9.5.3.pdf"
+   },
+   {
+    "circular_no": "6.22/2020",
+    "date": "28.01.2020",
+    "title": "GATI Portal for faster decisions and Redressal of grievances of Contractors / Concessionaires and consultants.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/6.22 .pdf"
+   },
+   {
+    "circular_no": "1.2.6.1/2020",
+    "date": "21.01.2020",
+    "title": "Implementation of Special Concession to NHAI`s Employees working in Kashmir Valley as per DoPT`s Om Dated 08.01.2019",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/1.2.6.1.pdf"
+   },
+   {
+    "circular_no": "9.2.31/2019",
+    "date": "20.12.2019",
+    "title": "Instructions for clearing the pending undisputed payments of Consultants & Contractors/Concessionaires and ensuring timely release of payments in future.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/9.2.31.pdf"
+   },
+   {
+    "circular_no": "9.2.30/2019",
+    "date": "19.11.2019",
+    "title": "Interest Bearing Working Capital Advance against unbilled executed work to mitigate the cash flow problems of HAM Concessionaire & EPC contractors and modification in Schedule-H of the EPC Contract.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/9.2.30.pdf"
+   },
+   {
+    "circular_no": "7.1.62/2019",
+    "date": "18.11.2019",
+    "title": "Irregularities in the award passed by the arbitrator for land acquisition exceeding his jurisdiction and cancelling his own award passed earlier",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.62.pdf"
+   },
+   {
+    "circular_no": "7.1.63/2019",
+    "date": "18.11.2019",
+    "title": "Delegation of Power for revision of the costs of preconstruction activities (Land Acquisition, Utility Shifting, etc.) for on-going projects.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.63.pdf"
+   },
+   {
+    "circular_no": "9.2.29/2019",
+    "date": "05.11.2019",
+    "title": "Hybrid Annuity Model (HAM) Projects “ Waiver of damages to the Concessionaires for delay in submission of the Performance Security BG or achieving the Financial Close for the cases where the Authority",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/9.2.29.pdf"
+   },
+   {
+    "circular_no": "9.2.28/2019",
+    "date": "22.10.2019",
+    "title": "Instructions for clearing the pending undisputed payments of Consultants & Contractors/ Concessionaires and ensuring timely release of payments in future.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/9.2.28.pdf"
+   },
+   {
+    "circular_no": "10.1.20/2019",
+    "date": "18.10.2019",
+    "title": "Guidelines on number of lanes at toll plazas to be designed duly considering hybrid ETC lanes and deciding Change of Scope in such works in ongoing Contracts.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.1.20.pdf"
+   },
+   {
+    "circular_no": "2.5.12/2019",
+    "date": "15.10.2019",
+    "title": "Format for Indemnity Bond to be obtained from Concessionaire / Contractor in compliance to para 3.5 of NHAI / Policy Guidelines/EPC & DBFOT Contract/2019 no. 2.5.11/2019 dated 17th May, 2019.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/2.5.12.pdf"
+   },
+   {
+    "circular_no": "9.4.22/2019",
+    "date": "30.08.2019",
+    "title": "Monitoring of Operation & Maintenance (O&M) obligations of Concessionaires/ Contractors.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/9.4.22.pdf"
+   },
+   {
+    "circular_no": "4.24/2019",
+    "date": "01.08.2019",
+    "title": "Policy guidelines for release of Land Acquisition Notifications in the newspapers. (SUPERSEDED BY POLICY CIRCULAR NO. 4.37/2025 Dt. 11.11.2025)",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/4.24.pdf"
+   },
+   {
+    "circular_no": "3.3.20/2019",
+    "date": "29.07.2019",
+    "title": "Standard Operating Procedur for HAM Concessionaire due to Change in Law on account of introduction of GST Act,2017-reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/3.3.20.pdf"
+   },
+   {
+    "circular_no": "10.3.9/2019",
+    "date": "23.07.2019",
+    "title": "The ambiguity in provision for payment of final stage payment to DPR consultant in case concession agreement is not executed within 1 year of the date of agreement (effective date) of consultancy assi",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.3.9.pdf"
+   },
+   {
+    "circular_no": "3.3.19/2019",
+    "date": "12.07.2019",
+    "title": "Charging of GST on the Estimated Cost of the work against raising/shifting of utility by utility owning agencies (in addition to the supervision charge & block charges including GST).",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/3.3.19.pdf"
+   },
+   {
+    "circular_no": "7.1.56/2019",
+    "date": "11.06.2019",
+    "title": "Prioritization of Projects to be implemented by NHAI under Bharatmala Pariyojana & undertaking Land Acquisition & Pre-construction activities in prioritized BFA Projects.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.56.pdf"
+   },
+   {
+    "circular_no": "11.19/2019",
+    "date": "03.06.2019",
+    "title": "Format for model supplementary agreement to main contract/concession agreement",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.19.pdf"
+   },
+   {
+    "circular_no": "7.1.55/2019",
+    "date": "30.04.2019",
+    "title": "Regarding Settlement of Arbitral Awards/ Court Orders on compensation for Land Acquisition.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.55.pdf"
+   },
+   {
+    "circular_no": "10.1.18/2019",
+    "date": "30.04.2019",
+    "title": "Regarding Project Proposals in DPR Stage- Provision of Vehicular Underpass/Flyover/ Overpass.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.1.18.pdf"
+   },
+   {
+    "circular_no": "7.1.54/2019",
+    "date": "15.04.2019",
+    "title": "Prioritization of Projects to be implemented by NHAI under Bharatmala Pariyojana & undertaking Land Acquisition & Pre-construction Activities in Prioritized BFA Projects",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.54.pdf"
+   },
+   {
+    "circular_no": "16.10/2019",
+    "date": "03.04.2019",
+    "title": "Updating/maintaining on NHAI website the lists of (i) Debarred/blacklisted Concessionaires/Contractors, Consultants & Individuals; and (ii) Contracts terminated by NHAI for defaults of Concessionaires",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/16.10.pdf"
+   },
+   {
+    "circular_no": "10.2.17/2019",
+    "date": "25.02.2019",
+    "title": "Consideration of experience certificate produced by the Consulting Firms in respect of usage of equipment in the assignment for DPR/IE/AE services.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.2.17.pdf"
+   },
+   {
+    "circular_no": "18.33/2018",
+    "date": "13.08.2018",
+    "title": "Possession and control of all materials, stores, implements, construction plants and equipment on or about the Site of Plant & Machinery at site by the Authority after termination of Concessionaire /C",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/18.33.pdf"
+   },
+   {
+    "circular_no": "2.1.28/2018",
+    "date": "03.08.2018",
+    "title": "Modification in the SOP for conciliation of disputes between NHAI and the Concessionaire/Contractor/Consultant.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/2.1.28.pdf"
+   },
+   {
+    "circular_no": "12.19/2018",
+    "date": "20.03.2018",
+    "title": "Strengthening the Incident Management services being provided across existing concessions and on not covered stretches.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/12.19.pdf"
+   },
+   {
+    "circular_no": "8.4.17/2018",
+    "date": "13.03.2018",
+    "title": "Standard Operating Procedure (SoP) for providing relief to Concessionaries on account of suspension of collection of user fee due to demonetization of Rs. 500 and Rs. 1000 currency notes reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.4.17.pdf"
+   },
+   {
+    "circular_no": "8.3.32/2018",
+    "date": "05.02.2018",
+    "title": "Establishment of Rational-cum-Pragmatic Settlement Approach for calculating the amount of damages to be imposed on the Concessionaire of BOT (Toll/Annuity) projects on account of delay in periodic mai",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.3.32.pdf"
+   },
+   {
+    "circular_no": "16.9/2018",
+    "date": "15.01.2018",
+    "title": "Consultancy Services for Feasibility Study and Preparation of Detailed Project Report for 4 laning of Thirumangalam to Rajapalayam Section of NH-744 in the State of Tamil Nadu under NHDP Phase-IV Part",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/16.9.pdf"
+   },
+   {
+    "circular_no": "16.8/2017",
+    "date": "22.12.2017",
+    "title": "Updating/maintaining on NHAI website the lists of (i) Debarred/Blacklisted Concessionaires/Contractors, Consultants & Individuals; and (ii) Contracts terminated by NHAI for defaults of Concessionaires",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/16.8.pdf"
+   },
+   {
+    "circular_no": "1.1.24/2017",
+    "date": "18.12.2017",
+    "title": "Guidelines and delegation of power for implementation of Green Highways Projects (Plantation, Transplantation, Beautification and Maintenance)",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/1.1.24.pdf"
+   },
+   {
+    "circular_no": "7.4.5/2017",
+    "date": "23.10.2017",
+    "title": "Delegation of Powers to ROs for Green Highways Projects (Plantation, Transplantation, Beautification and Maintenance)",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.4.5.pdf"
+   },
+   {
+    "circular_no": "17.5.77/2017",
+    "date": "15.09.2017",
+    "title": "Location of Toll Plazas on National Highways - reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.77.pdf"
+   },
+   {
+    "circular_no": "8.4.16/2017",
+    "date": "10.08.2017",
+    "title": "Payment of concession fees during subsistence of force mujeure and interpretation of relevant clauses relating to force majeure in the concession agreement.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.4.16.pdf"
+   },
+   {
+    "circular_no": "10.1.16/2017",
+    "date": "12.06.2017",
+    "title": "Guidelines for preparation of Detailed Project Reports (DPRs).",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.1.16.pdf"
+   },
+   {
+    "circular_no": "2.1.23/2017",
+    "date": "02.06.2017",
+    "title": "Establishment of a Conciliation & Settlement Mechanism for Contractual Disputes under the contract agreements with the Contractors/Concessionaires/Consultants in NHAI - Panel of Independent Experts an",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/2.1.23.pdf"
+   },
+   {
+    "circular_no": "17.5.76/2017",
+    "date": "03.03.2017",
+    "title": "Constitution of the 3 CGMs Committee for negotiation and One Time Amicable Settlement of disputes/ claims pertaining to toll collection of various Public Funded Toll Plazas.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.76.pdf"
+   },
+   {
+    "circular_no": "11.18/2017",
+    "date": "18.01.2017",
+    "title": "RFP for Appointment of Technical Consultant for preparation of Feasibility Study Report (FSR)/Detailed Project Report (DPR) “ Amendment to RFP-reg",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.18.pdf"
+   },
+   {
+    "circular_no": "Tech-215/2016",
+    "date": "19.09.2016",
+    "title": "Procedure for processing of cases of Utility Shifting",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.2.7.pdf"
+   },
+   {
+    "circular_no": "A/F-179/2016",
+    "date": "29.07.2016",
+    "title": "Strengthening of Regional Offices - Provision for Ros to engage ex-revenue department officials for Land Acquisition",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.45.pdf"
+   },
+   {
+    "circular_no": "A/F-177/2016",
+    "date": "01.07.2016",
+    "title": "Guidelines for fund management and payment of LA compensation amount to landowners/persons interested as per award of Competent Authority (Land Acquisition), through centralized LA compensation accoun",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.43.pdf"
+   },
+   {
+    "circular_no": "Tech-196/2016",
+    "date": "02.02.2016",
+    "title": "Standardization of uniform of toll collection staff; user fee receipts, user fee display boards at toll booths at both NHAI and Concessionaires Toll Plazas",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.75.pdf"
+   },
+   {
+    "circular_no": "Tech-195/2016",
+    "date": "19.01.2016",
+    "title": "Rationalised compensation to concessionaires in case of delay not attributable to Concessionaires for languishing highway projects on BOT mode",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.4.14.pdf"
+   },
+   {
+    "circular_no": "Tech-193/2015",
+    "date": "31.12.2015",
+    "title": "Revised criteria for Assessment of Performance of Promoter/Consortium Member of Concessionaire.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/16.6.pdf"
+   },
+   {
+    "circular_no": "Tech-192",
+    "date": "31.12.2015",
+    "title": "Prevention of overloading at Toll Plazas on NH Sections- Amendment to Fee Rules dated 16.12.2013 of MoRTH (G.S.R.778 (E)] and Policy Circular dated 05.05.2014 of NHAI (TECH-154/2014)- Strict implmenet",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.74.pdf"
+   },
+   {
+    "circular_no": "Tech-191/2015",
+    "date": "15.12.2015",
+    "title": "Signing of the Concession Agreement/ Contract Agreement strictly as per the RFP documents.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/1.3.4.26.pdf"
+   },
+   {
+    "circular_no": "Tech-191/2015",
+    "date": "15.12.2015",
+    "title": "Signing of the Concession Agreement/Contract Agreement strictly as per the RFP documents",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/18.17.pdf"
+   },
+   {
+    "circular_no": "",
+    "date": "04.09.2015",
+    "title": "Guidelines for submitting cases for approval of extension of Special Land Acquisiton Units (SLAUS)-reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.40.pdf"
+   },
+   {
+    "circular_no": "",
+    "date": "24.08.2015",
+    "title": "Determination of market value for land acquired under NH Act,1956,w.e.f. 01.01.2015",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.35.pdf"
+   },
+   {
+    "circular_no": "Tech-179",
+    "date": "21.08.2015",
+    "title": "Standard public notifices for publication of user fee rates in the Newspapers by the Concessionaire/ NHAI.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.72.pdf"
+   },
+   {
+    "circular_no": "",
+    "date": "25.5.2015",
+    "title": "Procedure for transfer of defence land for public utilities and public infrastructure projects- guidelines of MOD dated 11.3.2015 forwarded vide MoRT&H letter No. 11011/03/2012-LA dated 12.5.2015- req",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.37.pdf"
+   },
+   {
+    "circular_no": "",
+    "date": "29.04.2015",
+    "title": "Applicability of the Right to Fair Compensation and Transparency in Land Acquisiton,Rehabilitation and Resettlement Act,2013 to land acquisiton under the National Highways Act,1956-Reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.36.pdf"
+   },
+   {
+    "circular_no": "",
+    "date": "24.04.2015",
+    "title": "Non-availability of Forest Clearances/Wild Life Clerances for on-going BOT (Toll) projects affecting the issue of Compeltion Certificate/COD by NHAI.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.3.26.pdf"
+   },
+   {
+    "circular_no": "A/F-155",
+    "date": "14.11.2014",
+    "title": "Expediting construction of Toll Plazas for early tolling of completed lengths in public funded/ annuity/ EPC projects",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.6.8.pdf"
+   },
+   {
+    "circular_no": "A/F-155",
+    "date": "14.11.2014",
+    "title": "Expediting construction of Toll Plazas for early tolling of completed lengths in public funded/ annuity/ EPC projects",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.67.pdf"
+   },
+   {
+    "circular_no": "Tech-166/2014",
+    "date": "07.10.2014",
+    "title": "Plantation along completed stretches",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.4.2.pdf"
+   },
+   {
+    "circular_no": "Tech-165/2014",
+    "date": "24.09.2014",
+    "title": "Modified Standard RFP document for appointment of Independent Engineer (IE) for Operation and Maintenance period from DBFOT projects.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.14.pdf"
+   },
+   {
+    "circular_no": "A/F-144",
+    "date": "11.09.2014",
+    "title": "Implementation fo ETC on Pan India basis; installation of Weigh-in-Motion (WIM)/ Static Weigh Bridge (SWB),AVCC and CCTV at all Toll Plazas (NHAI & Concessionaires)- Delegation of Powers to ROs.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.66.pdf"
+   },
+   {
+    "circular_no": "A/F-142/2014",
+    "date": "4.9.2014",
+    "title": "Bunch matter\\` and clubbing of land acquisition matters- clarification of doubts.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.34.pdf"
+   },
+   {
+    "circular_no": "",
+    "date": "31.07.2014",
+    "title": "Construction of public facility i.e. Traffic Aid Post,Medical Aid Post and washroom,at Toll Plazas along NHs and Maintenance thereof under OMT,BOT (Toll ) & BOT (Annuity) Contracts.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.3.21.pdf"
+   },
+   {
+    "circular_no": "",
+    "date": "08.07.2014",
+    "title": "Strict compliance of procedure to deal with correspondences and notices in BOT Concessions.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.3.20.pdf"
+   },
+   {
+    "circular_no": "",
+    "date": "6.2.2014",
+    "title": "Contract Management: dealing with correspondence and notices in BOT Concessions.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.3.18.pdf"
+   },
+   {
+    "circular_no": "",
+    "date": "29.1.2014",
+    "title": "Harmonious substitution of existing concessionaires or the selected bidder/consortium members",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.4.7.pdf"
+   },
+   {
+    "circular_no": "Tech-148/2014",
+    "date": "27.1.2014",
+    "title": "Policy for sanction and payment of electrical utility shifting estimates.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.2.5.pdf"
+   },
+   {
+    "circular_no": "",
+    "date": "11.12.2013",
+    "title": "Periodical review of land acquisition status with CALA and submission of report to NHAI HQ.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.32.pdf"
+   },
+   {
+    "circular_no": "",
+    "date": "7.11.2013",
+    "title": "One Time Settlement of Disputes/ claims of the Concessionaire/ Contractor through 3 CGMs Committee/ Independent Settlement Advisory Committee(ISAC).",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/2.1.16.pdf"
+   },
+   {
+    "circular_no": "A/F-125/2013",
+    "date": "30.9.2013",
+    "title": "Delegation of Powers pertaining to land acquisition to Regional Officers- Modification of Policy Circular No.NHAI/29/LA/ Policy dated 30.4.2010",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.31.pdf"
+   },
+   {
+    "circular_no": "",
+    "date": "17.7.2013",
+    "title": "Harmonious substitution of existing concessionaires or the selected bidder/consortium members",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.4.3.pdf"
+   },
+   {
+    "circular_no": "",
+    "date": "04.07.2013",
+    "title": "Assessment of performance of contractor/ concessionaire",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/16.4.pdf"
+   },
+   {
+    "circular_no": "",
+    "date": "11.06.2013",
+    "title": "Standard RFP Document for appointment of Authority\\`s Engineer for EPC projects.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/18.12.pdf"
+   },
+   {
+    "circular_no": "",
+    "date": "29.5.2013",
+    "title": "Non-fulfillment of conditions precedent under the Concession Agreement-Delay in submission of Performance Security",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.2.7.pdf"
+   },
+   {
+    "circular_no": "Tech-129",
+    "date": "01.04.2013",
+    "title": "Compliance of the provisions stipulated in 2008 Fee Rules regarding spacing and location of Toll Plazas in DBFOT projects",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.7.8.pdf"
+   },
+   {
+    "circular_no": "Tech-129",
+    "date": "01.04.2013",
+    "title": "Compliance of the provisions stipulated in 2008 Fee Rules regarding spacing and location of Toll Plazas in DBFOT projects",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.56.pdf"
+   },
+   {
+    "circular_no": "Tech-127/2013",
+    "date": "07.03.2013",
+    "title": "Issues related to Execution of Utility Shifting work in BOT contracts.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.2.4.pdf"
+   },
+   {
+    "circular_no": "Tech-122/2013",
+    "date": "24.01.2013",
+    "title": "Non availability of forest clearance/wild life celarances for on going BOT (Toll) Projects affecting the issue of completion certificate/COD by NHAI.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.2.6.pdf"
+   },
+   {
+    "circular_no": "Tech-114/2012",
+    "date": "5.10.2012",
+    "title": "Procedure for processing of cases of Utility shifting.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.2.3.pdf"
+   },
+   {
+    "circular_no": "Tech-111/2012",
+    "date": "24.08.2012",
+    "title": "Contract Management of Concessions in NHAI projects",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.3.10.pdf"
+   },
+   {
+    "circular_no": "Tech.-110/2012",
+    "date": "30.07.2012",
+    "title": "Claims of the Concessionaires/ Contractors in the ongoing BOTEPC projects",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/9.2.15.pdf"
+   },
+   {
+    "circular_no": "Tech-110/2012",
+    "date": "30.07.2012",
+    "title": "Claims of the Concessionaires/ Contractors in the ongoing BOTEPC projects",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.3.9.pdf"
+   },
+   {
+    "circular_no": "A/F-(87/20",
+    "date": "25.07.2012",
+    "title": "Delegation of Power during Intermediate stages in selection of consultants/concessions and composition of Evolution Committee.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.1.10.pdf"
+   },
+   {
+    "circular_no": "A/F-85/2012",
+    "date": "20.07.2012",
+    "title": "Delegation of Power for signing Letter of Intent (LOI),concession agreement,substitution agreement and ESCROW Agreement",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.1.13.pdf"
+   },
+   {
+    "circular_no": "Tech-107/2012",
+    "date": "06.07.2012",
+    "title": "Modifications in \\\"Manual of Specifications & Standards\\\" of 4 and 6 laning (IRC SP 84-2009 & SP 87-2010) w.r.t Electronic Toll Collection (ETC) System.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.12.pdf"
+   },
+   {
+    "circular_no": "Tech-100/2012",
+    "date": "04.05.2012",
+    "title": "Use of Reclaimed Asphatt Pavement (RAP) Materials.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/13.16.pdf"
+   },
+   {
+    "circular_no": "Tech-99/2012",
+    "date": "30.04.2012",
+    "title": "Funding of safety audit for PPP projects on DBFO basis and operation & maintenance of Highways-reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/12.4.pdf"
+   },
+   {
+    "circular_no": "Tech-94/2011",
+    "date": "09.11.2011",
+    "title": "Standard RFP document for appointment of Independent Engineer for OMT projects of NHAI.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.11.pdf"
+   },
+   {
+    "circular_no": "Tech-91",
+    "date": "27.10.2011",
+    "title": "Construction of Temporary toll plazas for collection of user fee across National Highways",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.6.3.pdf"
+   },
+   {
+    "circular_no": "Tech-90/2011",
+    "date": "25.10.2011",
+    "title": "Delays in works by the contractors/ concessionaires",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/2.2.9.pdf"
+   },
+   {
+    "circular_no": "Tech-88/2011",
+    "date": "09.09.2011",
+    "title": "Standard RFP documents for appointment of independent engineer for DBFOT projects of NHAI- Corrigendum for Eligibility Criteria-reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.10.pdf"
+   },
+   {
+    "circular_no": "Tech-83/2011",
+    "date": "27.07.2011",
+    "title": "Standard RFP document for appointment of Independent Engineer for DBFOT projects of NHAI.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.9.pdf"
+   },
+   {
+    "circular_no": "Tech-81/2011",
+    "date": "05.07.2011",
+    "title": "Standard RFP document for appointment of Independent Engineer for DBFOT projects of NHAI.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.8.pdf"
+   },
+   {
+    "circular_no": "",
+    "date": "29.06.2011",
+    "title": "Land acquisiton under section 3,3A,to 3J of the National Highways Act,1956.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.29.pdf"
+   },
+   {
+    "circular_no": "Tech.-79/2011",
+    "date": "06.06.2011",
+    "title": "Contract Agreements (EPC Works)/ Concessino Agreeemnts (BOT/ Annuity Projects)/ Consultancy Agreements for Feasibility Study & DPR/ Supervision Consultancy and Agreements for Independent Consultancy S",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/9.2.13.pdf"
+   },
+   {
+    "circular_no": "Tech-79/2011",
+    "date": "06.06.2011",
+    "title": "Contract Agreements (EPC Works)/ Concessino Agreeemnts (BOT/ Annuity Projects)/ Consultancy Agreements for Feasibility Study & DPR/ Supervision Consultancy and Agreements for Independent Consultancy S",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.3.6.pdf"
+   },
+   {
+    "circular_no": "Tech-79/2011)",
+    "date": "06.06.2011",
+    "title": "Contract Agreements (EPC Works)/Concession Agreements (BOt/Annuity Projects)/Consultancy Agreements for Feasibility Study & DPR/Supervision Consultancy and Agreements for Independent Consultancy Servi",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.2.8.pdf"
+   },
+   {
+    "circular_no": "Tech-76/2011",
+    "date": "18.05.2011",
+    "title": "Revised criteria for assessment of performance of contractors/concessionaire",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/16.2.pdf"
+   },
+   {
+    "circular_no": "",
+    "date": "02.02.2011",
+    "title": "Proposals of notification for Land Acquisiton under NH Act,1956.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.27.pdf"
+   },
+   {
+    "circular_no": "",
+    "date": "8.11.2010",
+    "title": "Provision for overloading of vehicles in the Model Concession Agreement (MCA)",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.3.4.pdf"
+   },
+   {
+    "circular_no": "Tech-91",
+    "date": "27.10.2010",
+    "title": "Construction of Temporary toll plazas for collection of user fee across National Highways",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.52.pdf"
+   },
+   {
+    "circular_no": "CO-125/2010",
+    "date": "23.09.2010",
+    "title": "Operation of Toll Plaza",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.48.pdf"
+   },
+   {
+    "circular_no": "Tech-67/2010",
+    "date": "21.08.2010",
+    "title": "Amendments to the Standard RFP document for appointment of Independent Engineer for DBFOT projects under NHDP Phase III circulated vide Policy Circular (Technical 39/2009) dated 23.12.2009",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.7.pdf"
+   },
+   {
+    "circular_no": "Tech-61/2010",
+    "date": "17.06.2010",
+    "title": "Provision of Wayside Amenities in new projects of improvement of highways on BOT (Toll)/BOT (Annuity)/EPC basis",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/18.3.pdf"
+   },
+   {
+    "circular_no": "Tech-61/2010",
+    "date": "17.6.2010",
+    "title": "Provision of wayside amenities in new projects of improvement of highways on BOT (Toll)/BOT (Annuity)/EPC basis.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/9.5.2.pdf"
+   },
+   {
+    "circular_no": "A/F-65/2010",
+    "date": "12.05.2010",
+    "title": "Scrutiny of Financial documents submitted by BOT concessionaires and declaration of Financial Close date.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/8.2.3.pdf"
+   },
+   {
+    "circular_no": "",
+    "date": "30.04.2010",
+    "title": "Delegation of Powers pertaining to land acquisiton to Regional officers.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.22.pdf"
+   },
+   {
+    "circular_no": "Tech-58/2010",
+    "date": "27.04.2010",
+    "title": "Removal of refinery modified bitumen from technical specifications-reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/15.5.pdf"
+   },
+   {
+    "circular_no": "Tech-57/2010",
+    "date": "06.04.2010",
+    "title": "Specification for Variable Message Signs (VMS)",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/13.12.pdf"
+   },
+   {
+    "circular_no": "CO-118/2010",
+    "date": "05.04.2010",
+    "title": "Issuance of duplicate tickets and tampering with server at toll plazas",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.45.pdf"
+   },
+   {
+    "circular_no": "CO-117/2010",
+    "date": "17.03.2010",
+    "title": "Decline in revenue collection at Toll Plazas",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.44.pdf"
+   },
+   {
+    "circular_no": "Tech-51/2010",
+    "date": "03.03.2010",
+    "title": "Specification for Reflective Pavement Markers (Road Studs)",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/13.11.pdf"
+   },
+   {
+    "circular_no": "Tech-50/2010",
+    "date": "03.03.2010",
+    "title": "Specifications for Traffic Signs having Retro-Reflective Sheeting.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/13.9.pdf"
+   },
+   {
+    "circular_no": "Tech-44/2010",
+    "date": "14.01.2010",
+    "title": "Standard RFP document for invitation of financial bids for PPP projects: Schedule of Bidding Process-reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.6.pdf"
+   },
+   {
+    "circular_no": "Tech-39/2009",
+    "date": "23.12.2009",
+    "title": "Standard RFP docment for appointment of Independent Engineer for BOT Projects under NHDP-III",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/11.5.pdf"
+   },
+   {
+    "circular_no": "CO-111/2009",
+    "date": "20.11.2009",
+    "title": "Augmentation of user fee collection at various Toll Plazas on Public Funded Projects - Supervision of Regional Officers",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.43.pdf"
+   },
+   {
+    "circular_no": "",
+    "date": "30.09.2009",
+    "title": "Proposals pertaining to Land Acquisition for various projects",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.19.pdf"
+   },
+   {
+    "circular_no": "Tech-34/2009",
+    "date": "27.07.2009",
+    "title": "Inclusion of electrical utility shifting work in the BOQ of futre contracts as DPR stage of the Civil work.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.2.2.pdf"
+   },
+   {
+    "circular_no": "Tech-32/2009",
+    "date": "24.06.2009",
+    "title": "Provision of resources to PIUs for land acquisition",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.18.pdf"
+   },
+   {
+    "circular_no": "Tech-31/2009",
+    "date": "12.06.2009",
+    "title": "Land Acquisition for projects to be implemented on PPP Mode",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.17.pdf"
+   },
+   {
+    "circular_no": "Tech-27/2009)",
+    "date": "19.05.2009",
+    "title": "Guidelines for payment to DPR consultant for additional work on account restructuring of project.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.3.3.pdf"
+   },
+   {
+    "circular_no": "Tech-16/2008",
+    "date": "20.08.2008",
+    "title": "Use of city compost in medians, turfing on side slopes of embankement and plantation of trees in right of way along National Highways.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/13.3.pdf"
+   },
+   {
+    "circular_no": "A/F-38",
+    "date": "15.07.2008",
+    "title": "Procurement of equipments pertaining to computerization of toll plaza",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.38.pdf"
+   },
+   {
+    "circular_no": "A/F-38",
+    "date": "15.07.2008",
+    "title": "Procurement of equipments pertaining to computerization of toll plaza",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.6.2.pdf"
+   },
+   {
+    "circular_no": "Tech-9/2008)",
+    "date": "03.03.2008",
+    "title": "Inviting suggestions/ comments of State Authorities while finalizing the DPRs.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.2.6.pdf"
+   },
+   {
+    "circular_no": "A/F-24/2008",
+    "date": "08.02.2008",
+    "title": "Processing of cases for land acquisition-Management of funds and correction of Record of Rights",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.13.pdf"
+   },
+   {
+    "circular_no": "CO-85/2007",
+    "date": "06.03.2007",
+    "title": "Engagement of round the clock supervisors at the toll plazas",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.33.pdf"
+   },
+   {
+    "circular_no": "A/F-7/2007",
+    "date": "29.01.2007",
+    "title": "Procedure for scrutinizing the proposals of estimates of land acquisition and utility shifting",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.12.pdf"
+   },
+   {
+    "circular_no": "",
+    "date": "25.08.2006",
+    "title": "Land acquisition",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.9.pdf"
+   },
+   {
+    "circular_no": "CO-78/2006",
+    "date": "25.07.2006",
+    "title": "DGR instructions for Toll Plaza Agency",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.1.13.pdf"
+   },
+   {
+    "circular_no": "",
+    "date": "23.01.2006",
+    "title": "Revised procedure for issuance of land acquisiton notifications subsequent to amendment of the Govt of India (Allocation of Business Rules,1961)-reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.7.pdf"
+   },
+   {
+    "circular_no": "Tech-62/2006",
+    "date": "10.01.2006",
+    "title": "Shifting of utilities on BOT projects.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.2.1.pdf"
+   },
+   {
+    "circular_no": "CO-70/2006",
+    "date": "04.01.2006",
+    "title": "Engagement of round the clock supervisors at the toll plazas",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.27.pdf"
+   },
+   {
+    "circular_no": "A/F-111/2006",
+    "date": "07.12.2005",
+    "title": "Evaluation procedure of bids received from Consultancy firms for DPR preparation.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.1.1.pdf"
+   },
+   {
+    "circular_no": "Tech-60/2005",
+    "date": "07.12.2005",
+    "title": "Maintaining records for various ROW permission against underground utilities.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/14.8.pdf"
+   },
+   {
+    "circular_no": "Tech-61/2005",
+    "date": "07.12.2005",
+    "title": "Permission for access to Private Property,Fuel Stations,Service Stations,Rest areas etc and laying of underground utilities along National Highways under widening/improvement.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/14.9.pdf"
+   },
+   {
+    "circular_no": "CO-67/2005",
+    "date": "07.11.2005",
+    "title": "Visit to nearby Toll Plazas by PDs/Staff",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.23.pdf"
+   },
+   {
+    "circular_no": "Tech-56/2005",
+    "date": "17.10.2005",
+    "title": "Incorporation of Technical specification of modified bitumen in Standard Bidding Document-reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/13.1.pdf"
+   },
+   {
+    "circular_no": "CO-64/2005",
+    "date": "08.09.2005",
+    "title": "Engagement of round the clock supervisors at the toll plazas",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.24.pdf"
+   },
+   {
+    "circular_no": "CO-62/2021",
+    "date": "11.07.2005",
+    "title": "DGR sponsorship of ex-servicemen for toll plazas of NHAI",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.1.10.pdf"
+   },
+   {
+    "circular_no": "CO-61/2005",
+    "date": "05.07.2005",
+    "title": "Concessions in user fee to local residents : Public funded projects",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.9.6.pdf"
+   },
+   {
+    "circular_no": "CO-56/2005",
+    "date": "29.03.2005",
+    "title": "Concessions in user fee to local residents : Public funded projects",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.9.5.pdf"
+   },
+   {
+    "circular_no": "-",
+    "date": "18.03.2005",
+    "title": "Collection of tax from franchisee for leasing of toll plazas as per provision of Section 206-C(IC) of Income Tax Act",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.22.pdf"
+   },
+   {
+    "circular_no": "Tech-49",
+    "date": "03.03.2005",
+    "title": "Construction of toll plazas & provisions of computers for fee collection.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.21.pdf"
+   },
+   {
+    "circular_no": "-",
+    "date": "24/1/2005",
+    "title": "Implementation of the NHAIs new on-line web based toll fee collection software on the toll plazas.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.18.pdf"
+   },
+   {
+    "circular_no": "-",
+    "date": "24/1/2005",
+    "title": "Implementation of the NHAI\\s new on-line web based toll fee collection software on the toll plazas.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.8.3.pdf"
+   },
+   {
+    "circular_no": "A/F-83/2004",
+    "date": "13.05.2004",
+    "title": "Guidelines for processing of cases for land acquisition",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.2.pdf"
+   },
+   {
+    "circular_no": "CO-32/2003",
+    "date": "22.10.2003",
+    "title": "Acquisition of land for construction of toll plaza",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.12.pdf"
+   },
+   {
+    "circular_no": "A/F-53/20",
+    "date": "28.08.2003",
+    "title": "Guidelines for award of additional work to DPR/Supervision Consultants.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/10.2.1.pdf"
+   },
+   {
+    "circular_no": "-",
+    "date": "24.06.2003",
+    "title": "Typical design of toll plazas",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.5.pdf"
+   },
+   {
+    "circular_no": "Tech-14",
+    "date": "16.04.2003",
+    "title": "Construction of toll plazas,wayside amenities and truck parking complexes through the Civil Contractors engaged for 4-laning of National Highways.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.3.pdf"
+   },
+   {
+    "circular_no": "CO-0/2003",
+    "date": "25.03.2003",
+    "title": "Guidelines on computerization of Toll Plaza: Essential circulars and intimation by the Project Directors 120 days in advance.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.5.2.pdf"
+   },
+   {
+    "circular_no": "CO-11/2002",
+    "date": "08.11.2002",
+    "title": "Delegation of authority for recurring expenditure on management of toll plaza for collection of fee",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/17.6.1.pdf"
+   },
+   {
+    "circular_no": "",
+    "date": "29.09.0005",
+    "title": "Procedure to be followed for land acquisiton subsequent to amendment of the Govt of India (Allocation of Business Rules,1961)-reg.",
+    "url": "https://library.nhai.org/Circulars.aspx?_d_id=nhailibrary/Assets/Pdf/7.1.5.pdf"
+   }
+  ]
+ }
+}

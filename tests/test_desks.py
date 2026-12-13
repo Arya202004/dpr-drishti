@@ -1,0 +1,125 @@
+"""Role desks: every role has a desk, insights agree with the NH753B analysis, caching and filters behave.
+
+@module   tests.test_desks
+@layer    domain
+@stability stable
+"""
+
+from __future__ import annotations
+
+import json
+
+import pytest
+
+from server import config, desks, ratelimit, roles
+from server.desks import registry, snapshot
+from tests.conftest import token_headers
+from tests.test_v2_reviews import act_as, evaluator
+
+
+@pytest.fixture(autouse=True)
+def real_auth(monkeypatch):
+    monkeypatch.setenv("DRISHTI_ALLOW_HEADER_AUTH", "0")
+    monkeypatch.setattr(config, "RATE_LIMIT_SCALE", 50.0)
+    ratelimit.reset()
+    yield
+    ratelimit.reset()
+
+
+def desk(client, h, **q):
+    r = client.get("/api/v2/me/desk", headers=h, query_string=q)
+    assert r.status_code == 200, r.json
+    return r.json
+
+
+def test_every_role_has_exactly_one_desk_and_desks_name_known_roles():
+    ids = {r["id"] for r in roles.ROLES}
+    assert ids - set(registry.BY_ROLE) == {"evaluator"}
+    assert set(registry.BY_ROLE) <= ids
+    assert sum(len(d.roles) for d in registry.DESKS.values()) == len(registry.BY_ROLE)
+
+
+def test_insight_functions_are_documented():
+    for d in registry.DESKS.values():
+        for fn in d.insights:
+            assert (fn.__doc__ or "").strip(), fn.__name__
+
+
+def test_pd_desk_on_nh753b_matches_the_analysis(client):
+    h, sid = evaluator(client, "d1" * 16)
+    p = desk(client, h)
+    assert p["desk"]["id"] == "pd" and p["counts"]["inbox"] == 1 and p["table"]["caption_n"] == 1
+    item = p["table"]["items"][0]
+    assert item["id"] == sid and item["observations"] == 87
+    ins = {i["key"]: i for i in p["insights"]}
+    assert ins["critical_undecided"]["value"] == 3
+    assert ins["certificates_missing"]["value"] == 2
+    assert ins["window_left"]["source"]["status"] == "verified"
+    assert p["evaluator"]["act_as"] == "piu-pd" and p["evaluator"]["sample_id"] == sid
+    for t in p["tiles"]:
+        assert desk(client, h, tile=t["id"])["table"]["caption_n"] == t["value"]
+
+
+def test_unknown_view_tile_or_domain_is_a_400(client):
+    h, _ = evaluator(client, "d2" * 16)
+    for q in ({"view": "x"}, {"tile": "nope"}, {"domain": "nope"}):
+        assert client.get("/api/v2/me/desk", headers=h, query_string=q).status_code == 400
+
+
+@pytest.mark.parametrize("role", [r["id"] for r in roles.ROLES if r["id"] != "evaluator"])
+def test_every_role_desk_is_served_with_no_decorative_figures(client, role):
+    if role == "admin":
+        h = token_headers(client, "admin", "Admin", "d3" * 16)
+    else:
+        h = act_as(client, evaluator(client, "d3" * 16)[0], role)
+    p = desk(client, h)
+    assert p["role"]["id"] == role and p["desk"]["question"] and p["desk"]["who"]
+    assert all(t["value"] > 0 for t in p["tiles"])
+    for i in p["insights"]:
+        assert i["source"]["definition"] and i["source"]["data"] and i["source"]["status"] in ("computed", "verified", "interpreted")
+    assert len(json.dumps(p)) < 60_000
+
+
+def test_appraisal_member_note_and_chairman_empty_state(client):
+    h, _ = evaluator(client, "d4" * 16)
+    assert desk(client, act_as(client, h, "l4-secy"))["desk"]["note_id"] == "INB-MEM-06"
+    assert desk(client, act_as(client, h, "l4-member"))["desk"]["note_id"] is None
+    c = desk(client, act_as(client, h, "chairman"))
+    assert c["table"]["items"] == [] and c["empty"]["id"] == "INB-CHR-02"
+
+
+def test_technical_division_band_is_interpreted_and_materiality_is_one_percent(client):
+    h, _ = evaluator(client, "d5" * 16)
+    td = act_as(client, h, "hq-td")
+    p = desk(client, td)
+    if not p["table"]["items"]:
+        pytest.skip("copy is not yet at Level 3")
+    m = {i["key"]: i for i in p["insights"]}["materiality"]
+    assert m["value"] == 7.9 and m["source"]["status"] == "interpreted"
+
+
+def test_cached_payload_and_etag_per_role(client):
+    h, _ = evaluator(client, "d6" * 16)
+    r1 = client.get("/api/v2/me/desk", headers=h)
+    tag = r1.headers["ETag"]
+    r2 = client.get("/api/v2/me/desk", headers={**h, "If-None-Match": tag})
+    assert r2.status_code == 304
+    other = client.get("/api/v2/me/desk", headers=act_as(client, h, "ro-ro"))
+    assert other.headers["ETag"] != tag
+
+
+def test_snapshot_follows_the_review_version(client):
+    h, sid = evaluator(client, "d7" * 16)
+    a = snapshot.get(sid)
+    assert snapshot.get(sid) is a
+    client.post(f"/api/v2/reviews/{sid}/observations/{a.obs[0]['id']}/decision", headers=h, json={"action": "accept"})
+    assert snapshot.get(sid) is not a
+
+
+def test_evaluator_route(client):
+    h, sid = evaluator(client, "d8" * 16)
+    r = client.get("/api/v2/evaluator/route", headers=h).json
+    assert r["current_level"] == 1 and r["current_step"] == 1 and r["steps"][0]["role_id"] == "piu-pd"
+    assert [s["n"] for s in r["steps"]] == list(range(1, r["total"] + 1))
+    assert client.get("/api/v2/evaluator/route", headers=act_as(client, h, "ro-ro")).status_code == 200
+    assert client.get("/api/v2/evaluator/route", headers=token_headers(client, "piu-pd", "P", "d9" * 16)).status_code == 403

@@ -66,6 +66,7 @@ def test_importer_counts_equal_final_analysis(fa):
     assert run["method"]["kind"] == "analyst-verified review"
     assert all(o["language_model"] is False for o in obs)
     assert run["alignment"] is None  # alignment only when given; the shipped file includes it
+    assert run["trail"] == [] and run["workflow"] is None  # reading and counting never write to the record
 
 
 def test_shipped_showcase_matches_the_importer(fa):
@@ -369,3 +370,19 @@ def test_dataset_ids_never_map_to_request_paths():
     assert not dataset.known("../../secret") and dataset.path_of("unknown") is None
     assert dataset.chainage_m("Km 162+950") == 162950 and dataset.chainage_m("131.3") == 131300 and dataset.chainage_m("abc") is None
     assert dataset.parse_range("B5:J5") == (2, 5, 10, 5) and dataset.parse_range("C21") == (3, 21, 3, 21)
+
+
+# ------------------------------------------------------------------ light theme only (R-DESIGN 1)
+def test_no_dark_mode_or_theme_switch_remains():
+    import re
+
+    files = [p for p in (ROOT / "ui" / "src").rglob("*") if p.is_file() and "vendor" not in p.parts and p.suffix in (".js", ".jsx", ".css", ".html", ".md")]
+    files += [ROOT / "ui" / "DESIGN.md", ROOT / "README.md", *(ROOT / "docs").glob("*.md")]
+    banned = re.compile(r"\bdark\b|data-theme|prefers-color-scheme:\s*dark|theme-boot|setTheme|useTheme|CountUp|count-up", re.I)
+    hits = [f"{p.relative_to(ROOT)}:{i}" for p in files for i, line in enumerate(p.read_text(encoding="utf-8", errors="ignore").splitlines(), 1) if banned.search(line)]
+    assert hits == []
+    assert not (ROOT / "ui" / "src" / "theme-boot.js").exists()
+    tokens = (ROOT / "ui" / "src" / "styles" / "tokens.css").read_text(encoding="utf-8")
+    assert "color-scheme: light" in tokens and "prefers-color-scheme" not in tokens
+    css = "".join(p.read_text(encoding="utf-8") for p in (ROOT / "ui" / "src" / "styles").glob("*.css"))
+    assert "radial-gradient" not in css and "text-shadow" not in css  # no glow, no decorative gradients

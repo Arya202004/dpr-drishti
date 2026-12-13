@@ -251,6 +251,23 @@ def init_workflow(run: Dict[str, Any], received: Optional[_dt.datetime] = None, 
     return run["workflow"]
 
 
+def wf_of(run: Dict[str, Any]) -> Dict[str, Any]:
+    """The workflow cache for reading: the stored one, or a transient default (no event, nothing written).
+
+    Read paths must never append to the review record; only actions call :func:`init_workflow`.
+    """
+    if run.get("workflow"):
+        return run["workflow"]
+    level = int((run.get("approval") or {}).get("current", 0) or 0) + 1
+    t = trail.parse_utc(str(run.get("created", "")).replace(" ", "T") + ("Z" if run.get("created") and "Z" not in str(run.get("created")) else "")) or trail.now_utc()
+    return {
+        "level": level, "holder_role": roles.LEVEL_HOLDER.get(level, "piu-pd"), "status": "with_level",
+        "received_utc": trail.iso_utc(t), "since_utc": trail.iso_utc(t), "clock": _clock(t, window_days(run)),
+        "opened": None, "last_move": None, "certificates": {}, "notes": 0, "recommendation": None, "outcome": None,
+        "reserved": False, "moved": False,
+    }
+
+
 def closed(run: Dict[str, Any]) -> bool:
     """True when no further move is expected (external outcome recorded, archived or legacy workflow closed)."""
     wf = run.get("workflow") or {}
@@ -264,10 +281,12 @@ def level_waived(run: Dict[str, Any], actor: Actor) -> bool:
     return bool(actor.evaluator and run.get("sample_copy") and actor.key and run.get("owner_key") == actor.key)
 
 
-def _check(run: Dict[str, Any], actor: Actor, action: str, obs: Optional[Dict[str, Any]] = None) -> None:
+def _check(run: Dict[str, Any], actor: Actor, action: str, obs: Optional[Dict[str, Any]] = None, dry: bool = False) -> None:
+    """Permission, level and state gate for ``action``. ``dry`` (used by :func:`permissions`) writes nothing; a real
+    action first makes sure the workflow and its receipt event exist, so the receipt is always the first entry."""
     if run.get("showcase") or run.get("pinned"):
         raise PermissionDenied("This is the read-only sample. Sign in as an evaluator to work on your own copy.", "read_only")
-    wf = init_workflow(run)
+    wf = wf_of(run) if dry else init_workflow(run)
     if wf.get("status") == "returned_to_consultant" and action in roles.LEVEL_BOUND:
         raise PermissionDenied("This review is with the consultant for compliance. Record receipt of the revised documents first.", "with_consultant")
     if wf.get("status") == "recommended" and action in roles.LEVEL_BOUND and action != "record_outcome":
@@ -381,7 +400,7 @@ def observation_view(run: Dict[str, Any], o: Dict[str, Any], s: Optional[Dict[st
 def observations(run: Dict[str, Any], level: Optional[int] = None) -> List[Dict[str, Any]]:
     """All observations of a review in the v2 view, with status at ``level`` (default: the review's level)."""
     v = adapt(run)
-    wf = init_workflow(run)
+    wf = wf_of(run)
     lv = level or wf["level"]
     st = obs_state(run)
     extra = [x for x in (run.get("officer_observations") or [])]
@@ -440,7 +459,7 @@ def _days(a: Optional[str], b: _dt.datetime) -> Optional[int]:
 
 def position(run: Dict[str, Any], actor: Optional[Actor] = None) -> Dict[str, Any]:
     """Where the review is and the window used (RHD-03 / RHD-04, FMT-16)."""
-    wf = init_workflow(run)
+    wf = wf_of(run)
     now = trail.now_utc().astimezone(trail.IST)
     clock = wf.get("clock") or {}
     started = clock.get("started_at") or wf.get("since_utc")
@@ -512,7 +531,7 @@ def permissions(run: Dict[str, Any], actor: Optional[Actor]) -> Dict[str, Any]:
     allowed, reason = [], ""
     for a in roles.ACTIONS:
         try:
-            _check(run, actor, a)
+            _check(run, actor, a, dry=True)
             allowed.append(a)
         except PermissionDenied as e:
             if a in ("decide", "forward", "put_up", "recommend") and not reason:
@@ -738,7 +757,7 @@ def checklist(run: Dict[str, Any], actor: Actor, action: str, note: Optional[str
                      "reason": "" if rc["ok"] else f"Record check failed at entry {rc.get('broken_at')}. Do not forward this review until the Administrator confirms the record.",
                      "blocking": True})
     if action == "forward" and actor.role_id == "piu-pd":
-        certs = (init_workflow(run).get("certificates") or {})
+        certs = (wf_of(run).get("certificates") or {})
         for kind in ("test_check_5pct", "inspection_report"):
             c = roles.CERTIFICATES[kind]
             rows.append({"id": f"cert_{kind}", "label": f"{c['label']} recorded ({c['basis']})", "done": kind in certs,

@@ -1,0 +1,19 @@
+/*
+ * @module   features/info/info
+ * @layer    ui
+ * @stability stable
+ *
+ * Standards, Help and Administration. Blocks: info (screen), info__counts (labelled counts), info__bar (filters),
+ * info__topics (Help topic list).
+ */
+.info__counts { display: flex; flex-wrap: wrap; gap: var(--s-3); margin: 0 0 var(--s-4); }
+.info__counts > div { min-width: 150px; padding: var(--s-2) var(--s-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.info__counts dt { font-size: var(--fs-13); color: var(--ink-2); }
+.info__counts dd { margin: 0; font-size: var(--fs-24); font-weight: var(--w-strong); }
+.info__bar { display: flex; align-items: center; gap: var(--s-3); margin: var(--s-4) 0 var(--s-3); }
+.info__q { max-width: 280px; }
+.info__note { margin-top: var(--s-3); font-size: var(--fs-13); }
+.info__topics { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
+.info__topics [aria-current="page"] { color: var(--ink); font-weight: var(--w-strong); text-decoration: none; }
+.info .alert + .alert, .info .alert { margin-bottom: var(--s-3); }
+table.keys kbd, .info kbd { font-family: var(--font-mono); font-size: var(--fs-12); padding: 1px 6px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-2); }

@@ -118,7 +118,7 @@ def grade_view(obs: Dict[str, Any], officer_grade: Optional[Dict[str, Any]]) -> 
             ``{grade, by, level, at, reason_code, reason_label, reason_text, dimension, provisional, countersigned}``.
 
     Returns:
-        ``{system, officer, display, gate, provisional, basis, consequence_class, magnitude, why, stage,
+        ``{system, officer, display, gate, provisional, provisional_basis, basis, consequence_class, magnitude, why, stage,
         materiality, would_be_higher, would_be_lower, rules}``. ``display`` is what lists show; ``gate`` is what the
         forward checklist uses (the system grade while a down-grade is provisional).
     """
@@ -143,6 +143,9 @@ def grade_view(obs: Dict[str, Any], officer_grade: Optional[Dict[str, Any]]) -> 
         "why": g.get("why", ""),
         "stage": g.get("stage", "Appraisal"),
         "materiality": g.get("materiality", ""),
+        "materiality_cr": g.get("materiality_cr"),
+        "delta_tier": g.get("delta_tier"),
+        "provisional_basis": bool(g.get("provisional_basis", True)),
         "would_be_higher": g.get("would_be_higher"),
         "would_be_lower": g.get("would_be_lower"),
         "rules": g.get("rules", "Grading rules: draft, not NHAI policy."),

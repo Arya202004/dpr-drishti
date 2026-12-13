@@ -33,7 +33,7 @@ import datetime as _dt
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import dataset, fmt, roles, severity, sourceref, trail
+from . import dataset, fmt, grading, roles, severity, sourceref, trail
 from .roles import PermissionDenied
 
 #: Engine checks that report coverage (pages that could not be read), not defects (SEVERITY_FRAMEWORK 2.7).
@@ -154,7 +154,7 @@ def adapt(run: Dict[str, Any]) -> Dict[str, Any]:
                     "basis": "Rule-based check",
                     "why": f.get("severity_reason", ""),
                     "stage": "Appraisal",
-                    "rules": "Grading rules: draft, not NHAI policy.",
+                    **grading.grade_extras(run.get("project") or {}, f),
                 },
                 "requirement": f.get("requirement") or {},
                 "action": f.get("action", ""),

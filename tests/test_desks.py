@@ -123,3 +123,28 @@ def test_evaluator_route(client):
     assert [s["n"] for s in r["steps"]] == list(range(1, r["total"] + 1))
     assert client.get("/api/v2/evaluator/route", headers=act_as(client, h, "ro-ro")).status_code == 200
     assert client.get("/api/v2/evaluator/route", headers=token_headers(client, "piu-pd", "P", "d9" * 16)).status_code == 403
+
+
+def test_standards_help_and_admin(client):
+    h, _ = evaluator(client, "da" * 16)
+    s = client.get("/api/v2/standards", headers=h).json
+    sm = s["summary"]
+    assert sm["in_use"] + sm["held"] + sm["not_available"] == sm["documents"] == len(client.get("/api/v2/standards", headers=h).json["items"])
+    gate = next(g for g in s["version_gates"] if g["rule_id"] == "R065")
+    assert gate["applies_from"] == "2027-01-01" and gate["status"] == "announced"
+    assert client.get("/api/v2/standards?status=bogus", headers=h).status_code == 400
+    first = s["items"][0]["id"]
+    assert client.get(f"/api/v2/standards/{first}", headers=h).status_code == 200
+    assert client.get("/api/v2/standards/none", headers=h).status_code == 404
+    hp = client.get("/api/v2/help", headers=h).json
+    assert hp["materiality"]["materiality_cr"] == 7.9 and {g["grade"] for g in hp["grades"]} == {"Critical", "Major", "Minor", "Advisory"}
+    assert client.get("/api/v2/help/grades", headers=h).status_code == 200 and client.get("/api/v2/help/zzz", headers=h).status_code == 404
+    assert client.get("/api/v2/admin/roles", headers=h).status_code == 403
+    ad = token_headers(client, "admin", "Admin", "db" * 16)
+    roles_ = client.get("/api/v2/admin/roles", headers=ad).json
+    assert roles_["read_only"] and len(roles_["roles"]) == len(roles.ROLES)
+    st = client.get("/api/v2/admin/status", headers=ad).json
+    assert st["record_check"]["altered"] == [] and st["record_check"]["reviews"] >= 1
+    ex = client.get("/api/v2/admin/trail/export?scope=reviews&fmt=csv", headers=ad)
+    assert ex.status_code == 200 and b"review_id" in ex.data and ex.headers["Cache-Control"] == "private, no-store"
+    assert client.get("/api/v2/admin/trail/export?fmt=xml", headers=ad).status_code == 400

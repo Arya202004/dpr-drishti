@@ -1,0 +1,43 @@
+/*
+ * @module   features/evaluator/evaluator
+ * @layer    ui
+ * @stability stable
+ *
+ * Evaluator bar (mockup 14): one quiet line above the navbar. Blocks: evb (bar), evb__steps / evb__step (the chain;
+ * --done, --current, --next, --view), evb__guide (switch, count, arrows, Exit). Values come from tokens.css.
+ */
+.evb { display: flex; align-items: center; gap: var(--s-4); min-height: 36px; padding: 0 var(--page-pad); background: var(--surface-2); border-bottom: 1px solid var(--line); font-size: var(--fs-13); color: var(--ink-2); }
+.evb__tag { font-size: var(--fs-12); font-weight: var(--w-strong); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); flex: none; }
+.evb__steps { display: flex; align-items: center; gap: var(--s-2); margin: 0; padding: 0; list-style: none; min-width: 0; overflow-x: auto; }
+.evb__step { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; padding: 2px 0; }
+.evb__step + .evb__step::before { content: "\203A"; color: var(--muted); margin-right: var(--s-1); }
+.evb__n { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1px solid var(--muted); border-radius: 50%; font-size: var(--fs-12); transition: background-color var(--t-base) var(--ease), color var(--t-base) var(--ease); }
+.evb__step--done svg { color: var(--ink-2); }
+.evb__step--current { color: var(--ink); font-weight: var(--w-strong); }
+.evb__step--current .evb__n { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.evb__step--view { border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 1px var(--s-2); background: var(--surface); }
+.evb__step--ext { font-style: italic; }
+.evb__go { all: unset; cursor: pointer; border-radius: var(--radius-sm); }
+.evb__go:hover .evb__l { text-decoration: underline; }
+.evb__go:focus-visible { box-shadow: var(--focus); }
+.evb__view { display: inline-flex; align-items: center; gap: 4px; }
+.evb__select { width: auto; height: 24px; padding: 0 var(--s-5) 0 var(--s-2); font-size: var(--fs-13); border: 0; background-color: transparent; }
+.evb__guide { margin-left: auto; display: inline-flex; align-items: center; gap: var(--s-2); white-space: nowrap; flex: none; }
+.evb__switch { all: unset; display: inline-flex; align-items: center; gap: var(--s-2); cursor: pointer; border-radius: var(--radius-sm); }
+.evb__switch:focus-visible { box-shadow: var(--focus); }
+.evb__switch::before { content: ""; width: 30px; height: 16px; border-radius: 8px; background: var(--control); order: -1; transition: background-color var(--t-base) var(--ease); }
+.evb__switch[aria-checked="true"]::before { background: var(--accent); }
+.evb__knob { position: absolute; width: 12px; height: 12px; margin-left: 2px; border-radius: 50%; background: var(--surface); transition: transform var(--t-base) var(--ease); }
+.evb__switch[aria-checked="true"] .evb__knob { transform: translateX(14px); }
+.evb__switch[disabled] { opacity: .5; cursor: default; }
+.evb__count { font-variant-numeric: tabular-nums; color: var(--ink); }
+.evb__arrow { width: 24px; height: 24px; display: inline-grid; place-items: center; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); cursor: pointer; }
+.evb__arrow:disabled { opacity: .4; cursor: default; }
+.evb__arrow:focus-visible { box-shadow: var(--focus); }
+.evb__exit { font-size: var(--fs-13); padding: 0; }
+@media (max-width: 1199px) { .evb__step:not(.evb__step--current):not(.evb__step--view) .evb__l { display: none; } }
+@media (max-width: 767px) {
+  .evb { flex-wrap: wrap; gap: var(--s-2); padding: var(--s-1) var(--s-3); }
+  .evb__steps { order: 3; width: 100%; }
+  .evb__select { max-width: 150px; }
+}

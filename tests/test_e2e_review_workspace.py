@@ -188,11 +188,18 @@ def test_documents_and_viewer(page):
 def _act_as(pg, role):
     """Switch the evaluator's role in the evaluator bar and wait until the session names it."""
     pg.get_by_label("Act as").select_option(role)
-    # each role views its own copy of the review at its level (created on the first switch, which takes a moment)
-    pg.wait_for_function("""async r => { const h = {headers: {Authorization: 'Bearer ' + localStorage.getItem('drishti.token')}};
-        const me = await (await fetch('/api/v2/me', h)).json(); if (me.act_as !== r) return false;
-        const rv = await (await fetch('/api/v2/reviews/' + me.sample_id, h)).json(); return !!rv.lens && rv.lens.role === r; }""", arg=role, timeout=60000)
-    pg.rid = pg.evaluate("fetch('/api/v2/me',{headers:{Authorization:'Bearer '+localStorage.getItem('drishti.token')}}).then(r=>r.json()).then(j=>j.sample_id)")
+    # each role views its own copy of the review at its level (made on the first switch, which takes a moment); wait for it
+    probe = """async r => { const h = {headers: {Authorization: 'Bearer ' + localStorage.getItem('drishti.token')}};
+        const me = await (await fetch('/api/v2/me', h)).json(); if (me.act_as !== r || !me.sample_id) return null;
+        const rv = await (await fetch('/api/v2/reviews/' + me.sample_id, h)).json();
+        return rv.lens && rv.lens.role === r ? me.sample_id : null; }"""
+    for _ in range(120):
+        sid = pg.evaluate(probe, role)
+        if sid:
+            pg.rid = sid
+            return
+        pg.wait_for_timeout(500)
+    raise AssertionError(f"the session never switched to {role}")
 
 
 def test_act_as_changes_lens_gate_and_actions_without_reload(page):
@@ -242,7 +249,7 @@ def test_decision_page_is_gated_until_ready_then_forwards(page):
     _axe(page, "11_decision")
     h = {"Authorization": "Bearer " + page.evaluate("localStorage.getItem('drishti.token')"), "Content-Type": "application/json"}
     for oid in ("F-01", "F-05"):
-        page.request.post(f"{page.base}/api/v2/reviews/{page.rid}/observations/{oid}/decision", headers=h, data='{"action":"accept"}')
+        page.request.post(f"{page.base}/api/v2/reviews/{page.rid}/observations/{oid}/decision", headers=h, data='{"action":"accept","reason_code":"ACC-01","reason_text":"Checked against the cited pages."}')
     for kind in ("test_check_5pct", "inspection_report"):
         page.request.post(f"{page.base}/api/v2/reviews/{page.rid}/certificates", headers=h, data='{"kind":"%s","date":"2026-12-13"}' % kind)
     page.reload()

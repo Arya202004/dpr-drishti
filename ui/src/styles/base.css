@@ -20,6 +20,7 @@ h3 { font-size: var(--fs-16); }
 p { margin: 0 0 var(--s-3); }
 small, .small { font-size: var(--fs-13); }
 .muted { color: var(--muted); }
+.small.muted { color: var(--ink-2); }
 .ink-2 { color: var(--ink-2); }
 .num, td.num, th.num { font-variant-numeric: tabular-nums; text-align: right; }
 .tabular { font-variant-numeric: tabular-nums; }

@@ -220,7 +220,7 @@
 .sp__crop { display: none; }
 
 /* ------------------------------------------------------------------ Documents (dc) and viewer (dv) */
-.dc__bar { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-3); font-size: var(--fs-13); color: var(--muted); }
+.dc__bar { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-3); font-size: var(--fs-13); color: var(--ink-2); }
 .dc__bar em { color: var(--ink-2); }
 .dc__bar .btn { margin-left: auto; height: 30px; font-size: var(--fs-13); border-color: var(--control); color: var(--ink); }
 .dc__table td { padding-top: 6px; padding-bottom: 6px; }

@@ -262,7 +262,7 @@ def test_submission_links_are_one_value_everywhere(anon_client, monkeypatch):
 def test_unset_links_are_placeholders_the_release_check_catches(monkeypatch):
     monkeypatch.delenv("DRISHTI_REPO_URL", raising=False)
     monkeypatch.delenv("DRISHTI_VIDEO_URL", raising=False)
-    assert links.unresolved() == ["repository", "video"]
+    assert links.unresolved() == ["video"]
     monkeypatch.setenv("DRISHTI_REPO_URL", "https://example.org/r")
     assert links.unresolved() == ["video"]
     monkeypatch.setenv("DRISHTI_VIDEO_URL", "javascript:alert(1)")  # not an http(s) address: ignored

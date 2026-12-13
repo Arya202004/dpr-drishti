@@ -105,12 +105,12 @@ def render_guide(s: Dict[str, Any], origin: str = "") -> str:
     ])
     verify = _li([_esc(x) for x in s["how_to_verify"]])
     limits = _li([_esc(x) for x in s["limits"]])
-    also = _li([
-        f"<a href=\"{_esc(sub['repository'])}\" rel=\"noopener\">Source code</a>",
+    also = _li([x for x in (
+        f"<a href=\"{_esc(sub['repository'])}\" rel=\"noopener\">Source code</a>" if sub.get("repository") else "",
         f"<a href=\"{_esc(sub['documentation'])}\">Documentation index</a>: README, reviewer guide, technical, security",
         f"<a href=\"{_esc(sub['reviewer_guide'])}\">Reviewer guide</a>: each judging criterion, where to look",
-        f"<a href=\"{_esc(sub['video'])}\" rel=\"noopener\">Demo video</a>",
-    ])
+        f"<a href=\"{_esc(sub['video'])}\" rel=\"noopener\">Demo video</a>" if sub.get("video") else "",
+    ) if x])
     machines = _li([
         f"<a href=\"/api/v2/evaluator/summary\">Summary as JSON</a> (schema {_esc(s['schema'])})",
         f"<a href=\"{_esc(d['llms_txt'])}\">llms.txt</a>",
@@ -121,7 +121,7 @@ def render_guide(s: Dict[str, Any], origin: str = "") -> str:
     body = "".join([
         sec("what", "What it is", "<ul>" + _li([
             "A review system for Detailed Project Reports (DPRs) of National Highways.",
-            "It reads the DPR with its schedules, drawings and cost sheets, finds contradictions and gaps, and links each finding to the exact source page.",
+            "It reads the DPR with its schedules, drawings and cost sheets, finds contradictions and gaps, and links each observation to the exact source page.",
             "The file then moves through four review levels, with a decision record at each level.",
         ]) + "</ul>"),
         sec("start", "Start here", "<ul>" + _li([
@@ -138,7 +138,7 @@ def render_guide(s: Dict[str, Any], origin: str = "") -> str:
         sec("also", "Also submitted", f"<ul>{also}</ul>"),
         sec("machines", "For machines", f"<ul>{machines}</ul>"),
     ])
-    return _page(TITLE["guide"], desc, f"<h1>DPR Drishti: evaluator guide (plain text)</h1><p class=\"meta\">Generated from the saved analysis of NH-753B (data build {_esc(s['data_build'])}). "
+    return _page(TITLE["guide"], desc, f"<h1>DPR Drishti: evaluator guide (plain text)</h1><p class=\"meta\">Generated from the analyst-verified review of NH-753B (data build {_esc(s['data_build'])}). "
                  f"No sign-in needed to read this page.</p>{body}", canonical=f"{origin}/guide", alternate=f"{origin}/api/v2/evaluator/summary", links_=sub)
 
 
@@ -168,14 +168,15 @@ def _page(title: str, desc: str, main: str, canonical: str = "", alternate: str 
         "<header class=\"bar\"><a class=\"brand\" href=\"/\">DPR Drishti</a><nav aria-label=\"Primary\"><a href=\"/evaluate\">Open the NH-753B review</a><a href=\"/\">Sign in</a></nav></header>"
         f"<main id=\"main\" class=\"wrap\">{main}</main>"
         "<footer><nav aria-label=\"Reviewer links and help\"><a href=\"/help\">Help</a> &middot; <a href=\"/help/privacy\">Privacy</a> &middot; "
-        f"<a href=\"/guide\">Plain-text guide</a> &middot; <a href=\"{_esc(lk['documentation'])}\">Documentation</a> &middot; "
-        f"<a href=\"{_esc(lk['repository'])}\" rel=\"noopener\">Source code</a> &middot; <a href=\"{_esc(lk['video'])}\" rel=\"noopener\">Demo video</a></nav></footer></body></html>"
+        f"<a href=\"/guide\">Plain-text guide</a> &middot; <a href=\"{_esc(lk['documentation'])}\">Documentation</a>"
+        + "".join(f" &middot; <a href=\"{_esc(lk[k])}\" rel=\"noopener\">{name}</a>" for k, name in (("repository", "Source code"), ("video", "Demo video")) if lk.get(k))
+        + "<br>Sample documents: National Highways Authority of India (NHAI), provided for the hackathon.</nav></footer></body></html>"
     )
 
 
 @bp.get("/guide")
 def guide() -> Response:
-    """The plain-text guide: server-rendered, no scripts, counts computed from the saved analysis."""
+    """The plain-text guide: server-rendered, no scripts, counts computed from the analyst-verified review."""
     return _public(Response(render_guide(summary(), request.host_url.rstrip("/")), mimetype="text/html"))
 
 
@@ -190,10 +191,10 @@ def render_llms(s: Dict[str, Any]) -> str:
     c, g, sub, d = s["counts"], s["counts"]["by_grade"], s["submission"], s["deep_links"]
     return "\n".join([
         "# DPR Drishti", "",
-        f"> {s['product']['purpose']}. Finds contradictions and gaps in a Detailed Project Report and links each finding to its source page. "
+        f"> {s['product']['purpose']}. Finds contradictions and gaps in a Detailed Project Report and links each observation to its source page. "
         f"Sample: {s['sample']['title'].split(' - ')[0]}, {c['observations']} observations ({g['Critical']} Critical, {g['Major']} Major, {g['Minor']} Minor, "
         f"{g['Advisory']} Advisory) in {c['documents']} documents.", "",
-        "Open the sample without signing in. Every page of the sample comes from one saved analysis; the counts here are generated from it.", "",
+        "Open the sample without signing in. Every page of the sample comes from one analyst-verified review; the counts here are generated from it.", "",
         "## Start",
         f"- [Open the NH-753B review]({d['entry']}): signs in as Evaluator, lands on Overview",
         f"- [Evaluator guide, plain text]({d['text_guide']}): levels, results, deep links, limits",
@@ -205,10 +206,10 @@ def render_llms(s: Dict[str, Any]) -> str:
         f"- [History]({d['history']})",
         f"- [Decision]({d['decision']})", "",
         "## Submission",
-        f"- [Source code]({sub['repository']})",
+        *([f"- [Source code]({sub['repository']})"] if sub.get("repository") else []),
         f"- [Documentation index]({sub['documentation']})",
         f"- [Reviewer guide]({sub['reviewer_guide']})",
-        f"- [Demo video]({sub['video']})", "",
+        *([f"- [Demo video]({sub['video']})"] if sub.get("video") else []), "",
         "## Optional",
         "- [Help, known limits](/help/limits)",
         "- [Privacy](/help/privacy)", "",

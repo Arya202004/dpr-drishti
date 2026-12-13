@@ -46,7 +46,7 @@ DUTY = {1: "checks the file and forwards it", 2: "vets it, then forwards or retu
 AS_KEY = {1: "pd", 2: "ro", 3: "hq", 4: "appraisal"}
 VERIFY = ["Open an observation.", "Select a reference that reads \"Document, page N\".", "Compare the highlighted quote on that page with the observation."]
 LIMITS = [
-    "{nc} checks were not run; the list is in Help, Known limits.",
+    "{nc} checks were not run; the list is on the Overview, under Coverage of the checks.",
     "Grades are indicative; the officer decides.",
     "Sign-in is a demonstration; it checks no password.",
     "The NH-753B analysis is analyst-verified and saved; AI is used live only for uploaded files.",

@@ -4,11 +4,11 @@
 @layer    domain
 @stability stable
 
-The repository and video addresses are not known until deployment. They live in ``server/data/public_links.json`` as
-``.invalid`` placeholders and are overridden by the environment variables ``DRISHTI_REPO_URL`` and ``DRISHTI_VIDEO_URL``.
-The site footer, ``/guide``, ``/llms.txt``, the summary JSON and the generated documentation blocks all read
-:func:`links`, so the value is written once. :func:`unresolved` names the links that are still placeholders; the release
-check (``python -m server.showcase.build_summary --release-check``) fails while any remain.
+The repository address is set; the demo video address is not known yet. Both live in ``server/data/public_links.json`` and
+are overridden by the environment variables ``DRISHTI_REPO_URL`` and ``DRISHTI_VIDEO_URL``. A link that is not set is an
+empty string and is **not shown anywhere** (no dead link): the site footer, ``/guide``, ``/llms.txt``, the summary JSON and
+the generated documentation blocks all read :func:`links` and leave the entry out. :func:`unresolved` names the links that
+are still empty; the release check (``python -m server.showcase.build_summary --release-check``) fails while any remain.
 """
 
 from __future__ import annotations
@@ -34,10 +34,11 @@ def links() -> Dict[str, str]:
     """``{repository, video, documentation, reviewer_guide, text_guide, llms_txt, summary}`` (environment overrides the file)."""
     base = json.loads(FILE.read_text(encoding="utf-8"))
     out = {k: _clean(os.environ.get(ENV[k], "").strip()) or _clean(base.get(k, "")) for k in ENV}
+    out = {k: ("" if re.match(r"https?://[^/]*\.invalid(/|$)", v) else v) for k, v in out.items()}
     return {**out, **SITE}
 
 
 def unresolved() -> List[str]:
-    """Names of the external links that are still the ``.invalid`` placeholders."""
+    """Names of the external links that are not set (empty, or a leftover ``.invalid`` placeholder)."""
     cur = links()
-    return [k for k in ENV if not cur[k] or re.match(r"https?://[^/]*\.invalid(/|$)", cur[k])]
+    return [k for k in ENV if not cur[k]]

@@ -97,7 +97,7 @@
     {
       "id": "F-01",
       "title": "Forest area to be diverted is stated four ways: 60.03, 62.95, 80.65 and 106.44 ha; the Rs 35.13 Cr forest cost is priced on the largest",
-      "in_doubt": "Rs 8.5-15.3 Cr in doubt = 1.1-1.9 x PM",
+      "in_doubt": "Rs 8.5-15.3 Cr in doubt = 1.1-1.9 x materiality",
       "sources": [
         {
           "document": "DPR",
@@ -137,7 +137,7 @@
     {
       "id": "F-05",
       "title": "Bituminous concrete 40 mm in the pavement report, main report, TCS drawings and estimate, against the 50 mm minimum in Schedule B (about Rs 9.9 Cr in doubt)",
-      "in_doubt": "Rs 9.87 Cr = 1.25 x PM",
+      "in_doubt": "Rs 9.87 Cr = 1.25 x materiality",
       "sources": [
         {
           "document": "Pavement",
@@ -175,7 +175,7 @@
     "Compare the highlighted quote on that page with the observation."
   ],
   "limits": [
-    "24 checks were not run; the list is in Help, Known limits.",
+    "24 checks were not run; the list is on the Overview, under Coverage of the checks.",
     "Grades are indicative; the officer decides.",
     "Sign-in is a demonstration; it checks no password.",
     "The NH-753B analysis is analyst-verified and saved; AI is used live only for uploaded files.",

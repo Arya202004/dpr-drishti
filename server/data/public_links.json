@@ -1,5 +1,5 @@
 {
-  "_note": "Written once. Replace the two .invalid placeholders at deployment (or set DRISHTI_REPO_URL and DRISHTI_VIDEO_URL); `python -m server.showcase.build_summary --release-check` fails while a placeholder remains.",
-  "repository": "https://repository-url-not-set.invalid/",
-  "video": "https://video-url-not-set.invalid/"
+  "_note": "Written once. The repository address is set. The demo video address is not known yet: leave it empty (it is then not shown anywhere) and set it here or in DRISHTI_VIDEO_URL when the video exists; `python -m server.showcase.build_summary --release-check` fails while it is empty.",
+  "repository": "https://github.com/Arya202004/dpr-drishti",
+  "video": ""
 }

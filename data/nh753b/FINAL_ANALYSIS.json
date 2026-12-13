@@ -303,10 +303,10 @@
     "grade": "Critical",
     "basis": "provisional judgement",
     "consequence_class": "Cost (decision-basis money)",
-    "magnitude": "Gross: Rs 8.5-15.3 Cr in doubt = 1.1-1.9 x PM",
+    "magnitude": "Gross: Rs 8.5-15.3 Cr in doubt = 1.1-1.9 x materiality",
     "why_this_grade": "The forest lump sum is computed from 106.44 ha while the diversion proposal says 80.65 ha, a difference of Rs 8.5 Cr or more, above the Rs 7.90 Cr materiality, and the statutory forest proposal must carry one area.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.9,
    "requirement": {
@@ -538,7 +538,7 @@
     "magnitude": "Gross: 26.16 ha (163.42-137.26) at about Rs 0.33-0.77 Cr/ha",
     "why_this_grade": "Two land totals differ by 26 to 32 ha and the land cost rests on only one of them, so the land-acquisition provision (Rs 52.69 Cr) and the 3A notifications cannot be traced to one plan.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.9,
    "requirement": {
@@ -729,10 +729,10 @@
     "grade": "Critical",
     "basis": "provisional judgement",
     "consequence_class": "Cost (decision-basis money)",
-    "magnitude": "Gross: Rs 9.87 Cr = 1.25 x PM",
+    "magnitude": "Gross: Rs 9.87 Cr = 1.25 x materiality",
     "why_this_grade": "If the binding Schedule B minimum applies, Rs 9.87 Cr of BC is missing from the estimate, above the Rs 7.90 Cr materiality, and four documents would have to be re-issued.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.85,
    "requirement": {
@@ -1005,10 +1005,10 @@
     "grade": "Major",
     "basis": "provisional judgement",
     "consequence_class": "Cost (decision-basis money)",
-    "magnitude": "Material: Rs 4.09 Cr = 0.52 x PM",
-    "why_this_grade": "Rs 4.09 Cr of the sanctioned total project cost depends on which base is right, which is material (0.25-1 x PM) and sits in the headline figure.",
+    "magnitude": "Material: Rs 4.09 Cr = 0.52 x materiality",
+    "why_this_grade": "Rs 4.09 Cr of the sanctioned total project cost depends on which base is right, which is material (0.25-1 x materiality) and sits in the headline figure.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.95,
    "requirement": {
@@ -1170,7 +1170,7 @@
     "magnitude": "Small money (one PUP Rs 0.18 Cr; one culvert Rs 0.26 Cr) but systemic (6 documents)",
     "why_this_grade": "The register the approver relies on cannot be read off any single document and the figures feed the cost tables, so it must be corrected before appraisal; no redesign is needed.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.95,
    "requirement": {
@@ -1603,7 +1603,7 @@
     "magnitude": "Trivial money (Rs 0.07 Cr civil, Rs 0.10 Cr total) but headline figure; blocks gate item",
     "why_this_grade": "The sanctioned headline cost differs between the DPR and the estimate; the gate item \"cost abstract reconciles to BOQ\" is unmet, which the framework treats as at least Major.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.97,
    "requirement": {
@@ -1876,7 +1876,7 @@
     "magnitude": "Material: compliance flips at 3 curves on the drawing values",
     "why_this_grade": "On the drawings the contractor builds from, three curves exceed the friction limit; the consistent Curve Report shows the right value, so the fix is a drawing correction rather than a redesign (lowered one step from Critical).",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.9,
    "requirement": {
@@ -2015,10 +2015,10 @@
     "grade": "Major",
     "basis": "provisional judgement",
     "consequence_class": "Cost (decision-basis money)",
-    "magnitude": "Small (Rs 1.6-1.8 Cr = 0.20-0.23 x PM), flows into the civil total (Systemic)",
+    "magnitude": "Small (Rs 1.6-1.8 Cr = 0.20-0.23 x materiality), flows into the civil total (Systemic)",
     "why_this_grade": "An unpriced measured item understates the sanctioned civil cost; base Minor, raised one step because it flows into the headline total.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.9,
    "requirement": {
@@ -2099,7 +2099,7 @@
     "magnitude": "cannot be determined (quantity lost)",
     "why_this_grade": "An item of unknown size is missing from the sanctioned cost; the framework treats an unquantified cost cell at Appraisal as Major.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.9,
    "requirement": {
@@ -2180,7 +2180,7 @@
     "magnitude": "Gross relative to the comparison (Rs 479 Cr gap untraceable)",
     "why_this_grade": "The committee is shown a benchmark that the submitted workbook cannot reproduce, so the decision basis for \"cost below normative\" is unsupported.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.9,
    "requirement": {
@@ -2292,7 +2292,7 @@
     "magnitude": "Gross deviation; capped at Major (benchmark comparison)",
     "why_this_grade": "A deviation from an official benchmark cannot exceed Major under the framework; the size (Rs 479 Cr) and missing justification keep it at that cap.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.8,
    "requirement": {
@@ -2353,7 +2353,7 @@
   },
   {
    "id": "F-33",
-   "title": "The 1,180 m slip road at the 121+325 flyover (TCS-13B) is missing from the Schedule B slip-road table; the TCS-13B title also states the wrong side and width",
+   "title": "The 1,180 m slip road at the 121+325 flyover (TCS-13B) is missing from the Schedule B slip-road table; the TCS-13B title also states a different side and width",
    "category": "Cross-document",
    "kind": "single-source verified",
    "description": "TCS Schedule row 7 (120+620-121+800) \"Two-Lane Flyover with 5.50m Slip Road on LHS\"; TCS p20 draws 5500 LHS but its title reads \"7.5 M slip road on R.H.S\"; Lane Configuration H27 = 5.5 prices it. Schedule B p8 slip-road table lists only TCS-13 at 148+250-149+560 (RHS 1,060 m); no row covers 120+620-121+800, so the binding scope omits this slip road.",
@@ -2373,7 +2373,7 @@
     "magnitude": "Small money (about Rs 1.7 Cr) but a binding-scope omission",
     "why_this_grade": "A slip road priced in the estimate is absent from the contract schedule, which would surface as a change of scope after award; base Minor raised one step as it flows into the binding scope.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.85,
    "requirement": {
@@ -2520,7 +2520,7 @@
     "magnitude": "Small money; requirement unmet on almost every sheet",
     "why_this_grade": "A contract-schedule requirement is unmet on 55 sheets and the sign schedule cannot be checked; the drawings must be completed before they are relied on.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.9,
    "requirement": {
@@ -2658,7 +2658,7 @@
     "magnitude": "Gross scope (23.9 km) resting on an unshown case",
     "why_this_grade": "The scope decision for 42 % of the length rests on a figure from the other section; the case must be shown, though the outcome may still support four-laning.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.75,
    "requirement": {
@@ -2736,7 +2736,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - framework gate table (statutory clearance status not stated: Advisory at Draft, Major at Appraisal, Critical at Award)); carried unchanged after re-reading the verification note: Misreading in the original.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.7,
    "requirement": {
@@ -2886,7 +2886,7 @@
    "title": "Existing right-of-way widths and areas do not agree between the main report and Schedule A",
    "category": "Cross-document",
    "kind": "single-source verified",
-   "description": "Main report Table 2-2 says ROW is below 20 m for 13.00 km and 25-40 m for 43.35 km, and Chapter 8 says ROW 'varies between 16 to 40 m'. Schedule A Annexure II (33 continuous rows, 56,355 m) gives widths from 10 m to 50 m; recomputed, only 5.0 km is below 20 m and 34.1 km lies in 25-40 m. Multiplying Schedule A lengths by widths gives about 167.95 ha, against the 122.6518 ha existing ROW used in the land table. Either the ROW table or the land base is wrong.",
+   "description": "Main report Table 2-2 says ROW is below 20 m for 13.00 km and 25-40 m for 43.35 km, and Chapter 8 says ROW 'varies between 16 to 40 m'. Schedule A Annexure II (33 continuous rows, 56,355 m) gives widths from 10 m to 50 m; recomputed, only 5.0 km is below 20 m and 34.1 km lies in 25-40 m. Multiplying Schedule A lengths by widths gives about 167.95 ha, against the 122.6518 ha existing ROW used in the land table. The ROW table and the land base cannot both stand.",
    "origins": [
     {
      "set": "reports_schedules (verified)",
@@ -2903,7 +2903,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - cluster with RS-04 (same root cause); carried unchanged after re-reading the verification note: Schedule A Annexure II re-parsed: 33 rows, 56,355 m, EROW x length = 167.954 ha (vs 122.6518 ha on p46).",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.85,
    "requirement": {
@@ -2994,7 +2994,7 @@
   },
   {
    "id": "F-67",
-   "title": "Economic analysis shows only EIRR 11.55% and a net-benefit figure; no discount rate, B/C, sensitivity cases or FIRR; wrong table cross-reference",
+   "title": "Economic analysis shows only EIRR 11.55% and a net-benefit figure; no discount rate, B/C, sensitivity cases or FIRR; the table cross-reference points to a different table",
    "category": "Technical validation",
    "kind": "single-source verified",
    "description": "Table 13-1 is titled 'EIRR and NPV' but gives only EIRR 11.55%; no NPV, no benefit-cost ratio, no sensitivity (cost +15%, benefits -15%, traffic) and no FIRR/HAM viability analysis are presented. An EIRR near 11-12% is at or below the cut-off commonly used for highway projects, so the absence of sensitivity cases matters. The text also refers to 'Table 12.1 & 12.2', which do not exist (the table is 13-1), and the WPI ratio is shown as 1.375 against 167.50 / 122.00 = 1.373.",
@@ -3014,7 +3014,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - framework gate: appraisal needs a defensible EIRR); carried unchanged after re-reading the verification note: Correction: Table 13-1 (p56) does print cost stream 806.79 Cr, benefit stream 2168.47 Cr and net benefit 1361.69 Cr (2168.47 - 806.79 = 1361.68), so 'no NPV value' overstates; but no discount rate, no.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.7,
    "requirement": {
@@ -3156,7 +3156,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - framework: design-basis class); carried unchanged after re-reading the verification note: Verified: Table 6-8 retains 1 major bridge (p32) while the same page says all existing structures are developed as new; Schedule B 7.3.4 retained-bridge table is 'Nil' (p43) and 7.7 shows 5 major brid.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.7,
    "requirement": {
@@ -3242,7 +3242,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - framework: design-basis traceability, Small magnitude (values intact, labels inverted), Systemic across three documents); carried unchanged after re-reading the verification note: Verified: main p15 text and Table 4-1 'Ch.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.9,
    "requirement": {
@@ -3386,7 +3386,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - framework: design-basis class); carried unchanged after re-reading the verification note: Reproduced independently: with the report's own VDFs (0.02/3.84/7.29/4.50/1.50), LDF 0.75, directional 0.5 and 5% growth, the Netrang count (77, 54, 2, 8, 5 = 146 CVPD) gives 0.0365 MSA in 2026 and 1..",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.8,
    "requirement": {
@@ -3547,7 +3547,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - framework: design-basis class, Small (values plausible for Sagbara stream); carried unchanged after re-reading the verification note: Verified: traffic p131 'conducted near Netrang ...",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.85,
    "requirement": {
@@ -3658,7 +3658,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - framework: design-basis class, Small/Material (compliance depends on an unstated borrow requirement)); carried unchanged after re-reading the verification note: Verified: pavement p126-127 90th percentile CBR 4.60% from FSI<50% samples; p128 two-layer model 500 mm borrow CBR 13% (MR 90.87 MPa) over 4.60% (MR 46.0 MPa) gives 77.80 MPa -> effective CBR 10.16% (.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.75,
    "requirement": {
@@ -3819,9 +3819,9 @@
     "basis": "NHAI-source consequence",
     "consequence_class": null,
     "magnitude": null,
-    "why_this_grade": "Graded in the reports/schedules verification (NHAI-source - PC 10.2.47/2026 para 3(B)(ii), 3(C) (catalog R062/R063) plus Schedule B 'shall be rigid'); carried unchanged after re-reading the verification note: Correction: the original's 'the 6-year life has no stated basis' is wrong - pavement p68 states the basis (MoRTH circular of 03.11.2025 cl.3(C), 'construction period + 6 years') and the circular sets .",
+    "why_this_grade": "Graded in the reports/schedules verification (NHAI-source - PC 10.2.47/2026 para 3(B)(ii), 3(C) (catalog R062/R063) plus Schedule B 'shall be rigid'); carried unchanged after re-reading the verification note: Correction: the original's 'the 6-year life has no stated basis' does not hold - pavement p68 states the basis (MoRTH circular of 03.11.2025 cl.3(C), 'construction period + 6 years') and the circular sets .",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.85,
    "requirement": {
@@ -3987,7 +3987,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - framework example 26: other-project content in a design basis = Major (Critical only if propagation into design is shown)); carried unchanged after re-reading the verification note: Verified: pavement p1 and p6 scope includes 'Padhi-Dahod section of NH-113'; p23 'from Ch.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.85,
    "requirement": {
@@ -4100,7 +4100,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - framework: scope/cost class); carried unchanged after re-reading the verification note: Not in the first review (RS-15 noted counts differ across tables but not that the action columns exceed the inventory).",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.85,
    "requirement": {
@@ -4251,7 +4251,7 @@
     "magnitude": "Trivial",
     "why_this_grade": "A numbering slip that changes no amount; presentation-only defects cannot exceed Minor.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.95,
    "requirement": {
@@ -4359,7 +4359,7 @@
     "magnitude": "Small: location only; quantities unaffected",
     "why_this_grade": "The binding Schedule B and the drawings agree with each other, so the document set shows which value is right and the fix is a text edit; the framework lowers such a conflict by one step.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.9,
    "requirement": {
@@ -4519,7 +4519,7 @@
     "magnitude": "Small",
     "why_this_grade": "Readers can mislocate structures by about 2.2 km, but each document is internally self-consistent and the fix is labelling.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.9,
    "requirement": {
@@ -4726,7 +4726,7 @@
     "magnitude": "Small: radii comply with 100 km/h outside Sch D sections",
     "why_this_grade": "The geometry still meets the 100 km/h minimum radius where Schedule D is silent, so the defect is in the contract listing, which a revision fixes.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.85,
    "requirement": {
@@ -4950,7 +4950,7 @@
     "magnitude": "Trivial: 1.99 m of 56,230 m",
     "why_this_grade": "A two-metre difference changes no quantity of note but should be closed before the alignment is frozen.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.97,
    "requirement": {
@@ -5071,7 +5071,7 @@
     "magnitude": "Trivial (< 0.2 %)",
     "why_this_grade": "The differences are rounding-level and change no decision, but they show figures were re-typed rather than linked.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.95,
    "requirement": {
@@ -5218,7 +5218,7 @@
     "magnitude": "Small",
     "why_this_grade": "The ESZ clearance application needs one length; the difference is explainable by basis but must be stated.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.85,
    "requirement": {
@@ -5368,7 +5368,7 @@
     "magnitude": "Trivial: 1 shelter Rs 0.02 Cr; 2 lay-bye amenities Rs 0.77 Cr",
     "why_this_grade": "The money in doubt is below Rs 1 Cr and the count difference is one shelter.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.85,
    "requirement": {
@@ -5529,7 +5529,7 @@
     "magnitude": "Trivial-Small: below Rs 0.5 Cr",
     "why_this_grade": "Sign quantities are minimums the concessionaire must meet anyway; the effect is a small under-estimate.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.8,
    "requirement": {
@@ -5758,9 +5758,9 @@
     "basis": "provisional judgement",
     "consequence_class": "Cost (decision-basis money)",
     "magnitude": "Small: Rs 1.29 Cr",
-    "why_this_grade": "The credit may be a legitimate reuse saving presented in the wrong item; the money is small and the fix is a restatement.",
+    "why_this_grade": "The credit may be a legitimate reuse saving presented in a different item; the money is small and the fix is a restatement.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.85,
    "requirement": {
@@ -5841,7 +5841,7 @@
     "magnitude": "Small: Rs 1.00 Cr",
     "why_this_grade": "The headline civil cost itself is right (it matches the workbook); only the comparison table is off.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.95,
    "requirement": {
@@ -5916,10 +5916,10 @@
     "grade": "Minor",
     "basis": "provisional judgement",
     "consequence_class": "Cost (decision-basis money)",
-    "magnitude": "Trivial if only labels are wrong; unknown for the facia rate",
-    "why_this_grade": "The toe-wall amount is right in tonnes; the facia unit needs confirmation but no arithmetic error is shown.",
+    "magnitude": "Trivial if only labels differ; unknown for the facia rate",
+    "why_this_grade": "The toe-wall amount is right in tonnes; the facia unit needs confirmation but no arithmetic difference is shown.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.8,
    "requirement": {
@@ -6013,9 +6013,9 @@
     "basis": "provisional judgement",
     "consequence_class": "Presentation only",
     "magnitude": "Trivial (totals unaffected)",
-    "why_this_grade": "None of these cells feeds a total, so they show an unfinished workbook rather than a cost error.",
+    "why_this_grade": "None of these cells feeds a total, so they show an unfinished workbook rather than a cost difference.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.95,
    "requirement": {
@@ -6109,9 +6109,9 @@
     "basis": "provisional judgement",
     "consequence_class": "Cost (decision-basis money)",
     "magnitude": "Trivial (amounts are lump per bridge)",
-    "why_this_grade": "The label does not drive the amounts in the Bridge sheet, so it is a descriptive error.",
+    "why_this_grade": "The label does not drive the amounts in the Bridge sheet, so it is a difference in description.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.9,
    "requirement": {
@@ -6200,7 +6200,7 @@
     "magnitude": "Small: Rs 5.58 Cr unsupported",
     "why_this_grade": "The amount is a reasonable lump but cannot be checked; defining the FOB is a document edit.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.85,
    "requirement": {
@@ -6297,9 +6297,9 @@
     "basis": "provisional judgement",
     "consequence_class": "Scope and extent",
     "magnitude": "Material if 7.5 m were built (about Rs 6.5 Cr), but four documents show 5.5 m",
-    "why_this_grade": "The binding schedule, schedule of TCS, title and estimate agree on 5.5 m, so the drawing is self-evidently wrong and a drafting fix resolves it (lowered one step).",
+    "why_this_grade": "The binding schedule, schedule of TCS, title and estimate agree on 5.5 m, so the drawing differs from all three and a drafting fix resolves it (lowered one step).",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.95,
    "requirement": {
@@ -6468,9 +6468,9 @@
     "basis": "provisional judgement",
     "consequence_class": "Presentation only",
     "magnitude": "Trivial",
-    "why_this_grade": "A title error with the content consistent elsewhere.",
+    "why_this_grade": "A title difference with the content consistent elsewhere.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.95,
    "requirement": {
@@ -6567,9 +6567,9 @@
     "basis": "provisional judgement",
     "consequence_class": "Cost (decision-basis money)",
     "magnitude": "Small: about Rs 1-2 Cr on 790 m",
-    "why_this_grade": "The section is short and the money small; it is a definition error to be closed in the next revision.",
+    "why_this_grade": "The section is short and the money small; it is a definition difference to be closed in the next revision.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.85,
    "requirement": {
@@ -6709,7 +6709,7 @@
     "magnitude": "Small",
     "why_this_grade": "49 = 26 + 23 reconciles the totals; what is missing is one list with chainages.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.85,
    "requirement": {
@@ -6888,7 +6888,7 @@
     "magnitude": "Trivial: Rs 0.20 Cr",
     "why_this_grade": "Below the trivial threshold (Rs 0.40 Cr).",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.95,
    "requirement": {
@@ -6963,7 +6963,7 @@
     "magnitude": "Small",
     "why_this_grade": "A 2 m shoulder difference over 3.4 km is a small quantity effect.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.85,
    "requirement": {
@@ -7036,9 +7036,9 @@
     "basis": "provisional judgement",
     "consequence_class": "Presentation only",
     "magnitude": "Trivial",
-    "why_this_grade": "Numbering errors do not change content but break drawing control.",
+    "why_this_grade": "Numbering differences do not change content but break drawing control.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.8,
    "requirement": {
@@ -7146,7 +7146,7 @@
     "magnitude": "Small",
     "why_this_grade": "The arithmetic slip is trivial; the spacing question depends on a fee rule we could not verify.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.8,
    "requirement": {
@@ -7210,7 +7210,7 @@
     "magnitude": "Trivial",
     "why_this_grade": "Only the per-km normative comparison is affected.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.9,
    "requirement": {
@@ -7291,7 +7291,7 @@
     "magnitude": "Trivial",
     "why_this_grade": "Hidden residual text changes no figure; presentation-only defects cannot exceed Minor.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.8,
    "requirement": {
@@ -7355,7 +7355,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - baseline text); carried unchanged after re-reading the verification note: p42 7.8.6 'No wild animals are recorded in the close vicinity ...",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.8,
    "requirement": {
@@ -7441,7 +7441,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - framework: document inconsistency, no money delta); carried unchanged after re-reading the verification note: Schedule C p21 clause 10 verified ('in accordance with environmental clearance accorded by MoEF&CC'; 'Attach MOEF Mitigation Report in Schedule-D'); Schedule A p15 says EC not required but forest clea.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.8,
    "requirement": {
@@ -7509,7 +7509,7 @@
   },
   {
    "id": "F-64",
-   "title": "Cost build-up: sub-total (C) and total are labelled with the wrong formulas (the amounts themselves reconcile)",
+   "title": "Cost build-up: sub-total (C) and total are labelled with formulas that do not match the table (the amounts themselves reconcile)",
    "category": "Arithmetic",
    "kind": "single-source verified",
    "description": "Table 10-1 p52: sub-total (C) is labelled '(A+ii+iii+iv)' but its amount equals B+ii+iii+iv; the total is labelled '(B+C+D+E)' but its amount equals C+D+E (Rs 1 higher, rounding). The amounts reconcile under the corrected labels; as printed the labels would give Rs 9,13,15,73,606 for C and Rs 22,44,38,68,454 for the total.",
@@ -7527,9 +7527,9 @@
     "basis": "provisional judgement",
     "consequence_class": null,
     "magnitude": null,
-    "why_this_grade": "Graded in the reports/schedules verification (provisional - framework: label error, no amount in doubt); carried unchanged after re-reading the verification note: Arithmetic reproduced: B = 9,91,70,36,090; C stated 10,64,43,41,823 = B+ii+iii+iv (not A+ii+iii+iv = 9,13,15,73,606); total stated 12,52,68,32,365 = C+D+E (Rs 1 above 12,52,68,32,364; B+C+D+E would be.",
+    "why_this_grade": "Graded in the reports/schedules verification (provisional - framework: label difference, no amount in doubt); carried unchanged after re-reading the verification note: Arithmetic reproduced: B = 9,91,70,36,090; C stated 10,64,43,41,823 = B+ii+iii+iv (not A+ii+iii+iv = 9,13,15,73,606); total stated 12,52,68,32,365 = C+D+E (Rs 1 above 12,52,68,32,364; B+C+D+E would be.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.9,
    "requirement": {
@@ -7642,7 +7642,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - label mismatch verified (Minor)); carried unchanged after re-reading the verification note: Verified GST row = 18% x A (1,51,27,68,217) where A includes utility shifting and labour cess.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.6,
    "requirement": {
@@ -7713,7 +7713,7 @@
    "title": "Cumulative 72.72 MSA covers 21 years (2028-2048) but is described as the 20-year design traffic",
    "category": "Arithmetic",
    "kind": "single-source verified",
-   "description": "Table 5-1 (pavement report) and Table 8-1 (traffic report) start the cumulative column in 2028 (2.03 MSA) and the 72.72 MSA total appears against 2048. That is 21 annual terms; the 20-year cumulative (2028-2047) is 67.30 MSA. Main Table 4-6 reports 72.72 MSA as the 20-year value. The adopted 75 MSA is higher than either, and Schedule B requires a minimum of 75 MSA, so the crust is not unsafe, but the stated basis is wrong.",
+   "description": "Table 5-1 (pavement report) and Table 8-1 (traffic report) start the cumulative column in 2028 (2.03 MSA) and the 72.72 MSA total appears against 2048. That is 21 annual terms; the 20-year cumulative (2028-2047) is 67.30 MSA. Main Table 4-6 reports 72.72 MSA as the 20-year value. The adopted 75 MSA is higher than either, and Schedule B requires a minimum of 75 MSA, so the crust is not unsafe, but the stated basis does not match the tables.",
    "origins": [
     {
      "set": "reports_schedules (verified)",
@@ -7730,7 +7730,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (catalog R039 (20-year design period) + framework: Trivial (no compliance effect, 75 MSA >= both figures)); carried unchanged after re-reading the verification note: Re-added annual MSA from pavement Table 5-1 (p21-22; the 2047/2048 rows are on pdf p22): sum 2028-2047 = 67.30 (20 terms) and 2028-2048 = 72.71/72.72 (21 terms).",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.95,
    "requirement": {
@@ -7872,7 +7872,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - framework: Trivial-Small); carried unchanged after re-reading the verification note: Confirmed: traffic p134 Table 7-1 headings LCV, Bus carry 6.528, 0.017 whereas the Annexure sheets (p137, p142) show the 112-vehicle LCV sheet = 0.017 and bus (63 vehicles) = 6.528, and main Table 4-4.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.85,
    "requirement": {
@@ -7960,7 +7960,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - framework: Small); carried unchanged after re-reading the verification note: Traffic p135 Table 7-2: 0.72/13.16/10.05/10.29/65.78 (115-125 down to <85 kN, sums 100.00); pavement p44 Table 7-4: 0.24 (125-135)/1.67/11.96/10.05/10.29/65.79 (sums 100.00).",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.85,
    "requirement": {
@@ -8050,7 +8050,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - presentation, cap Minor); carried unchanged after re-reading the verification note: Verified: traffic p5 '7th March 2026 to 14th March 2026'; p12/p19 'Survey Date 7th January to 14th March 2026'; p19 'three-days' with seven daily totals; p8 'IRC:106-1990' vs p15 'IRC:64-1990 (Table:1.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.8,
    "requirement": {
@@ -8159,9 +8159,9 @@
     "basis": "standard shall clause",
     "consequence_class": null,
     "magnitude": null,
-    "why_this_grade": "Graded in the reports/schedules verification (provisional - text error); carried unchanged after re-reading the verification note: Verified: main p18 says growth derived 'by regression of vehicles of Assam'; the pavement report (p113-122) uses Gujarat registrations (2011-2019) and elasticity growth of 4.57% (2026-30) falling to 2.",
+    "why_this_grade": "Graded in the reports/schedules verification (provisional - text difference); carried unchanged after re-reading the verification note: Verified: main p18 says growth derived 'by regression of vehicles of Assam'; the pavement report (p113-122) uses Gujarat registrations (2011-2019) and elasticity growth of 4.57% (2026-30) falling to 2.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.8,
    "requirement": {
@@ -8252,7 +8252,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - presentation); carried unchanged after re-reading the verification note: Main p30 'Table 4.3' cross-reference verified (table is 5-3); pavement p127 shows CBR up to 24.3 at 173+000 and main p24 lists CBR up to 20.3 at 157+000.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.7,
    "requirement": {
@@ -8338,7 +8338,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - framework: Trivial, R0 self-evident); carried unchanged after re-reading the verification note: Schedule B p48 row 1: 370 + 370 shows total 540 (should be 740); LHS 6,470 and RHS 4,995 recompute exactly; the printed row totals sum to 11,265 while the printed grand total 11,465 = 6,470 + 4,995 (c.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.95,
    "requirement": {
@@ -8406,7 +8406,7 @@
   },
   {
    "id": "F-83",
-   "title": "Schedule B slip-road and service-road tables have row errors",
+   "title": "Schedule B slip-road and service-road tables have rows that differ from each other",
    "category": "Arithmetic",
    "kind": "single-source verified",
    "description": "In the slip-road table, row 10 (148+250-149+560) shows 1060 m on one side against a chainage span of 1310 m, and row 20 (truck lay-bye 144+700-145+100) shows RHS 400 but total 450. In the service-road table the paved width of row 6 reads '285' instead of 5.50, and row 5 (158+600-158+920) is one-sided whereas the separator table lists 320 m on both sides; 120+200-120+620 (420 m, TCS-11B) appears in the separator table and TCS list but not in the service-road list. Toll-plaza service roads of Schedule C (140+840-141+840) are not in this list. Cross-check with the TCS Schedule (verifier addition): Schedule B slip-road row 9 runs 146+660-147+740 (1,080 m each side) where the TCS Schedule row 79 and the estimate have TCS-8A at 146+660-147+640 (980 m; 147+640-148+060 is TCS-3 bypass); row 10 \"148+250 to 149+560\" states 1,060 m although the span is 1,310 m (TCS Schedule TCS-13A 148+500-149+560 = 1,060 m).",
@@ -8426,7 +8426,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - framework: Trivial-Small, local); carried unchanged after re-reading the verification note: Verified (Schedule B p7-8): service-road row 6 (161+145-161+430) shows '285' in the paved-width column; slip-road row 10 (148+250-149+560, TCS-13) shows 1,060 m vs a 1,310 m span (may reflect a struct.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.75,
    "requirement": {
@@ -8592,7 +8592,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - framework: Trivial, R0); carried unchanged after re-reading the verification note: Re-parsed Schedule B p49-55: 259 consecutive rows, every row length equals its chainage difference, sum 29,163 m vs printed 29,160 m..",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.95,
    "requirement": {
@@ -8653,7 +8653,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - framework: Trivial); carried unchanged after re-reading the verification note: Re-parsed Schedule C p21-23: 69 rows, lengths sum 30,380 m (printed), trees 4,050 (printed 4,051), each row = length/7.5.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.9,
    "requirement": {
@@ -8714,7 +8714,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - framework: Trivial); carried unchanged after re-reading the verification note: 14 rows each equal to chainage difference; sum 24,756 m vs printed 24,760 m..",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.95,
    "requirement": {
@@ -8777,7 +8777,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - framework: Small, local count/format); carried unchanged after re-reading the verification note: Correction on the 990 m point: Schedule A p6 carriageway table has six rows including 174+940-175+100 (160 m, '7.0 + 7.0') and 150+070-174+940 (24,870 m), so 830 + 160 = 990 m is consistent with Sched.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.85,
    "requirement": {
@@ -8888,7 +8888,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - framework: contractual boilerplate conflict, resolvable); carried unchanged after re-reading the verification note: Schedule D p1 cl.2(a) names IRC:SP:73-2018 (two-laning) as 'the manual'; Annexure-I p2 names IRC:SP:84-2019 (four-laning).",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.85,
    "requirement": {
@@ -8979,9 +8979,9 @@
     "basis": "standard shall clause",
     "consequence_class": "Scope and extent",
     "magnitude": "not converted (basis differs)",
-    "why_this_grade": "The comparison mixes existing ROW, realignment land and PROW, and the standard edition in hand is not the one the project cites, so it is a prompt for the land team, not a proven error.",
+    "why_this_grade": "The comparison mixes existing ROW, realignment land and PROW, and the standard edition in hand is not the one the project cites, so it is a prompt for the land team, not a proven difference.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.6,
    "requirement": {
@@ -9099,7 +9099,7 @@
     "magnitude": "cannot be determined (crosswalk-based matching)",
     "why_this_grade": "The gap is found through a fitted existing-to-design crosswalk with tens of metres of residual, so it needs a human check of the sheets before it is called a defect.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.55,
    "requirement": {
@@ -9214,9 +9214,9 @@
     "basis": "provisional judgement",
     "consequence_class": "Presentation only",
     "magnitude": "Trivial",
-    "why_this_grade": "Dates alone prove no content error; it is a prompt to confirm that the RFD reflects the latest TCS and structures.",
+    "why_this_grade": "Dates alone prove no content difference; it is a prompt to confirm that the RFD reflects the latest TCS and structures.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.9,
    "requirement": {
@@ -9406,9 +9406,9 @@
     "basis": "provisional judgement",
     "consequence_class": "Presentation only",
     "magnitude": "Trivial for the skew bridges (geometrically consistent)",
-    "why_this_grade": "The skew-bridge spans are consistent once the convention is known; the minor-bridge arrangements need confirmation, not proven wrong.",
+    "why_this_grade": "The skew-bridge spans are consistent once the convention is known; the minor-bridge arrangements need confirmation, not shown to differ.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.8,
    "requirement": {
@@ -9574,9 +9574,9 @@
     "basis": "standard shall clause",
     "consequence_class": "Safety / design basis",
     "magnitude": "cannot be determined (edition)",
-    "why_this_grade": "On the 2014 text the four curves are non-compliant, but the 2019 edition the project cites could not be checked, so it is a prompt for the design reviewer.",
+    "why_this_grade": "On the 2014 text the four curves fall below the minimum, but the 2019 edition the project cites could not be checked, so it is a prompt for the design reviewer.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.6,
    "requirement": {
@@ -9657,7 +9657,7 @@
     "magnitude": "Trivial",
     "why_this_grade": "No standard in hand requires one scale; it is a usability prompt.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.9,
    "requirement": {
@@ -9765,7 +9765,7 @@
     "magnitude": "not determined",
     "why_this_grade": "No verified rule for minimum intermediate tangent was available.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.8,
    "requirement": {
@@ -9816,7 +9816,7 @@
     "magnitude": "Small (0.004 % over limiting)",
     "why_this_grade": "The exceedance of the limiting gradient is at rounding level and the edition in hand is not the project's.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.8,
    "requirement": {
@@ -9867,7 +9867,7 @@
     "magnitude": "Trivial",
     "why_this_grade": "The shortfall depends on the C value assumed and the software check passes.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.7,
    "requirement": {
@@ -9916,9 +9916,9 @@
     "basis": "provisional judgement",
     "consequence_class": "Cost (decision-basis money)",
     "magnitude": "not determined",
-    "why_this_grade": "A rock percentage without a source is a prompt to check, not a proven error.",
+    "why_this_grade": "A rock percentage without a source is a prompt to check, not a proven difference.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.75,
    "requirement": {
@@ -9964,7 +9964,7 @@
   },
   {
    "id": "F-49",
-   "title": "Hidden Curve Report sheets REF1 and e% carry superseded TCS mapping and #N/A / #VALUE! errors",
+   "title": "Hidden Curve Report sheets REF1 and e% carry superseded TCS mapping and #N/A / #VALUE! cell results",
    "category": "Consistency",
    "kind": "single-source verified",
    "description": "REF1 maps 116+670-119+210 to TCS-1 (paved width 9) whereas the TCS Schedule has TCS-12 at 117+240-118+850; 29 #N/A in REF1, 22 #N/A and 1 #VALUE! in e%.",
@@ -9984,7 +9984,7 @@
     "magnitude": "Trivial",
     "why_this_grade": "Hidden sheets feed no visible figure that we found.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.8,
    "requirement": {
@@ -10050,7 +10050,7 @@
     "magnitude": "Trivial",
     "why_this_grade": "The proven consequence is captured in F-23; on its own this is housekeeping.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.85,
    "requirement": {
@@ -10101,7 +10101,7 @@
     "magnitude": "Trivial",
     "why_this_grade": "The junction item is small (Rs 2.78 Cr) and the thickness may be adequate for minor roads.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.8,
    "requirement": {
@@ -10165,9 +10165,9 @@
     "basis": "provisional judgement",
     "consequence_class": "Presentation only",
     "magnitude": "Trivial",
-    "why_this_grade": "A wider PROW than the built elements is not itself an error.",
+    "why_this_grade": "A wider PROW than the built elements is not itself a difference between documents.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.6,
    "requirement": {
@@ -10234,7 +10234,7 @@
     "magnitude": "cannot be determined (edition)",
     "why_this_grade": "The 2014 text requires 2.0 m, but the project's 2019 edition could not be checked.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.6,
    "requirement": {
@@ -10316,7 +10316,7 @@
     "magnitude": "Small",
     "why_this_grade": "\"Not needed\" is not a prohibition; local severance may justify them, so this is value-engineering advice.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.7,
    "requirement": {
@@ -10406,7 +10406,7 @@
     "magnitude": "cannot be determined (edition and later circulars)",
     "why_this_grade": "Schedule B cites a later IRC document for the narrow median and the edition in hand may be superseded.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.5,
    "requirement": {
@@ -10483,7 +10483,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - benchmark/currency not verifiable); carried unchanged after re-reading the verification note: p51 'SoR ...",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.7,
    "requirement": {
@@ -10571,7 +10571,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (provisional - sampling adequacy is a judgement); carried unchanged after re-reading the verification note: Reproduced: two ATCC stations of 7 days each; SCF column in main Table 4-3 is 1 for all classes (no seasonal adjustment); TMC chainages 123+410, 149+880, 151+170, 165+140 (main Table 4-1) vs major jun.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.7,
    "requirement": {
@@ -10662,7 +10662,7 @@
     "magnitude": null,
     "why_this_grade": "Graded in the reports/schedules verification (NHAI-source (PC 11.128/2026) but applicability depends on an unknown bid date, so Advisory); carried unchanged after re-reading the verification note: Version gate only; not a defect of the draft as dated.",
     "stage": "DPR appraisal",
-    "materiality": "PM = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
+    "materiality": "Materiality = 1% of civil cost = Rs 7.90 Cr (BOQ RECAP (HAM) C21 Rs 790.08 Cr)"
    },
    "confidence": 0.6,
    "requirement": {

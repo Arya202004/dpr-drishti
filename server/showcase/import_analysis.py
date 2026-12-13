@@ -48,7 +48,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 DEFAULT_OUT = HERE / "nh753b.json"
 SHOWCASE_ID = "753b2026a1"
 SCHEMA = "v2"
-VERSION = 3
+VERSION = 4
 
 #: Keywords that place an observation in the environment volume (Joint Advisor scope; ROLES_AND_TRAIL R5).
 _ENV = re.compile(r"\b(forest|wildlife|sanctuary|tree|trees|felling|environment\w*|plantation|CRZ|EC|clearance)\b", re.I)

@@ -334,7 +334,10 @@ def test_overview_bundle_is_small_and_leaves_the_full_bundle_intact(client):
         assert ("refs" in o) == (o["id"] in ids) and (o["id"] not in ids or o["refs"] == f["refs"])
     for k in full.json:  # everything else is the same
         if k != "observations":
-            assert slim.json[k] == full.json[k]
+            a, b = slim.json[k], full.json[k]
+            if isinstance(a, dict) and "checked_at_utc" in a:  # a clock stamp that may tick between the two requests
+                a, b = {x: y for x, y in a.items() if x != "checked_at_utc"}, {x: y for x, y in b.items() if x != "checked_at_utc"}
+            assert a == b, k
     again = client.get(f"/api/v2/reviews/{rid}", headers=h)  # a slim request did not change what the full one returns
     from server import httpcache
 

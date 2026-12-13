@@ -16,28 +16,39 @@
  *   onShow(view, s)   link handler for "Show on"         onSelect(s)  select a nearby structure (ENT-07)
  *   mapNote  show the position note (ENT-09)            children  extra content (3D close-up)
  */
+import { Ch, ObsLink } from "../../app/components";
 import { chainage, metres } from "../../app/format";
-import { Ch, ObsLink, RefLink, StateWords } from "./parts";
+import { gradeOf } from "../../app/grades";
+import { t } from "../../app/i18n";
+import { RefLink, StateWords } from "./parts";
 
 const BASIS_DOC = { schB: "Sch B", boq: "BOQ", pnp: "PnP", dpr: "DPR" };
-const VIEW_WORDS = { line: "Line Diagram", map: "Map", "3d": "3D view", sheet: "Sheet" };
+const VIEW_IDS = { line: "COR-05l", map: "COR-05m", "3d": "COR-05p", sheet: "COR-05s" };
 
-/** Rows of the sources list: one per document, with the chainage it gives and how it compares. */
+/**
+ * Rows of the sources list: one per document, with the chainage it gives and how it compares.
+ * @param {object} s  structure row of the corridor payload
+ * @returns {object[]} the `src` rows with `differs` and a `note` ("70 m from Sch B", "existing chainage", "")
+ */
 export function sourceRows(s) {
-  const base = BASIS_DOC[s.basis] || "the design chainage";
+  const base = BASIS_DOC[s.basis] || t("STC-09d");
   return s.src.map(x => {
     const delta = s.m != null && x.m != null && x.facet === "proposed" ? x.m - s.m : null;
     const differs = delta != null && Math.abs(delta) > 2;
-    return { ...x, differs, note: differs ? `${metres(Math.abs(delta))} from ${base}` : x.facet === "existing" ? "existing chainage" : "" };
+    return { ...x, differs, note: differs ? t("STC-09", { d: metres(Math.abs(delta)), base }) : x.facet === "existing" ? t("STC-10") : "" };
   });
 }
 
+/**
+ * The structure card (see module header for the props).
+ * @returns {JSX.Element|null}
+ */
 export default function StructureCard({ s, data, ix, rid, compact = false, kicker, showOn = [], onShow, onSelect, mapNote = false, children }) {
   if (!s) return null;
   const rows = sourceRows(s);
   const obs = s.obs.map(id => ix.obs.get(id)).filter(Boolean);
   const near = s.near.map(id => id && ix.byId.get(id)).filter(Boolean);
-  const meta = [s.prop, s.flags.includes("SPAN_DIFFERS") ? "size differs between documents" : null].filter(Boolean);
+  const meta = [s.prop, s.flags.includes("SPAN_DIFFERS") ? t("STC-08") : null].filter(Boolean);
   const err = s.geo && s.geo[2];
   return (
     <div className={`cor-card${compact ? " cor-card--compact" : ""}`} data-structure={s.id}>
@@ -47,35 +58,35 @@ export default function StructureCard({ s, data, ix, rid, compact = false, kicke
       </h3>
       <div className="cor-card__state"><StateWords state={s.st} label={s.al} /></div>
       {meta.length ? <div className="cor-card__meta">{meta.join(" · ")}</div> : null}
-      {s.unplaced ? <div className="cor-card__meta">Not placed: {s.unplaced}.</div> : null}
+      {s.unplaced ? <div className="cor-card__meta">{t("STC-07", { reason: s.unplaced })}</div> : null}
       <table className="cor-src">
-        <caption className="visually-hidden">Chainage given by each document</caption>
+        <caption className="visually-hidden">{t("STC-01")}</caption>
         <tbody>
           {(compact ? rows.slice(0, 4) : rows).map(r => (
             <tr key={r.ref}>
               <th scope="row">{r.doc}</th>
-              <td><Ch m={r.m} existing={r.facet === "existing"} className={r.differs ? "cor-ch--diff" : ""} /></td>
+              <td><Ch m={r.m} existing={r.facet === "existing"} className={r.differs ? "ch--diff" : ""} /></td>
               <td className="cor-src__note">{r.note}</td>
               {compact ? null : <td className="cor-src__ref"><RefLink refs={data.refs} id={r.ref} short /></td>}
             </tr>
           ))}
           {s.silent.map(d => (
-            <tr key={`silent-${d}`}><th scope="row">{d}</th><td colSpan={compact ? 2 : 3} className="cor-src__note">not found</td></tr>
+            <tr key={`silent-${d}`}><th scope="row">{d}</th><td colSpan={compact ? 2 : 3} className="cor-src__note">{t("STC-02")}</td></tr>
           ))}
         </tbody>
       </table>
       {compact ? (
-        obs.length ? <div className="cor-card__meta">Observations on this structure: {obs.map(o => o.id).join(", ")}</div> : null
+        obs.length ? <div className="cor-card__meta">{t("STC-03c", { ids: obs.map(o => o.id).join(", ") })}</div> : null
       ) : (
         <>
           {children}
           <div className="cor-card__line">
-            <span className="cor-card__lbl">Observations on this structure: {obs.length}</span>
-            {obs.map(o => <ObsLink key={o.id} rid={rid} o={o} />)}
+            <span className="cor-card__lbl">{t("STC-03", { n: obs.length })}</span>
+            {obs.map(o => <ObsLink key={o.id} rid={rid} id={o.id} grade={gradeOf(o)} title={o.title} />)}
           </div>
           {near.length ? (
             <div className="cor-card__line">
-              <span className="cor-card__lbl">Nearby:</span>
+              <span className="cor-card__lbl">{t("STC-04")}</span>
               {near.map(n => (
                 <button key={n.id} type="button" className="btn btn-link" onClick={() => onSelect && onSelect(n)}>
                   {n.label} {chainage(n.m)} ({metres(Math.abs(n.m - s.m))})
@@ -83,11 +94,11 @@ export default function StructureCard({ s, data, ix, rid, compact = false, kicke
               ))}
             </div>
           ) : null}
-          {mapNote && err > 15 ? <div className="cor-card__meta">Position derived from chainage, accurate to about {metres(Math.round(err))}.</div> : null}
+          {mapNote && err > 15 ? <div className="cor-card__meta">{t("STC-05", { d: metres(Math.round(err)) })}</div> : null}
           {showOn.length ? (
             <div className="cor-card__line">
-              <span className="cor-card__lbl">Show on:</span>
-              {showOn.map(v => <button key={v} type="button" className="btn btn-link" onClick={() => onShow && onShow(v, s)}>{VIEW_WORDS[v]}</button>)}
+              <span className="cor-card__lbl">{t("STC-06")}</span>
+              {showOn.map(v => <button key={v} type="button" className="btn btn-link" onClick={() => onShow && onShow(v, s)}>{t(VIEW_IDS[v])}</button>)}
             </div>
           ) : null}
         </>

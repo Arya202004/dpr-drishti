@@ -148,31 +148,13 @@ def test_retention_keeps_pinned_and_recent(tmp_path, monkeypatch):
     assert res["runs_removed"] >= 3
 
 
-def test_showcase_listed_first_and_marked_rules_only(client):
-    items = client.get("/api/history?kind=dpr").json["items"]
-    sc = [i for i in items if i["showcase"]]
-    assert len(sc) >= 2 and all(i["pinned"] for i in sc)  # AI flag is whatever each snapshot honestly states
-    assert items[0]["pinned"]  # pinned first
-    assert showcase.install() == []  # idempotent: already installed by create_app()
-
-
 def test_showcase_install_is_idempotent_and_never_pruned(tmp_path, monkeypatch):
     _isolated_store(tmp_path, monkeypatch)
     first = showcase.install()
-    assert len(first) >= 2 and showcase.install() == []
+    assert first == ["753b2026a1"] and showcase.install() == []
     res = retention.prune(keep_runs=0, max_mb=100000)
     assert res["runs_removed"] == 0
     assert all((tmp_path / "runs" / f"{rid}.json").exists() for rid in first)
-
-
-def test_showcase_pages_and_map_work(client):
-    run = client.get("/api/runs/0a11ca5e01").json
-    assert run["showcase"] and run["showcase_note"]
-    e = run["findings"][0]["evidence"][0]
-    assert client.post("/api/page", json={"docid": e["docid"], "page": e["page"]}).status_code == 200
-    assert client.get("/api/runs/0a11ca5e01/alignment").json["available"] is True
-    wf = client.get("/api/runs/0a11ca5e02").json
-    assert wf["approval"]["current"] == 2 and len(wf["approval"]["log"]) == 2
 
 
 def test_history_kinds_and_flags(client, demo_rid):
@@ -182,7 +164,6 @@ def test_history_kinds_and_flags(client, demo_rid):
     one = next(i for i in client.get("/api/history?kind=dpr").json["items"] if i["id"] == demo_rid)
     assert one["ai_used"] is False and one["ai_state_at_run"] == "off" or one["ai_state_at_run"] in ("ok", "degraded")
     assert {"title", "created", "verdict", "counts", "total", "pinned", "showcase"} <= set(one)
-    assert history.recent("alignment", limit=1)
 
 
 def test_ai_used_true_after_explanation(client, fresh_rid):

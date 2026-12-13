@@ -28,10 +28,10 @@ os.environ["DRISHTI_ALLOW_HEADER_AUTH"] = "1"  # legacy header identity for the 
 os.environ["RATE_LIMIT_SCALE"] = "50"  # the suite hammers the API; test_security restores real limits
 os.environ["DRISHTI_SECRET"] = "test-secret-not-for-production"
 
-HEADERS_L1 = {"X-Officer": "piu-manager", "X-Officer-Name": "Test Officer One"}
-HEADERS_L2 = {"X-Officer": "ro-regional-officer-cgm-gm", "X-Officer-Name": "Test Officer Two"}
-HEADERS_L3 = {"X-Officer": "hq-gm-cgm-tech", "X-Officer-Name": "Test Officer Three"}
-HEADERS_L4 = {"X-Officer": "apex-chairman", "X-Officer-Name": "Test Chairman"}
+HEADERS_L1 = {"X-Officer": "piu-pd", "X-Officer-Name": "Test Officer One"}
+HEADERS_L2 = {"X-Officer": "ro-ro", "X-Officer-Name": "Test Officer Two"}
+HEADERS_L3 = {"X-Officer": "hq-td", "X-Officer-Name": "Test Officer Three"}
+HEADERS_L4 = {"X-Officer": "l4-member", "X-Officer-Name": "Test Chairman"}
 
 
 #: One person (one browser) signing in under several roles: the visitor id is what makes the runs theirs.

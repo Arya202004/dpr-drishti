@@ -21,7 +21,7 @@ import pytest
 from server import approval, auth, config, ratelimit
 from tests.conftest import HEADERS_L1, VISITOR, make_demo_run, token_headers, wait_job
 
-L1, L2, L3, L4 = "piu-manager", "ro-regional-officer-cgm-gm", "hq-gm-cgm-tech", "apex-chairman"
+L1, L2, L3, L4 = "piu-pd", "ro-ro", "hq-td", "l4-member"
 
 
 @pytest.fixture(autouse=True)
@@ -80,7 +80,6 @@ def test_login_returns_signed_expiring_token(client):
     ("post", "/api/runs/{rid}/approval/forward"),
     ("delete", "/api/runs/{rid}"),
     ("post", "/api/verify"),
-    ("post", "/api/approval/seed-sample"),
 ])
 def test_mutating_routes_require_a_token(client, rid, method, path):
     r = getattr(client, method)(path.format(rid=rid), json={})
@@ -193,25 +192,24 @@ def test_override_needs_conditions_and_written_rationale_and_is_logged(client, r
     assert client.get(f"/api/runs/{rid}/approval/timeline", headers=login(client)).json["log_integrity"]["ok"] is True
 
 
-def test_dismissing_critical_needs_a_reason_and_surfaces_second_look(client, rid):
+def test_dismissing_needs_a_reason_code_and_text_for_every_grade(client, rid):
+    """ROLES_AND_TRAIL 4.2: dismiss needs code + text for all severities, also in a batch (no "bulk decision")."""
     h = login(client, L1)
-    crit = next(f["id"] for f in client.get(f"/api/runs/{rid}", headers=login(client)).json["findings"] if f["severity"] == "Critical")
-    r = client.patch(f"/api/runs/{rid}/findings/{crit}", headers=h, json={"decision": "dismiss"})
-    assert r.status_code == 400 and r.json["code"] == "note_required"
-    bulk = client.post(f"/api/runs/{rid}/findings/bulk", headers=h, json={"ids": [crit], "decision": "dismiss"})
-    assert bulk.status_code == 400 and bulk.json["code"] == "note_required"
-    assert client.patch(f"/api/runs/{rid}/findings/{crit}", headers=h, json={"decision": "dismiss", "note": "duplicate of OBS-009"}).json["second_look"] is True
+    fs = client.get(f"/api/runs/{rid}", headers=login(client)).json["findings"]
+    crit = next(f["id"] for f in fs if f["severity"] == "Critical")
+    minors = [f["id"] for f in fs if f["severity"] in ("Minor", "Advisory")][:3]
+    r = client.patch(f"/api/runs/{rid}/findings/{crit}", headers=h, json={"decision": "dismiss", "note": "duplicate of OBS-009"})
+    assert r.status_code == 400 and r.json["code"] == "note_required"  # no reason code
+    for body in ({"ids": minors, "decision": "dismiss"}, {"ids": minors, "decision": "dismiss", "reason_code": "DIS-06", "note": "short"}):
+        bulk = client.post(f"/api/runs/{rid}/findings/bulk", headers=h, json=body)
+        assert bulk.status_code == 400 and bulk.json["code"] == "note_required"
+    assert client.post(f"/api/runs/{rid}/findings/bulk", headers=h, json={"ids": minors, "decision": "dismiss", "reason_code": "DIS-02", "note": "not applicable at this stage"}).json["updated"] == 3
+    ok = client.patch(f"/api/runs/{rid}/findings/{crit}", headers=h, json={"decision": "dismiss", "reason_code": "DIS-04", "note": "duplicate of OBS-009"})
+    assert ok.json["second_look"] is True
     b2 = client.get(f"/api/runs/{rid}/approval/brief?level=2", headers=login(client)).json
     assert any(x["id"] == crit and x["label"].startswith("Dismissed") for x in b2["second_look"])
-    assert client.get("/api/approval/queue?level=1", headers=login(client)).json["items"]
     item = next(i for i in client.get("/api/approval/queue?level=1", headers=login(client)).json["items"] if i["run_id"] == rid)
     assert item["second_look"] == 1
-
-
-def test_minor_bulk_dismiss_needs_no_note(client, rid):
-    h = login(client, L1)
-    minors = [f["id"] for f in client.get(f"/api/runs/{rid}", headers=login(client)).json["findings"] if f["severity"] in ("Minor", "Advisory")][:3]
-    assert client.post(f"/api/runs/{rid}/findings/bulk", headers=h, json={"ids": minors, "decision": "dismiss"}).status_code == 200
 
 
 # ------------------------------------------------------------------ rate limits
@@ -360,33 +358,14 @@ def test_csv_export_exists_and_neutralises_formulas(client, rid):
     assert "'=HYPERLINK" in out
 
 
-# ------------------------------------------------------------------ sample + seeding
-def test_demo_gives_each_owner_one_editable_copy_unless_new_is_requested(client):
+# ------------------------------------------------------------------ sample
+def test_demo_runs_the_pipeline_for_its_owner(client):
     h = login(client, L1)
-    first = wait_job(client, client.post("/api/demo", headers=h).json["job"])["result"]
-    again = wait_job(client, client.post("/api/demo", headers=h).json["job"])["result"]
-    assert first["reused"] is True and again["reused"] is True and again["run_id"] == first["run_id"]
-    mine = client.get(f"/api/runs/{first['run_id']}", headers=h).json
+    first = wait_job(client, client.post("/api/demo", headers=h).json["job"])["result"]["run_id"]
+    mine = client.get(f"/api/runs/{first}", headers=h).json
     assert not mine.get("showcase") and not mine.get("pinned") and mine["owner_key"] == VISITOR
     other = token_headers(client, L1, "Another Judge", visitor="b2" * 16)
-    theirs = wait_job(client, client.post("/api/demo", headers=other).json["job"])["result"]["run_id"]
-    assert theirs != first["run_id"]
-    assert client.get(f"/api/runs/{first['run_id']}", headers=other).status_code == 404
-    forced = wait_job(client, client.post("/api/demo", headers=h, json={"new": True}).json["job"])["result"]["run_id"]
-    assert forced != first["run_id"]
-
-
-def test_seed_sample_is_idempotent_and_lands_in_the_officers_queue(client):
-    h = login(client, L3, "Seed Tester")
-    a = client.post("/api/approval/seed-sample", headers=h).json
-    b = client.post("/api/approval/seed-sample", headers=h).json
-    assert a["created"] is True and b["created"] is False and a["run_id"] == b["run_id"] and a["level"] == 3
-    q = client.get("/api/approval/queue?level=3", headers=h).json["items"]
-    assert any(i["run_id"] == a["run_id"] and i["seeded"] for i in q)
-    other = client.get("/api/approval/queue?level=3", headers=token_headers(client, "hq-domain-expert", "Someone Else", visitor="c3" * 16)).json["items"]
-    assert all(i["run_id"] != a["run_id"] for i in other)
-    assert client.get(f"/api/runs/{a['run_id']}/approval/timeline", headers=h).json["log_integrity"]["ok"] is True
-    assert all(i["id"] != a["run_id"] for i in client.get("/api/history?kind=all&limit=100", headers=h).json["items"])
+    assert client.get(f"/api/runs/{first}", headers=other).status_code == 404
 
 
 # ------------------------------------------------------------------ AI privacy and economy

@@ -16,9 +16,8 @@ from server import access, auth, config, ratelimit
 from server.llm import allowance
 from tests.conftest import VISITOR, make_demo_run, token_headers, wait_job
 
-L1, L2, L3, L4 = "piu-manager", "ro-regional-officer-cgm-gm", "hq-gm-cgm-tech", "apex-chairman"
+L1, L2, L3, L4 = "piu-pd", "ro-ro", "hq-td", "l4-member"
 OTHER = "b2" * 16
-SHOWCASE_FULL, SHOWCASE_FLOW = "0a11ca5e01", "0a11ca5e02"
 
 
 @pytest.fixture(autouse=True)
@@ -69,16 +68,16 @@ def test_owner_reads_decides_and_deletes(client, me):
     rid = make_demo_run(client, me)
     assert client.get(f"/api/runs/{rid}", headers=me).status_code == 200
     assert client.patch(f"/api/runs/{rid}/findings/OBS-001", headers=me, json={"decision": "accept"}).status_code == 200
-    assert client.delete(f"/api/runs/{rid}", headers=me).status_code == 200
-    assert client.get(f"/api/runs/{rid}", headers=me).status_code == 404
+    assert client.delete(f"/api/runs/{rid}", headers=me).json["archived"] is True  # archived, never deleted
+    assert rid not in {x["id"] for x in client.get("/api/runs", headers=me).json}
 
 
-def test_lists_show_showcase_to_everyone_and_own_runs_to_the_owner(client, anon_client, me, other, mine):
+def test_lists_show_own_runs_to_the_owner_only(client, anon_client, me, other, mine):
     ids = lambda r: {x["id"] for x in r.json}
-    assert {SHOWCASE_FULL, SHOWCASE_FLOW} <= ids(anon_client.get("/api/runs")) and mine not in ids(anon_client.get("/api/runs"))
+    assert mine not in ids(anon_client.get("/api/runs"))
     assert mine in ids(client.get("/api/runs", headers=me)) and mine not in ids(client.get("/api/runs", headers=other))
     hist = lambda h: {i["id"] for i in client.get("/api/history?kind=all&limit=100", headers=h).json["items"]}
-    assert {SHOWCASE_FULL, SHOWCASE_FLOW} <= hist({}) and mine not in hist({}) and mine not in hist(other)
+    assert mine not in hist({}) and mine not in hist(other)
     assert mine in hist(me)
 
 
@@ -114,109 +113,9 @@ def test_routed_officers_can_open_and_the_flow_still_works(client, me, other):
     assert client.get(f"/api/runs/{rid}", headers=l4_other).status_code == 200  # level 4 >= current level 3
 
 
-# ------------------------------------------------------------------ read-only showcase
-@pytest.mark.parametrize("rid", [SHOWCASE_FULL, SHOWCASE_FLOW])
-def test_showcase_is_readable_by_anyone_and_writable_by_nobody(client, anon_client, me, rid):
-    assert anon_client.get(f"/api/runs/{rid}").status_code == 200
-    assert anon_client.get(f"/api/runs/{rid}/approval/timeline").status_code == 200
-    first = client.get(f"/api/runs/{rid}", headers=me).json["findings"][0]["id"]
-    calls = [
-        client.patch(f"/api/runs/{rid}/findings/{first}", headers=me, json={"decision": "accept"}),
-        client.post(f"/api/runs/{rid}/findings/bulk", headers=me, json={"ids": [first], "decision": "accept"}),
-        client.post(f"/api/runs/{rid}/approval", headers=me, json={"stage": 0, "action": "recommend", "comment": "x"}),
-        client.post(f"/api/runs/{rid}/approval/forward", headers=me, json={"note": "n"}),
-        client.post(f"/api/runs/{rid}/approval/return", headers=me, json={"reason": "n"}),
-        client.post(f"/api/runs/{rid}/approval/conclude", headers=me, json={"decision": "reject", "comment": "no"}),
-        client.post(f"/api/runs/{rid}/findings/{first}/explain", headers=me),
-        client.post(f"/api/runs/{rid}/explain-top", headers=me),
-        client.post(f"/api/runs/{rid}/reverify", headers=me),
-        client.post(f"/api/runs/{rid}/cross-validate", headers=me),
-        client.delete(f"/api/runs/{rid}", headers=me),
-    ]
-    for r in calls:
-        assert r.status_code == 403 and r.json["code"] == "read_only", r.request.path
-        assert "Make my copy" in r.json["error"]
-    f = client.get(f"/api/runs/{rid}", headers=me).json["findings"][0]
-    assert f.get("decision") in (None, "accept", "dismiss", "") and f["id"] == first
-
-
-def test_every_signed_in_role_is_blocked_from_changing_the_showcase(client):
-    for oid in (L1, L2, L3, L4):
-        h = token_headers(client, oid, "Role " + oid, VISITOR)
-        r = client.post(f"/api/runs/{SHOWCASE_FLOW}/approval/forward", headers=h, json={"note": "n"})
-        assert r.status_code == 403, oid
-
-
-# ------------------------------------------------------------------ clone
-def test_clone_needs_a_token(anon_client):
-    r = anon_client.post(f"/api/runs/{SHOWCASE_FULL}/clone")
-    assert r.status_code == 401
-
-
-@pytest.mark.parametrize("src", [SHOWCASE_FULL, SHOWCASE_FLOW])
-def test_clone_makes_an_owned_editable_unpinned_copy(client, anon_client, me, other, src):
-    orig = client.get(f"/api/runs/{src}", headers=me).json
-    r = client.post(f"/api/runs/{src}/clone", headers=me)
-    assert r.status_code == 200 and r.json["run_id"] != src and r.json["title"].startswith("Copy of ")
-    cid = r.json["run_id"]
-    c = client.get(f"/api/runs/{cid}", headers=me).json
-    assert not c.get("pinned") and not c.get("showcase") and c["cloned_from"] == src and c["owner_key"] == VISITOR
-    assert len(c["findings"]) == len(orig["findings"]) and len(c["support"]) == len(orig["support"])
-    assert [f["id"] for f in c["findings"]] == [f["id"] for f in orig["findings"]]
-    assert any(f.get("ai_observation") for f in c["findings"]) == any(f.get("ai_observation") for f in orig["findings"])
-    assert all(not f.get("decision") and f["status"] == "For officer review" for f in c["findings"])
-    assert c["approval"]["state"] == "in_progress" and c["approval"]["current"] == 0 and c["approval"]["log"] == []
-    # the original is untouched, the copy is private to its owner and fully editable
-    assert client.get(f"/api/runs/{src}", headers=me).json["approval"]["log"] == orig["approval"]["log"]
-    assert client.get(f"/api/runs/{cid}", headers=other).status_code == 404
-    assert anon_client.get(f"/api/runs/{cid}").status_code == 401
-    fid = c["findings"][0]["id"]
-    assert client.patch(f"/api/runs/{cid}/findings/{fid}", headers=me, json={"decision": "accept"}).status_code == 200
-    # the copy is listed for its owner, titled "Copy of ...", and supporting documents still resolve
-    item = next(i for i in client.get("/api/history?kind=all&limit=100", headers=me).json["items"] if i["id"] == cid)
-    assert item["title"].startswith("Copy of ") and item["showcase"] is False and item["ai_used"] is True
-    assert client.get(f"/api/runs/{cid}/alignment", headers=me).status_code == 200
-    assert client.delete(f"/api/runs/{cid}", headers=me).status_code == 200
-    assert client.get(f"/api/runs/{src}", headers=me).status_code == 200  # deleting the copy never touches the original
-
-
-def test_copy_can_travel_the_whole_approval_flow(client, me):
-    cid = client.post(f"/api/runs/{SHOWCASE_FULL}/clone", headers=me).json["run_id"]
-    crit = [f["id"] for f in client.get(f"/api/runs/{cid}", headers=me).json["findings"] if f["severity"] == "Critical"]
-    client.post(f"/api/runs/{cid}/findings/bulk", headers=me, json={"ids": crit, "decision": "accept"})
-    for oid in (L1, L2, L3):
-        h = token_headers(client, oid, "Officer " + oid, VISITOR)
-        assert client.post(f"/api/runs/{cid}/approval/forward", headers=h, json={"note": "checked"}).status_code == 200
-    h4 = token_headers(client, L4, "Final", VISITOR)
-    r = client.post(f"/api/runs/{cid}/approval/conclude", headers=h4, json={"decision": "approve_with_conditions", "conditions": ["Fix the cost basis"], "comment": "Criticals are confirmed; sanction only with the listed conditions."})
-    assert r.status_code == 200 and r.json["approval"]["state"] == "approved"
-
-
-def test_clone_count_is_capped_per_owner(client):
-    h = token_headers(client, L1, "Cloner", "d4" * 16)
-    from server import clone
-
-    for _ in range(clone.MAX_COPIES_PER_OWNER):
-        assert client.post(f"/api/runs/{SHOWCASE_FULL}/clone", headers=h).status_code == 200
-    r = client.post(f"/api/runs/{SHOWCASE_FULL}/clone", headers=h)
-    assert r.status_code == 409 and r.json["code"] == "clone_limit"
-
-
-def test_clone_is_rate_limited(client, monkeypatch):
-    monkeypatch.setattr(config, "RATE_LIMIT_SCALE", 1.0)
-    ratelimit.reset()
-    h = token_headers(client, L1, "Fast", "e5" * 16)
-    codes = [client.post(f"/api/runs/{SHOWCASE_FULL}/clone", headers=h).status_code for _ in range(9)]
-    assert 429 in codes and codes[0] == 200
-
-
-def test_seed_sample_uses_the_clone_mechanism(client):
-    h = token_headers(client, L3, "Seeded", "f6" * 16)
-    a = client.post("/api/approval/seed-sample", headers=h).json
-    run = client.get(f"/api/runs/{a['run_id']}", headers=h).json
-    assert run["cloned_from"] == SHOWCASE_FULL and not run.get("showcase") and run["seeded"] is True
-    assert run["approval"]["current"] == 2 and run["copy_title"].startswith("Sample DPR")
-    assert client.post(f"/api/runs/{a['run_id']}/approval/forward", headers=h, json={"note": "recommend"}).status_code == 200
+# ------------------------------------------------------------------ v1 showcase and clone
+# The v1 showcase snapshots and the "Make my copy" flow were replaced in v2 by the analyst-verified NH-753B review
+# and the evaluator's own copy; see tests/test_v2_reviews.py.
 
 
 # ------------------------------------------------------------------ rate-limit keys

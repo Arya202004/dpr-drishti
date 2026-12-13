@@ -11,7 +11,8 @@ from tests.conftest import HEADERS_L1, HEADERS_L2, HEADERS_L3, HEADERS_L4
 def _accept_criticals(client, rid):
     run = client.get(f"/api/runs/{rid}").json
     ids = [f["id"] for f in run["findings"] if f["severity"] in ("Critical",)]
-    client.post(f"/api/runs/{rid}/findings/bulk", headers=HEADERS_L1, json={"ids": ids, "decision": "accept"})
+    for i in ids:  # Critical observations are decided one by one (batch accept is for Minor and Advisory only)
+        assert client.patch(f"/api/runs/{rid}/findings/{i}", headers=HEADERS_L1, json={"decision": "accept"}).status_code == 200
 
 
 def test_queue_lists_new_run_at_level_one(client, fresh_rid):
@@ -94,7 +95,7 @@ def test_escalation_and_dismissed_critical_reach_level_two(client, fresh_rid):
     run = client.get(f"/api/runs/{fresh_rid}").json
     crit = next(f["id"] for f in run["findings"] if f["severity"] == "Critical")
     minor = next(f["id"] for f in run["findings"] if f["severity"] == "Minor")
-    client.patch(f"/api/runs/{fresh_rid}/findings/{crit}", headers=HEADERS_L1, json={"decision": "dismiss", "note": "wrong"})
+    client.patch(f"/api/runs/{fresh_rid}/findings/{crit}", headers=HEADERS_L1, json={"decision": "dismiss", "reason_code": "DIS-01", "note": "the check misread the page"})
     client.patch(f"/api/runs/{fresh_rid}/findings/{minor}", headers=HEADERS_L1, json={"escalate": True, "note": "please look"})
     items = {i["id"]: i for i in client.get(f"/api/runs/{fresh_rid}/approval/brief?level=2").json["review_items"]}
     assert "dismissed - second look" in items[crit]["why"]
@@ -118,4 +119,4 @@ def test_handoff_notifies_next_level(client, fresh_rid):
     _accept_criticals(client, fresh_rid)
     client.post(f"/api/runs/{fresh_rid}/approval/forward", headers=HEADERS_L1, json={"note": "go"})
     n = client.get("/api/notifications", headers=HEADERS_L2).json["items"]
-    assert any(i["run"] == fresh_rid and "now with Regional Vetting" in i["text"] for i in n)
+    assert any(i["run"] == fresh_rid and "now with Level 2 - RO vetting" in i["text"] for i in n)

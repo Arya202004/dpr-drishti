@@ -72,7 +72,7 @@ def test_structures_quality_alignment(client, demo_rid):
 
 def test_login_flow_and_notifications(client, demo_rid):
     assert client.post("/api/login", json={"id": "nobody", "name": "x"}).status_code == 400
-    r = client.post("/api/login", json={"id": "piu-manager", "name": "Asha"})
+    r = client.post("/api/login", json={"id": "piu-pd", "name": "Asha"})
     assert r.json["name"] == "Asha"
     assert client.post("/api/heartbeat", headers=HEADERS_L1, json={"run": demo_rid, "view": "review"}).json["ok"]
     n = client.get("/api/notifications", headers=HEADERS_L1).json
@@ -118,16 +118,23 @@ def test_explain_uses_offline_double(client, fresh_rid):
     assert client.get("/api/history?kind=dpr").json["items"]
 
 
-def test_delete_run_removes_unpinned_and_refuses_pinned(client, fresh_rid):
-    assert client.delete(f"/api/runs/{fresh_rid}", headers=HEADERS_L1).json["ok"] is True
-    assert client.get(f"/api/runs/{fresh_rid}").status_code == 404
-    assert client.delete(f"/api/runs/{fresh_rid}", headers=HEADERS_L1).status_code == 404
+def test_delete_archives_logs_and_keeps_the_record(client, fresh_rid):
+    """DELETE archives (ROLES_AND_TRAIL 2.4: suspend, never delete): the file stays, an event is logged, lists drop it."""
+    r = client.delete(f"/api/runs/{fresh_rid}", headers=HEADERS_L1)
+    assert r.status_code == 200 and r.json["archived"] is True and r.json["event"]["what"] == "archived"
+    assert client.get(f"/api/runs/{fresh_rid}").status_code == 200  # the record is kept
+    assert all(i["id"] != fresh_rid for i in client.get("/api/history?kind=all&limit=100").json["items"])
+    assert client.delete(f"/api/runs/{fresh_rid}", headers=HEADERS_L1).status_code == 400  # already archived
 
 
-def test_delete_refuses_showcase(client):
-    items = client.get("/api/history?kind=all&limit=100").json["items"]
-    pinned = [i for i in items if i["pinned"]]
-    assert pinned
-    r = client.delete(f"/api/runs/{pinned[0]['id']}", headers=HEADERS_L1)
-    assert r.status_code == 403
-    assert client.get(f"/api/runs/{pinned[0]['id']}").status_code == 200
+def test_delete_refuses_showcase_and_forwarded_reviews(client, fresh_rid):
+    from server.showcase.import_analysis import SHOWCASE_ID
+
+    assert client.delete(f"/api/runs/{SHOWCASE_ID}", headers=HEADERS_L1).status_code == 403
+    run = client.get(f"/api/runs/{fresh_rid}").json
+    for f in run["findings"]:
+        if f["severity"] == "Critical":
+            client.patch(f"/api/runs/{fresh_rid}/findings/{f['id']}", headers=HEADERS_L1, json={"decision": "accept"})
+    assert client.post(f"/api/runs/{fresh_rid}/approval/forward", headers=HEADERS_L1, json={"note": "checked"}).status_code == 200
+    r = client.delete(f"/api/runs/{fresh_rid}", headers=HEADERS_L1)
+    assert r.status_code == 403 and "forwarded" in r.json["error"]

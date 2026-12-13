@@ -17,7 +17,7 @@ os.environ.setdefault("DRISHTI_ALLOW_HEADER_AUTH", "1")  # the benchmark drives 
 os.environ.setdefault("DRISHTI_WORKERS", "1")  # single-process ingest: this script has no __main__ guard for a process pool
 from openpyxl import Workbook
 from server.app import app
-c = app.test_client(); H = {"X-Officer": "piu-manager", "X-Officer-Name": "Bench"}
+c = app.test_client(); H = {"X-Officer": "piu-pd", "X-Officer-Name": "Bench"}
 OUT = WORK / "bench"; OUT.mkdir(parents=True, exist_ok=True)
 def wait(j):
     while True:

@@ -32,9 +32,13 @@ EOF
 sudo systemctl daemon-reload && sudo systemctl enable --now dpr-drishti
 # open the OS firewall (Oracle images block ports by default); also open 80/443/8080 in the VCN security list
 sudo iptables -I INPUT -p tcp -m multiport --dports 80,443,8080 -j ACCEPT || true
+# Cited page images (WebP) and spreadsheet views are prepared once, in a separate process, so no request waits for pdfium or a
+# workbook. Needs the NHAI documents in ~/nh753b (see docs/OPERATIONS.md); the service also starts it in the background.
+if [ -d "$HOME/nh753b" ]; then .venv/bin/python -m server.prepare || true; fi
 if [ -n "$DOMAIN" ]; then
   sudo apt-get install -y caddy
-  printf '%s {\n  reverse_proxy localhost:8080\n}\n' "$DOMAIN" | sudo tee /etc/caddy/Caddyfile >/dev/null
-  sudo systemctl restart caddy
+  # deploy/Caddyfile: hashed static files with pre-compressed copies and immutable caching, zstd/gzip for the rest, proxy to gunicorn
+  sed -e "s#__DOMAIN__#$DOMAIN#" -e "s#__ROOT__#$HOME/dpr-drishti#" deploy/Caddyfile | sudo tee /etc/caddy/Caddyfile >/dev/null
+  sudo caddy validate --config /etc/caddy/Caddyfile && sudo systemctl restart caddy
 fi
 echo "Done. Health check: curl localhost:8080/api/health"

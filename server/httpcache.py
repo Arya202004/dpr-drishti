@@ -6,7 +6,8 @@
 
 ``finalize_json`` is attached as ``after_request`` to every blueprint whose JSON bodies are large or read often. It
 adds a weak ETag to successful GET responses (``304`` when the client already holds the body), marks them
-``private, no-cache`` so a browser revalidates every time and never shows a stale decision, and gzips bodies of at
+``private, no-cache`` (unless the handler marked the answer ``public``, as the role catalogue is) so a browser
+revalidates every time and never shows a stale decision, and gzips bodies of at
 least :data:`GZIP_MIN` bytes for clients that accept it. ``Vary`` is set on every JSON answer (304 included) so shared
 caches never mix callers or encodings. The body already carries the caller's role, so the validator differs per role.
 """
@@ -41,7 +42,8 @@ def finalize_json(r: Response) -> Response:
     if request.method == "GET":
         tag = etag_of(r.get_data())
         r.set_etag(tag, weak=True)
-        r.headers["Cache-Control"] = "private, no-cache"
+        if not (r.headers.get("Cache-Control") or "").startswith("public"):  # public catalogues set their own lifetime
+            r.headers["Cache-Control"] = "private, no-cache"
         if request.if_none_match.contains_weak(tag):
             r.status_code = 304
             r.set_data(b"")
@@ -51,5 +53,27 @@ def finalize_json(r: Response) -> Response:
         body = r.get_data()
         if len(body) >= GZIP_MIN:
             r.set_data(gzip.compress(body, compresslevel=5))
+            r.headers["Content-Encoding"] = "gzip"
+    return r
+
+
+#: Media types the generic compressor handles (everything textual the server produces).
+_COMPRESSIBLE = ("application/json", "text/html", "text/plain", "text/css", "text/javascript", "image/svg+xml", "application/xml", "text/xml", "text/markdown")
+
+
+def compress(r: Response) -> Response:
+    """Gzip any textual response of at least :data:`GZIP_MIN` bytes for a client that accepts it (``after_request`` of the app).
+
+    Answers that are already encoded, streamed files, redirects and ``304`` are left alone; ``Vary: Accept-Encoding`` is added
+    to every compressible answer so a shared cache never serves the wrong representation. Brotli and zstd are applied by the
+    reverse proxy in production (``deploy/Caddyfile``) and pre-computed for built files (:mod:`server.staticfiles`).
+    """
+    if r.status_code != 200 or r.direct_passthrough or r.headers.get("Content-Encoding") or r.mimetype not in _COMPRESSIBLE:
+        return r
+    r.vary.add("Accept-Encoding")
+    if "gzip" in (request.headers.get("Accept-Encoding") or ""):
+        body = r.get_data()
+        if len(body) >= GZIP_MIN:
+            r.set_data(gzip.compress(body, compresslevel=5, mtime=0))
             r.headers["Content-Encoding"] = "gzip"
     return r

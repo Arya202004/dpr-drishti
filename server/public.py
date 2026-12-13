@@ -68,7 +68,8 @@ def evaluator_summary() -> Response:
     """The public summary as JSON (counts, Critical observations with page references, levels, deep links, limits)."""
     resp = _public(jsonify(summary()))
     resp.headers["Access-Control-Allow-Origin"] = "*"
-    return resp
+    resp.add_etag()
+    return resp.make_conditional(request)
 
 
 def _li(items: List[str]) -> str:

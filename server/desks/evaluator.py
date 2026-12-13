@@ -11,10 +11,9 @@ current level is read from the evaluator's own copy of the sample.
 
 from __future__ import annotations
 
-import json
 from typing import Any, Dict, List, Optional
 
-from .. import config, reviews, roles
+from .. import config, reviews, roles, runcache
 
 #: (role, screen, tab). ``screen`` is ``desk``, ``review`` or ``decision``; ``tab`` is the review tab to open.
 ROUTE = (
@@ -43,7 +42,7 @@ def current_level(sample_id: Optional[str]) -> Optional[int]:
     """Level the evaluator's copy is at (None when there is no copy; 4 once the file is closed)."""
     if not sample_id:
         return None
-    run = json.loads((config.STORE / "runs" / f"{sample_id}.json").read_text(encoding="utf-8"))
+    run = runcache.CACHE.load(sample_id, config.STORE / "runs" / f"{sample_id}.json")  # read only
     return 4 if reviews.closed(run) else reviews.wf_of(run)["level"]
 
 

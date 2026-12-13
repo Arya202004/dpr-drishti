@@ -103,6 +103,7 @@ POLICY: Dict[Tuple[str, str], Policy] = _declare(
         ("POST", "/api/llm/ping", SIGNED_IN),
         ("GET", "/api/officers", PUBLIC),
         ("POST", "/api/login", PUBLIC),
+        ("POST", "/api/v2/enter", PUBLIC),
         ("POST", "/api/logout", PUBLIC),
         ("POST", "/api/heartbeat", SIGNED_IN),
         ("POST", "/api/visit", SIGNED_IN),

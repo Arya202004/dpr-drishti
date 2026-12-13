@@ -1,0 +1,25 @@
+{
+ "_note": "Budgets of docs/PERFORMANCE.md section 2 (owner requirement). Times in seconds, bytes on the wire (encoded), medians of PERF_RUNS runs. Throttled = 1.6 Mbps down, 750 kbps up, 300 ms round trip, 4x CPU.",
+ "throttled": {
+  "entry_s": 1.8,
+  "click_s": 3.0,
+  "image_s": 3.5,
+  "fcp_s": 1.6,
+  "lcp_s": 1.8,
+  "cls": 0.02
+ },
+ "broadband": {
+  "entry_s": 0.5,
+  "click_s": 1.0,
+  "image_s": 0.5
+ },
+ "bytes_requests": {
+  "entry_bytes": 122880,
+  "j1_bytes": 266240,
+  "j2_bytes": 256000,
+  "j1_requests": 30,
+  "j2_requests": 6,
+  "j1_depth": 6,
+  "page_kb": 150
+ }
+}

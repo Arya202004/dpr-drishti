@@ -25,7 +25,6 @@ Only document ids registered by an installed showcase review can be opened (no p
 
 from __future__ import annotations
 
-import collections
 import io
 import os
 import pathlib
@@ -38,10 +37,6 @@ _LOCK = threading.RLock()
 #: doc_id -> document record (id, label, name, kind, pages, path_relative) registered by showcase installs.
 _REGISTRY: Dict[str, Dict[str, Any]] = {}
 _FOUND: Dict[str, Optional[pathlib.Path]] = {}
-_WB_CACHE: "collections.OrderedDict[Tuple[str, bool], Any]" = collections.OrderedDict()
-_WB_MAX = 3
-#: Seconds the spreadsheet warm-up waits after start-up (keeps first renders fast).
-WARM_DELAY_S = 45.0
 
 
 def candidates() -> List[pathlib.Path]:
@@ -135,6 +130,28 @@ def pdf_page_count(path: pathlib.Path) -> int:
             pdf.close()
 
 
+def render_image(path: pathlib.Path, page: int, width: int = 900):
+    """Render a PDF page to a PIL RGB image, ``width`` pixels wide (no boxes, no encoding).
+
+    Raises:
+        ValueError: when the page does not exist.
+    """
+    import pypdfium2 as pdfium
+
+    from .pdfium_lock import PDFIUM_LOCK
+
+    with PDFIUM_LOCK:
+        pdf = pdfium.PdfDocument(str(path))
+        try:
+            if page < 1 or page > len(pdf):
+                raise ValueError(f"This document has {len(pdf)} pages; page {page} does not exist.")
+            pg = pdf[page - 1]
+            w, _h = pg.get_size()  # rotation applied, like the stored boxes
+            return pg.render(scale=width / w).to_pil().convert("RGB"), width / w
+        finally:
+            pdf.close()
+
+
 def render_pdf(path: pathlib.Path, page: int, width: int = 900, boxes: Optional[List[Dict[str, Any]]] = None) -> bytes:
     """Render a PDF page to PNG and box the quoted text.
 
@@ -151,22 +168,9 @@ def render_pdf(path: pathlib.Path, page: int, width: int = 900, boxes: Optional[
     Raises:
         ValueError: when the page does not exist.
     """
-    import pypdfium2 as pdfium
     from PIL import ImageDraw
 
-    from .pdfium_lock import PDFIUM_LOCK
-
-    with PDFIUM_LOCK:
-        pdf = pdfium.PdfDocument(str(path))
-        try:
-            if page < 1 or page > len(pdf):
-                raise ValueError(f"This document has {len(pdf)} pages; page {page} does not exist.")
-            pg = pdf[page - 1]
-            w, _h = pg.get_size()  # rotation applied, like the stored boxes
-            scale = width / w
-            img = pg.render(scale=scale).to_pil().convert("RGB")
-        finally:
-            pdf.close()
+    img, scale = render_image(path, page, width)
     draw = ImageDraw.Draw(img, "RGBA")
     for b in boxes or []:
         try:
@@ -180,6 +184,28 @@ def render_pdf(path: pathlib.Path, page: int, width: int = 900, boxes: Optional[
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
     return buf.getvalue()
+
+
+def render_webp(path: pathlib.Path, page: int, width: int = 900) -> bytes:
+    """Render a plain PDF page (no boxes) as WebP: the smaller of lossless and lossy quality 70.
+
+    Text pages compress best lossless (about 28% of the PNG), photographs and drawings best lossy (about 15%); the
+    smaller encoding is kept, so small print is never smeared when lossless is not much bigger.
+    """
+    img, _scale = render_image(path, page, width)
+    return encode_webp(img)
+
+
+def encode_webp(img) -> bytes:
+    """The smaller of a lossless and a quality-70 lossy WebP encoding of a PIL image."""
+    best = None
+    for opts in ({"lossless": True, "method": 4}, {"quality": 70, "method": 4}):
+        buf = io.BytesIO()
+        img.save(buf, "WEBP", **opts)
+        data = buf.getvalue()
+        if best is None or len(data) < len(best):
+            best = data
+    return best
 
 
 # --------------------------------------------------------------------------------------------------- XLSX
@@ -219,23 +245,6 @@ def parse_range(rng: str) -> Tuple[int, int, int, int]:
         cells.append((_col_num(m.group(1)), int(m.group(2))))
     (c0, r0), (c1, r1) = cells[0], cells[-1]
     return min(c0, c1), min(r0, r1), max(c0, c1), max(r0, r1)
-
-
-def _workbook(path: pathlib.Path, data_only: bool):
-    """Load (and keep a few) workbooks: one copy with formulas, one with cached values."""
-    import openpyxl
-
-    key = (str(path), data_only)
-    with _LOCK:
-        if key in _WB_CACHE:
-            _WB_CACHE.move_to_end(key)
-            return _WB_CACHE[key]
-    wb = openpyxl.load_workbook(str(path), data_only=data_only)
-    with _LOCK:
-        _WB_CACHE[key] = wb
-        while len(_WB_CACHE) > _WB_MAX:
-            _WB_CACHE.popitem(last=False)
-    return wb
 
 
 def _sheet(wb, name: str):
@@ -340,30 +349,6 @@ def xlsx_view(path: pathlib.Path, sheet: str, rng: str, context: int = 3, max_co
     except (OSError, TypeError, ValueError):
         pass
     return out
-
-
-def warm_xlsx(refs: List[Tuple[str, str, str]]) -> int:
-    """Prepare the cell views of cited ranges ``(doc_id, sheet, range)`` so the first reader does not wait.
-
-    Returns the number prepared; a range that cannot be read is skipped (it is read on demand instead).
-    """
-    import logging
-
-    import time
-
-    done = 0
-    time.sleep(WARM_DELAY_S)  # let the first visitors be served before the warm-up competes for the interpreter
-    for doc_id, sheet, rng in refs:
-        time.sleep(0.05)
-        path = path_of(doc_id)
-        if path is None:
-            continue
-        try:
-            xlsx_view(path, sheet, rng)
-            done += 1
-        except Exception as e:  # one bad cited range must not stop the rest
-            logging.getLogger(__name__).info("xlsx warm-up skipped %s %s!%s: %s", doc_id, sheet, rng, e)
-    return done
 
 
 # --------------------------------------------------------------------------------------------------- PPTX

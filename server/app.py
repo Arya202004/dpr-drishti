@@ -18,9 +18,9 @@ from __future__ import annotations
 import logging
 import os
 
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, request
 
-from . import auth, config, middleware, public, shell
+from . import auth, config, httpcache, middleware, public, shell, staticfiles
 from .api import register_blueprints
 from .api.state import UI_DIR
 
@@ -43,10 +43,12 @@ def create_app() -> Flask:
 
     @app.after_request
     def _nocache(r):
-        """The UI shell must never be cached stale; API responses and the public pages keep the headers they set."""
+        """Anything that sets no cache policy of its own is not stored; API responses, built files, the shell and the public pages set theirs."""
         if not request.path.startswith("/api/") and "Cache-Control" not in r.headers:
             r.headers["Cache-Control"] = "no-store"
         return r
+
+    app.after_request(httpcache.compress)
 
     @app.errorhandler(FileNotFoundError)
     def _missing(_e):
@@ -66,16 +68,18 @@ def create_app() -> Flask:
     @app.get("/", defaults={"path": ""})
     @app.get("/<path:path>")
     def ui(path: str):
-        """Serve the built single-page UI: built files as they are, the known app routes as the (titled) shell, 404 otherwise."""
+        """Serve the built single-page UI: built files with long caching and compression (:mod:`server.staticfiles`), the known app routes as the (titled) shell, 404 otherwise."""
         if path.startswith("api/"):  # an unknown API path must not fall back to the HTML shell
             return jsonify({"error": "Not found.", "code": "not_found"}), 404
-        if path and (UI_DIR / path).is_file():
-            return send_from_directory(UI_DIR, path)
+        if path:
+            built = staticfiles.serve(path)
+            if built is not None:
+                return built
         if not (UI_DIR / "index.html").exists():
             return "UI not built - run ui/build.sh", 404
         if not shell.is_app_route("/" + path):
             return shell.not_found_page(), 404
-        return shell.render("/" + path)
+        return staticfiles.html(shell.render("/" + path))
 
     try:
         from . import retention, showcase
@@ -85,7 +89,7 @@ def create_app() -> Flask:
         import multiprocessing
         import sys
 
-        # prepare the cited spreadsheet views once, in the server process only (not in pool workers or under tests)
+        # start the preparation of cited pages and spreadsheet views in a separate process, once (not in pool workers or under tests)
         if multiprocessing.current_process().name == "MainProcess" and "pytest" not in sys.modules:
             showcase.warm_sources()
     except Exception as e:  # housekeeping must never stop the server from starting

@@ -18,7 +18,8 @@ Route list (full contract in ``ui/src/README_V2.md`` and docs/API.md):
 GET      /api/v2/roles                                         catalogue, levels, matrix, reason codes
 GET      /api/v2/me                                            caller, role, level, evaluator state
 GET      /api/v2/reviews?view=inbox|sent|closed|all            inbox table, counts, tiles
-GET      /api/v2/reviews/<rid>                                 header + facts + documents + observations
+GET      /api/v2/reviews/<rid>[?view=overview]                 header + facts + documents + observations (or the Overview projection)
+POST     /api/v2/enter                                         sign in as the evaluator; returns me + Overview bundle + decision data
 GET      /api/v2/reviews/<rid>/observations[/<oid>]            list / one observation (with its history)
 POST     /api/v2/reviews/<rid>/observations                    raise an officer observation (OF-n)
 POST     /api/v2/reviews/<rid>/observations/<oid>/decision     accept | dismiss | refer | clear
@@ -37,7 +38,7 @@ POST     /api/v2/reviews/<rid>/compliance                      receipt of revise
 GET      /api/v2/reviews/<rid>/history                         review record with filters + record check
 GET      /api/v2/reviews/<rid>/corridor                        corridor and register data (server.api.corridor)
 GET      /api/v2/reviews/<rid>/refs/<ref_id>                   one SourceRef
-GET      /api/v2/reviews/<rid>/pages/<doc_id>/<n>?w=&hl=       page image (PNG), quoted refs boxed; signed in only
+GET      /api/v2/reviews/<rid>/pages/<doc_id>/<n>?w=&hl=       page image (WebP, or PNG when boxed / not accepted); signed in only
 POST     /api/v2/reviews/<rid>/exports                         record an export event (print / download)
 POST     /api/v2/sample                                        evaluator: my copy of the sample (create once)
 POST     /api/v2/sample/reset                                  evaluator: archive my copy, start a fresh one
@@ -48,7 +49,7 @@ from __future__ import annotations
 
 import functools
 import threading
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from flask import Blueprint, Response, abort, jsonify, make_response, request
 from flask.typing import ResponseReturnValue
@@ -119,10 +120,11 @@ def _mutate(rid: str, fn):
 @bp.get("/api/v2/roles")
 def v2_roles() -> ResponseReturnValue:
     """Role catalogue, levels, permission matrix, reason codes, certificates and event names (public, read only)."""
-    cat = roles.catalogue()
-    cat["event_types"] = [{"code": k, **v} for k, v in trail.EVENT_TYPES.items()]
-    cat["grades"] = [{"grade": g, "definition": severity.DEFINITIONS[g]} for g in severity.GRADES]
-    return jsonify(cat)
+    from .. import boot
+
+    r = jsonify(boot.roles_payload())
+    r.headers["Cache-Control"] = "public, max-age=300, stale-while-revalidate=600"  # the same for everybody; revalidated with its ETag
+    return r
 
 
 @bp.get("/api/v2/me")
@@ -167,6 +169,9 @@ def v2_list() -> ResponseReturnValue:
 def v2_review(rid: str) -> ResponseReturnValue:
     """Full review bundle (header, position, counts, permissions, record check, facts, documents, observations).
 
+    Query ``view=overview`` answers the bundle with ``observations`` reduced to what the Overview tab reads
+    (:func:`server.reviews.overview_projection`; about 60 KB instead of 420 KB, marked ``slim: true``).
+
     The first open by an officer at the receiving level is recorded (closes the pull-back window).
     """
     actor = current_actor()
@@ -183,6 +188,46 @@ def v2_review(rid: str) -> ResponseReturnValue:
                     save_run(rid, run)
     out = reviews.view(run, actor)
     out["lens"] = lens.public(reviews.lens_core(run, actor, out["observations"]))
+    if request.args.get("view") == "overview":
+        out = reviews.overview_projection(out)
+    return jsonify(out)
+
+
+@bp.post("/api/v2/enter")
+def v2_enter() -> ResponseReturnValue:
+    """Open the sample in one round trip: sign in as the evaluator and return everything the first screen reads.
+
+    Body ``{visitor?, prime?}``; ``prime`` is ``overview`` (default: the Overview bundle and the Decision page data are
+    included) or ``none`` (the sign-in only). Response: ``{login, me, review?, decision?}`` where ``login`` is the answer of
+    ``POST /api/login`` for the evaluator, ``me`` that of ``GET /api/v2/me``, ``review`` that of
+    ``GET /api/v2/reviews/<rid>?view=overview`` and ``decision`` that of ``GET /api/v2/reviews/<rid>/decision``. Each part is
+    produced by the same handler as its own endpoint, run as the new session, so the answers are identical to separate
+    requests (this replaces login, me, bundle and decision: four sequential round trips). 400 ``bad_login`` for a bad body.
+    """
+    from flask import current_app
+
+    from .officers import start_session
+
+    b = request.get_json(silent=True, force=True)
+    b = b if isinstance(b, dict) else {}
+    try:
+        login = start_session("evaluator", "", str(b.get("visitor", "")).strip().lower())
+    except ValueError as e:
+        return {"error": str(e), "code": "bad_login"}, 400
+    out: Dict[str, Any] = {"login": login}
+    rid = (login.get("sample") or {}).get("review_id")
+    headers = {"Authorization": f"Bearer {login['token']}", "Accept": "application/json"}
+
+    def as_session(path: str, fn: Callable[..., Any], *args: Any) -> Any:
+        """Run handler ``fn`` as the new session on ``path`` and return its JSON body (None when it answered an error)."""
+        with current_app.test_request_context(path, headers=headers):
+            r = fn(*args)
+        return r.get_json() if isinstance(r, Response) and r.status_code == 200 else None
+
+    out["me"] = as_session("/api/v2/me", v2_me)
+    if rid and b.get("prime", "overview") == "overview":
+        out["review"] = as_session(f"/api/v2/reviews/{rid}?view=overview", v2_review, rid)
+        out["decision"] = as_session(f"/api/v2/reviews/{rid}/decision", v2_decision_page, rid)
     return jsonify(out)
 
 
@@ -409,18 +454,23 @@ def _page_boxes(run: Dict[str, Any], doc_id: str, page: int, hl: List[str]) -> L
 
 @bp.get("/api/v2/reviews/<rid>/pages/<doc_id>/<int:page>")
 def v2_page(rid: str, doc_id: str, page: int) -> ResponseReturnValue:
-    """One page of a review document as PNG with the quoted text of the given refs boxed.
+    """One page of a review document as an image, optionally with the quoted text of the given refs boxed.
+
+    A plain page (no ``hl``) is answered as WebP when the client accepts it (the smaller of lossless and quality 70,
+    prepared ahead of time into :data:`server.pagecache.DISK` by ``python -m server.prepare``; ``X-Page-Cache`` says
+    ``hit`` or ``render``), else as PNG. A boxed page is always PNG. ``Vary: Accept``; the ETag differs per format.
 
     Query: ``w`` width in pixels, snapped up to one of :data:`PAGE_WIDTHS` (default 900); ``hl`` comma list of ref ids
     (the first is the quote, the rest are drawn as references; refs on other pages are ignored). The document must
     belong to this review (the run gate has already checked the caller may read it), and the caller must be signed in:
     the showcase is readable without sign-in, but its source pages are not redistributed to anonymous callers.
-    Renders run under the process-wide pdfium lock and are kept in :data:`server.pagecache.CACHE`; uncached renders
-    are rate limited per client (:func:`server.ratelimit.render_rule`). The response has a strong ETag and
-    ``Cache-Control: private, max-age=3600``, so a repeat request is answered from the browser cache or with ``304``.
+    Renders run under the process-wide pdfium lock; boxed and PNG renders are kept in :data:`server.pagecache.CACHE`;
+    renders that are not yet prepared are rate limited per client (:func:`server.ratelimit.render_rule`). The response
+    has a strong ETag and ``Cache-Control: private, max-age=3600``, so a repeat request is answered from the browser
+    cache or with ``304``.
 
     Returns:
-        ``image/png``; 401 ``auth_required``; 429 ``rate_limited``; 404 ``not_found`` (document not in this review),
+        ``image/webp`` or ``image/png``; 401 ``auth_required``; 429 ``rate_limited``; 404 ``not_found`` (document not in this review),
         404 ``dataset_missing``, 400 bad page.
     """
     from .. import auth, dataset, ratelimit
@@ -446,15 +496,31 @@ def v2_page(rid: str, doc_id: str, page: int) -> ResponseReturnValue:
             return {"error": "This document is not a PDF; open it in the cell, slide or point viewer.", "code": "bad_request"}, 400
         version = (doc_id, path.stat().st_mtime)
         draw = functools.partial(dataset.render_pdf, path, page, width, boxes)
+        draw_plain = functools.partial(dataset.render_webp, path, page, width)
     else:
         d = doc_for(doc_id)
         if page < 1 or page > int(d.get("npages", 0) or 0):
             return {"error": f"This document has {d.get('npages', 0)} page(s); page {page} does not exist.", "code": "bad_request"}, 400
         version = (doc_id, d.get("sha") or d.get("path"))
         draw = functools.partial(render.render_page, d, page, width, boxes=boxes)
-    etag = pagecache.page_key(version, page, width, boxes)
+        draw_plain = functools.partial(render.render_page, d, page, width, boxes=[])
+    fmt = "webp" if not boxes and "image/webp" in (request.headers.get("Accept") or "") else "png"
+    etag = pagecache.page_key(version, page, width, boxes, fmt)
     if etag in request.if_none_match:
         r = make_response("", 304)
+    elif fmt == "webp":
+        prepared = pagecache.DISK.get(version, page, width) is not None
+        if not prepared:
+            ok, wait = ratelimit.hit(ratelimit.render_rule(), auth.client_key())
+            if not ok:
+                return {"error": f"Too many page images in a minute. Try again in {wait} seconds.", "code": "rate_limited"}, 429, {"Retry-After": str(wait)}
+        try:
+            body, prepared = pagecache.DISK.get_or_render(version, page, width, _webp_drawer(doc_id, page, width, draw_plain))
+        except ValueError as e:
+            return {"error": str(e), "code": "bad_request"}, 400
+        r = make_response(body)
+        r.mimetype = "image/webp"
+        r.headers["X-Page-Cache"] = "hit" if prepared else "render"
     else:
         if not pagecache.CACHE.has(etag):
             ok, wait = ratelimit.hit(ratelimit.render_rule(), auth.client_key())
@@ -468,7 +534,26 @@ def v2_page(rid: str, doc_id: str, page: int) -> ResponseReturnValue:
         r.mimetype = "image/png"
     r.set_etag(etag)
     r.headers["Cache-Control"] = f"private, max-age={PAGE_MAX_AGE}"
+    r.headers["Vary"] = "Accept, Authorization"
     return r
+
+
+def _webp_drawer(doc_id: str, page: int, width: int, draw_plain: Callable[[], bytes]) -> Callable[[], bytes]:
+    """The function that renders one plain page as WebP: pdfium straight to WebP for the dataset, else PNG converted."""
+    from .. import dataset
+
+    if dataset.known(doc_id):
+        return draw_plain
+
+    def convert() -> bytes:
+        """Render the PNG of an uploaded document's page and re-encode it as WebP."""
+        import io
+
+        from PIL import Image
+
+        return dataset.encode_webp(Image.open(io.BytesIO(draw_plain())).convert("RGB"))
+
+    return convert
 
 
 # --------------------------------------------------------------------------------------------------- evaluator sample

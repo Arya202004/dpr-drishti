@@ -160,7 +160,13 @@ def test_known_app_routes_serve_the_titled_shell(anon_client):
     app_page = anon_client.get("/reviews/abc/overview")
     assert app_page.status_code == 200 and "noindex" in app_page.get_data(as_text=True)
     assert "<title>Help - DPR Drishti</title>" in anon_client.get("/help/limits").get_data(as_text=True)
-    assert anon_client.get("/main.js").status_code == 200
+    import json as _json
+
+    from server.api.state import UI_DIR
+
+    built = _json.loads((UI_DIR / "manifest.json").read_text(encoding="utf-8"))  # built files carry a content hash (ui/build.sh)
+    assert anon_client.get(built["main_js"]).status_code == 200 and anon_client.get(built["main_css"]).status_code == 200
+    assert anon_client.get("/main.js").status_code == 404
 
 
 def test_pages_have_title_description_and_cache_headers(anon_client):

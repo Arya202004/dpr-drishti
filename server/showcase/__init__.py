@@ -31,13 +31,21 @@ from .. import config
 SHOWCASE_DIR = pathlib.Path(__file__).resolve().parent
 SHOWCASE_FILE = SHOWCASE_DIR / "nh753b.json"
 _SOURCE: Dict[str, Any] = {}
+_SOURCE_TEXT: List[str] = []
 
 
 def source() -> Optional[Dict[str, Any]]:
     """The shipped showcase review as read from the repository (cached), or None when it is missing."""
     if not _SOURCE and SHOWCASE_FILE.exists():
-        _SOURCE.update(json.loads(SHOWCASE_FILE.read_text(encoding="utf-8")))
+        text = SHOWCASE_FILE.read_text(encoding="utf-8")
+        _SOURCE_TEXT[:] = [text]
+        _SOURCE.update(json.loads(text))
     return _SOURCE or None
+
+
+def fresh_source() -> Optional[Dict[str, Any]]:
+    """A new, independent copy of the shipped showcase review (a parse of its text, about 6 ms; a deep copy took about 80 ms)."""
+    return json.loads(_SOURCE_TEXT[0]) if source() and _SOURCE_TEXT else None
 
 
 def received_at(run: Dict[str, Any]):
@@ -99,19 +107,14 @@ def cited_ranges(src: Optional[Dict[str, Any]] = None) -> List[Tuple[str, str, s
 
 
 def warm_sources() -> bool:
-    """Prepare the cited spreadsheet views in a background thread (a no-op when the source documents are absent).
+    """Start the preparation of the cited pages and spreadsheet ranges in a separate process (:mod:`server.prepare`).
+
+    The web worker never renders ahead or opens a workbook itself: that took up to a minute and over a gigabyte of
+    memory inside the process that serves visitors.
 
     Returns:
-        True when a warm-up thread was started.
+        True when the preparation process was started (False when disabled or the source documents are absent).
     """
-    import threading
+    from .. import prepare
 
-    from .. import dataset
-
-    if dataset.root() is None:
-        return False
-    refs = cited_ranges()
-    if not refs:
-        return False
-    threading.Thread(target=dataset.warm_xlsx, args=(refs,), name="xlsx-warm", daemon=True).start()
-    return True
+    return prepare.spawn_background() is not None

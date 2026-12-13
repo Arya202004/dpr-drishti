@@ -26,13 +26,14 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 from flask import abort, request
 from werkzeug.datastructures import FileStorage
 
-from .. import approval, auth, config, officers, uploadlimits
+from .. import access, approval, auth, config, officers, runcache, uploadlimits
 from ..ingest import file_id, ingest_file
 from ..llm import allowance
 from ..llm.gemini import Gemini
 
 RUN_ID = re.compile(r"^[0-9a-f]{6,16}$")
-UI_DIR = pathlib.Path(__file__).resolve().parent.parent.parent / "ui" / "dist"
+#: The built interface; ``DRISHTI_UI_DIR`` points the server at another build (a measurement of a branch, a test fixture).
+UI_DIR = pathlib.Path(os.environ.get("DRISHTI_UI_DIR") or pathlib.Path(__file__).resolve().parent.parent.parent / "ui" / "dist")
 SUPPORT_EXT = (".pdf", ".docx", ".xlsx", ".xlsm", ".pptx", ".kml", ".kmz", ".dxf", ".csv")
 DPR_EXT = (".pdf", ".docx", ".xlsx")
 SCHEDULE_EXT = (".pdf", ".docx", ".xlsx", ".xlsm", ".csv")
@@ -88,36 +89,16 @@ def load_run(rid: str) -> Dict[str, Any]:
     return json.loads(run_path(rid).read_text(encoding="utf-8"))
 
 
-_RO_CACHE: "collections.OrderedDict[str, Tuple[Tuple[int, int], Dict[str, Any]]]" = collections.OrderedDict()
-_RO_LOCK = threading.Lock()
-#: Parsed reviews kept for read-only use (a review is ~2.4 MB of JSON, ~15 MB parsed).
-RO_CACHE_MAX = 6
-
-
 def load_run_ro(rid: str) -> Dict[str, Any]:
-    """Load a run for reading only: the parsed document is kept per version (file size and modification time).
+    """Load a run for reading only, from the bounded parsed-review cache (:mod:`server.runcache`).
 
-    Every read request used to parse the ~2.4 MB review again (about 40 of 52 ms). The returned object is shared between
-    requests: callers must not change it; a handler that writes uses :func:`load_run` under :func:`run_lock`. A save
-    changes the file's signature, so the next read parses the new version.
+    The returned object is shared between requests: callers must not change it; a handler that writes uses
+    :func:`load_run` under :func:`run_lock`. A save changes the file's signature, so the next read parses the new version.
 
     Raises:
         FileNotFoundError: if the run does not exist.
     """
-    path = run_path(rid)
-    st = path.stat()
-    sig = (st.st_mtime_ns, st.st_size)
-    with _RO_LOCK:
-        hit = _RO_CACHE.get(rid)
-        if hit and hit[0] == sig:
-            _RO_CACHE.move_to_end(rid)
-            return hit[1]
-    run = json.loads(path.read_text(encoding="utf-8"))
-    with _RO_LOCK:
-        _RO_CACHE[rid] = (sig, run)
-        while len(_RO_CACHE) > RO_CACHE_MAX:
-            _RO_CACHE.popitem(last=False)
-    return run
+    return runcache.CACHE.load(rid, run_path(rid))
 
 
 def public_run(run: Dict[str, Any]) -> Dict[str, Any]:
@@ -131,6 +112,7 @@ def public_run(run: Dict[str, Any]) -> Dict[str, Any]:
 def save_run(rid: str, run: Dict[str, Any]) -> None:
     """Persist a run atomically. Callers that modify a run should hold :func:`run_lock`."""
     config.write_atomic(run_path(rid), json.dumps(run, default=float))
+    access.remember(rid, run)  # the access metadata is derived from this very document: no need to parse the file again
 
 
 def recent_run_ids(limit: int) -> List[str]:

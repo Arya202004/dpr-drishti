@@ -126,6 +126,18 @@ def meta(rid: str) -> Optional[Dict[str, Any]]:
     return m
 
 
+def remember(rid: str, run: Dict[str, Any]) -> None:
+    """Record the access metadata of a run that has just been saved, so the next :func:`meta` call does not parse the file again."""
+    path = config.STORE / "runs" / f"{rid}.json"
+    try:
+        st = path.stat()
+        m = meta_of(run)
+    except Exception:  # the next meta() call reads the file instead
+        return
+    with _LOCK:
+        _META[rid] = ((st.st_mtime_ns, st.st_size), m)
+
+
 def is_readonly(m: Dict[str, Any]) -> bool:
     """True for pinned showcase analyses, which nobody may change."""
     return bool(m["showcase"])

@@ -48,12 +48,12 @@ def base_url():
 
     if dataset.root() is None:
         pytest.skip("NH-753B dataset folder not available")
-    if not (ROOT / "ui" / "dist" / "main.js").exists():
+    if not (ROOT / "ui" / "dist" / "manifest.json").exists():
         pytest.skip("UI not built (run ui/build.sh)")
     port = _free_port()
     store = tempfile.mkdtemp(prefix="drishti_e2e_")
     env = {**os.environ, "DRISHTI_STORE": store, "DRISHTI_SECRET": "e2e-secret", "DRISHTI_DATASET_DIR": str(dataset.root()),
-           "DRISHTI_ALLOW_HEADER_AUTH": "0", "DRISHTI_MOCK_LLM": "1", "PYTHONPATH": str(ROOT)}
+           "DRISHTI_ALLOW_HEADER_AUTH": "0", "DRISHTI_MOCK_LLM": "1", "DRISHTI_PREPARE": "0", "PYTHONPATH": str(ROOT)}
     env.pop("GEMINI_API_KEY", None)
     code = f"from server.app import app; app.run(host='127.0.0.1', port={port}, threaded=True)"
     proc = subprocess.Popen([sys.executable, "-c", code], cwd=str(ROOT), env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

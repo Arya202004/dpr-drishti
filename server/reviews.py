@@ -629,6 +629,32 @@ def lens_core(run: Dict[str, Any], actor: Optional[Actor], obs: Optional[List[Di
     return lens.review(bundle, actor.role if actor else None)
 
 
+#: Per-observation fields the Overview reads (counts by grade and decision, the placed pins, the open list of the brief).
+OVERVIEW_OBS_KEYS = ("id", "title", "status", "chainage", "decisions")
+#: Grade fields the Overview reads.
+OVERVIEW_GRADE_KEYS = ("display", "gate", "system", "officer")
+
+
+def overview_projection(bundle: Dict[str, Any]) -> Dict[str, Any]:
+    """The review bundle for the Overview tab: every field of :func:`view`, with ``observations`` reduced to what that tab reads.
+
+    A full bundle is ~420 KB of which ~400 KB are the observations' text and sources. The Overview shows counts by grade and
+    decision, the observations placed along the corridor, the open Critical and Major list of the Appraisal brief and, for the
+    Critical observations still to decide, their titles with sources. So each observation keeps :data:`OVERVIEW_OBS_KEYS`
+    and a reduced grade; only the Critical ones to decide also keep ``refs``. The result is marked ``slim: true``: the
+    interface fetches the full bundle when another tab needs it (``GET /api/v2/reviews/<rid>``). ``bundle`` is not changed.
+    """
+    keep_refs = set((bundle.get("counts") or {}).get("critical_to_decide_ids") or [])
+    slim = []
+    for o in bundle.get("observations") or []:
+        row = {k: o.get(k) for k in OVERVIEW_OBS_KEYS}
+        row["grade"] = {k: (o.get("grade") or {}).get(k) for k in OVERVIEW_GRADE_KEYS}
+        if o.get("id") in keep_refs:
+            row["refs"] = o.get("refs") or []
+        slim.append(row)
+    return {**bundle, "observations": slim, "slim": True}
+
+
 def view(run: Dict[str, Any], actor: Optional[Actor] = None) -> Dict[str, Any]:
     """Full review bundle: header plus facts, documents, observations and coverage (register and map are separate)."""
     v = adapt(run)

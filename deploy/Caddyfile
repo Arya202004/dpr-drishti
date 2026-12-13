@@ -1,0 +1,51 @@
+# DPR Drishti behind Caddy (t3.medium: one gunicorn worker with 8 threads on localhost:8080).
+#
+# What this adds to the application's own headers (server/staticfiles.py sends the same ones when there is no proxy):
+#   - the content-hashed interface files (main-<hash>.js/.css, chunks/*-<hash>.js) are served straight from ui/dist, with the
+#     pre-compressed .br / .zst / .gz copies that ui/build.sh writes (brotli first, then zstd, then gzip) and
+#     "Cache-Control: public, max-age=31536000, immutable"; the application is not touched for them;
+#   - everything else (HTML shell, API, page images) goes to the application; Caddy compresses text answers with zstd or gzip
+#     (Caddy's "encode" has no brotli) and leaves already-encoded bodies alone;
+#   - HTTP/2 and HTTP/3 are on by default for a site with a domain; connections to gunicorn are kept alive.
+#
+# Install: deploy/oracle-setup.sh fills in the two placeholders (DOMAIN, ROOT) with sed and copies this to /etc/caddy/Caddyfile.
+# NOT measured: this file could not be run in the environment that wrote it (no Caddy there); check it with
+#   caddy validate --config /etc/caddy/Caddyfile
+# and see docs/PERFORMANCE.md ("Deployment").
+
+__DOMAIN__ {
+	encode zstd gzip
+
+	# hashed files never change: cache for a year; the name changes when the content does
+	@hashed path_regexp hashed ^/(main-[A-Z0-9]{8}\.(js|css)|chunks/[^/]+-[A-Z0-9]{8}\.js)$
+	handle @hashed {
+		root * __ROOT__/ui/dist
+		header Cache-Control "public, max-age=31536000, immutable"
+		header Vary "Accept-Encoding"
+		file_server {
+			precompressed br zstd gzip
+		}
+	}
+
+	# unhashed static files: revalidated after a day
+	@plain path /favicon.svg /vendor/*
+	handle @plain {
+		root * __ROOT__/ui/dist
+		header Cache-Control "public, max-age=86400"
+		header Vary "Accept-Encoding"
+		file_server {
+			precompressed br zstd gzip
+		}
+	}
+
+	# the application: HTML shell (no-cache + ETag), API, page images, public pages
+	handle {
+		reverse_proxy localhost:8080 {
+			lb_try_duration 5s
+			transport http {
+				keepalive 30s
+				keepalive_idle_conns_per_host 8
+			}
+		}
+	}
+}

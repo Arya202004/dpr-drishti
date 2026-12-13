@@ -14,6 +14,7 @@ starting "Copy of". Nothing is re-analysed and no AI call is made.
 from __future__ import annotations
 
 import copy
+import json
 import time
 import uuid
 from typing import Any, Dict, Optional
@@ -28,6 +29,20 @@ _DECISION_KEYS = (
     "escalated", "escalated_by", "escalation_note",
 )
 MAX_COPIES_PER_OWNER = 8
+
+
+def _independent(src: Dict[str, Any]) -> Dict[str, Any]:
+    """An independent copy of ``src``: a parse of the cached text for the shipped showcase, else a JSON round trip.
+
+    ``copy.deepcopy`` of a 2.6 MB review took 80-400 ms of interpreter time per new visitor; a parse takes about 6 ms.
+    """
+    from . import showcase
+
+    if src is showcase.source():
+        fresh = showcase.fresh_source()
+        if fresh is not None:
+            return fresh
+    return json.loads(json.dumps(src, ensure_ascii=False, default=float))
 
 
 def display_title(run: Dict[str, Any]) -> str:
@@ -79,7 +94,7 @@ def make_sample_copy(src: Dict[str, Any], oid: Optional[str], key: Optional[str]
     """
     from . import reviews
 
-    run = copy.deepcopy(src)
+    run = _independent(src)
     for k in _SHOWCASE_KEYS + ("seeded", "seeded_for", "approval", "drafts", "officer_observations"):
         run.pop(k, None)
     run["id"] = uuid.uuid4().hex[:10]

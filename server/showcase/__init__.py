@@ -83,6 +83,7 @@ def cited_ranges(src: Optional[Dict[str, Any]] = None) -> List[Tuple[str, str, s
     seen: Dict[Tuple[str, str, str], None] = {}
 
     def walk(o: Any) -> None:
+        """Visit every nested dict and list."""
         if isinstance(o, dict):
             loc = o.get("locator")
             if o.get("kind") == "xlsx" and isinstance(loc, dict) and loc.get("sheet") and loc.get("range"):

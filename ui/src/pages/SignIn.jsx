@@ -89,6 +89,7 @@ export default function SignIn() {
 
   return (
     <>
+      <a className="skip-link" href="#main">{t("NAV-14")}</a>
       <header className="navbar">
         <Link to="/" className="navbar-brand"><img src="/favicon.svg" width="22" height="22" alt="" />{t("NAV-01")}</Link>
         <nav className="navbar-utility" aria-label={t("SGN-38")}>

@@ -38,7 +38,7 @@ const COPY = {
   "NAV-05": { en: "Help", hi: "सहायता" },
   "NAV-06": { en: "Administration", hi: "प्रशासन" },
   "NAV-07": { en: "Search reviews", hi: "समीक्षाएँ खोजें" },
-  "NAV-07p": { en: "NH number, section, stage or e-Office file number", hi: "एनएच संख्या, खंड, चरण या ई-ऑफिस फ़ाइल संख्या" },
+  "NAV-07p": { en: "NH number, stage or file number", hi: "एनएच संख्या, खंड, चरण या ई-ऑफिस फ़ाइल संख्या" },
   "NAV-08": { en: "हिन्दी", hi: "English" },
   "NAV-10": { en: "Single-key shortcuts: {state}", hi: "एकल-कुंजी शॉर्टकट: {state}" },
   "NAV-11": { en: "Print language: {lang}", hi: "मुद्रण भाषा: {lang}" },

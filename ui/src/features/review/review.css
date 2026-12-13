@@ -364,3 +364,4 @@
   .od__mbar { margin: -16px -16px 16px; }
 }
 .rh__basis { color: var(--muted); font-size: var(--fs-12); margin-left: 6px; }
+@media (max-width: 767px), (pointer: coarse) { .ol__table input[type="checkbox"] { width: 24px; height: 24px; } }

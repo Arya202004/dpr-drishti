@@ -293,6 +293,7 @@ const S = {
   "REG-43": { en: "same", hi: "समान" },
   "REG-44": { en: "Expected in this document; not found.", hi: "इस दस्तावेज़ में अपेक्षित; नहीं मिला।" },
   "REG-45": { en: "Show on", hi: "यहाँ दिखाएँ" },
+  "STC-TOL": { en: "(largest spread {d} m; agree up to 2 m, minor 3 to 25 m, material over 25 m)", hi: "(अधिकतम अंतर {d} मी.; 2 मी. तक सहमत, 3 से 25 मी. मामूली, 25 मी. से अधिक महत्वपूर्ण)" },
   "REG-46": { en: "None linked to this structure.", hi: "इस संरचना से कोई नहीं जुड़ी।" },
   "REG-47": { en: "and", hi: "और" },
 };

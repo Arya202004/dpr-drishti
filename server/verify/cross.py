@@ -761,6 +761,7 @@ def cross_schedule(ctx: Ctx, dpr: List[Dict[str, Any]], supports: List[tuple], i
         }
 
         def pair_ev(s_it, o_it, label):
+            """Evidence pair for two compared values."""
             return [
                 ev(s_it["doc"], s_it["page"], " | ".join(s_it["row"]), "support", value=label[0], table=s_it["table"]),
                 ev(d, o_it["page"], " | ".join(o_it["row"]), role, value=label[1], table=o_it["table"]),
@@ -1080,6 +1081,7 @@ def cross_validate(
     """
 
     def P(s, p, m=""):
+        """Shorthand for the progress callback."""
         if progress:
             progress(s, p, m)
 

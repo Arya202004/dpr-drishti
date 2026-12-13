@@ -56,7 +56,7 @@ export default function StructureCard({ s, data, ix, rid, compact = false, kicke
       <h3 className="cor-card__title">
         {s.label} {s.m != null ? <><span className="cor-km">Km</span> <Ch m={s.m} strong /></> : s.ex != null ? <Ch m={s.ex} existing strong /> : null}
       </h3>
-      <div className="cor-card__state"><StateWords state={s.st} label={s.al} /></div>
+      <div className="cor-card__state"><StateWords state={s.st} label={s.al} />{s.d != null ? <span className="cor-meta"> {t("STC-TOL", { d: s.d })}</span> : null}</div>
       {meta.length ? <div className="cor-card__meta">{meta.join(" · ")}</div> : null}
       {s.unplaced ? <div className="cor-card__meta">{t("STC-07", { reason: s.unplaced })}</div> : null}
       <table className="cor-src">

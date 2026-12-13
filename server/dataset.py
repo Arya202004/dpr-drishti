@@ -40,6 +40,8 @@ _REGISTRY: Dict[str, Dict[str, Any]] = {}
 _FOUND: Dict[str, Optional[pathlib.Path]] = {}
 _WB_CACHE: "collections.OrderedDict[Tuple[str, bool], Any]" = collections.OrderedDict()
 _WB_MAX = 3
+#: Seconds the spreadsheet warm-up waits after start-up (keeps first renders fast).
+WARM_DELAY_S = 45.0
 
 
 def candidates() -> List[pathlib.Path]:
@@ -347,8 +349,12 @@ def warm_xlsx(refs: List[Tuple[str, str, str]]) -> int:
     """
     import logging
 
+    import time
+
     done = 0
+    time.sleep(WARM_DELAY_S)  # let the first visitors be served before the warm-up competes for the interpreter
     for doc_id, sheet, rng in refs:
+        time.sleep(0.05)
         path = path_of(doc_id)
         if path is None:
             continue
@@ -381,6 +387,7 @@ def pptx_view(path: pathlib.Path, slide: int) -> Dict[str, Any]:
     blocks: List[Dict[str, Any]] = []
 
     def walk(shapes):
+        """Visit every nested dict and list."""
         for sh in shapes:
             if getattr(sh, "shape_type", None) == 6 and hasattr(sh, "shapes"):  # group
                 walk(sh.shapes)

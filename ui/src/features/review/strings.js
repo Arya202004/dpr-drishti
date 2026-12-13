@@ -30,6 +30,7 @@ const S = {
   "OVR-22r": { en: "Re-graded", hi: "श्रेणी बदली" },
   "OVR-22f": { en: "Referred", hi: "संदर्भित" },
   "OVR-75": { en: "Structures compared between documents", hi: "दस्तावेज़ों के बीच तुलना की गई संरचनाएँ" },
+  "OVR-76": { en: "{n} of {total} structures differ between documents", hi: "{total} में से {n} संरचनाएँ दस्तावेज़ों के बीच भिन्न" },
   "OVR-75n": { en: "{n} structures", hi: "{n} संरचनाएँ" },
   "OVR-75r": { en: "Open the register", hi: "रजिस्टर खोलें" },
   "OVR-75a": { en: "All documents agree", hi: "सभी दस्तावेज़ सहमत" },

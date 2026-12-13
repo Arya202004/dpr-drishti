@@ -174,6 +174,14 @@ function StructureStates({ review }) {
   );
 }
 
+/** Shown with the corridor strip when few observations sit at one chainage: where the documents disagree about structures. */
+function StructureDiffs({ review }) {
+  const s = review.counts.structure_states || {};
+  const n = (s.CH_DIFFERS || 0) + (s.TYPE_DIFFERS || 0);
+  if (!n) return null;
+  return <p className="ov__sub"><Link to={`/reviews/${review.id}/register`}>{t("OVR-76", { n, total: review.counts.structures })}</Link></p>;
+}
+
 /** B3.2 counts table by grade and decision; each non-zero cell opens the filtered list. */
 function Counts({ review, table }) {
   const cols = [["to_decide", "OVR-22t"], ["accepted", "OVR-22a"], ["dismissed", "OVR-22d"], ["referred", "OVR-22f"]];
@@ -212,6 +220,7 @@ function Corridor({ review }) {
         <span className="rv-meta">{placed.length ? t("OVR-61", { n: placed.length, total, m: total - placed.length }) : t("OVR-61z", { total })}</span>
         <span style={{ marginLeft: "auto" }}><Link to={`/reviews/${review.id}/corridor`}>{t("OVR-64")}</Link></span>
       </div>
+      {placed.length < 5 ? <StructureDiffs review={review} /> : null}
       {placed.length && span ? (
         <>
           <div className="ov__track" role="list" aria-label="Observations by design chainage">

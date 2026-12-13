@@ -6,7 +6,7 @@
  * Evaluator bar (mockup 14): one quiet line above the navbar. Blocks: evb (bar, accent-tinted), evb__steps / evb__step (the chain;
  * --done, --current, --next, --view), evb__guide (guided-route control, arrows, Exit). Values come from tokens.css.
  */
-.evb { display: flex; align-items: center; gap: var(--s-4); min-height: 36px; padding: 0 var(--page-pad); background: var(--accent-tint); border-bottom: 1px solid var(--accent); font-size: var(--fs-13); color: var(--ink); }
+.evb { display: flex; align-items: center; gap: var(--s-4); min-height: 36px; padding: 0 var(--page-pad); background: var(--accent-tint); border-bottom: 1px solid var(--accent); font-size: var(--fs-14); color: var(--ink); }
 .evb__tag { font-size: var(--fs-12); font-weight: var(--w-strong); letter-spacing: .04em; text-transform: uppercase; color: var(--accent); flex: none; }
 .evb__steps { display: flex; align-items: center; gap: var(--s-2); margin: 0; padding: 0; list-style: none; min-width: 0; overflow-x: auto; }
 .evb__step { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; padding: 2px 0; }

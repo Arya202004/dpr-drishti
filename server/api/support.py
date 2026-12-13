@@ -52,6 +52,7 @@ def support_add(rid: str) -> ResponseReturnValue:
         return {"error": "No file received. Choose a file and try again.", "code": "bad_request"}, 400
 
     def work(prog):
+        """Job body run by the job queue."""
         added = ingest_support(saved, cat, prog)
         with run_lock(rid):
             run = load_run(rid)
@@ -89,6 +90,7 @@ def cross_run(rid: str) -> ResponseReturnValue:
     oid, okey = owner_ctx()
 
     def work(prog):
+        """Job body run by the job queue."""
         with run_lock(rid):
             run = cross_validate(load_run(rid), prof, prog)
             run["cross_stale"] = False

@@ -746,6 +746,7 @@ def report(run: Dict[str, Any]) -> Dict[str, Any]:
     sup = {s["id"]: s for s in run.get("support", [])}
 
     def owner(f):
+        """The owner key of the run."""
         e = next(
             (
                 e

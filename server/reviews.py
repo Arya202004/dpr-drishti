@@ -70,10 +70,12 @@ class Actor:
 
     @property
     def role(self) -> Dict[str, Any]:
+        """The role record of the acting role."""
         return roles.get(self.role_id) or {}
 
     @property
     def level(self) -> Optional[int]:
+        """The approval level of the acting role."""
         return self.role.get("level")
 
     def who(self) -> Dict[str, Any]:

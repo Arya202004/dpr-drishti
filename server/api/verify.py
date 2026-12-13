@@ -69,6 +69,7 @@ def verify_create() -> ResponseReturnValue:
     oid, okey = owner_ctx()
 
     def work(prog):
+        """Job body run by the job queue."""
         sc = 0.6 if sched else 1.0  # verification takes the first 60 % of the bar when schedules follow
         rid = run_verify(prof, paths, llm=llm, progress=lambda st, p, m="": prog(st, p * sc, m), names=names)[
             "id"

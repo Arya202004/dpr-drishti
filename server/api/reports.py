@@ -96,6 +96,7 @@ def _findings_csv(run: Dict[str, Any]) -> bytes:
     import csv
 
     def safe(v: Any) -> str:
+        """Make a value safe to put in a file name."""
         t = "" if v is None else " ".join(str(v).split())
         return "'" + t if t[:1] in ("=", "+", "-", "@") else t
 

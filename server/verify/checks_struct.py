@@ -119,6 +119,7 @@ def check_structure(ctx: Ctx) -> None:
 
     # size anomalies
     def spans(outline, npages):
+        """Span counts read from a structure description."""
         l1 = [e for e in outline["sections"] if e["level"] == 1]
         return {
             e["num"]: ((l1[i + 1]["page"] if i + 1 < len(l1) else npages + 1) - e["page"])

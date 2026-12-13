@@ -99,6 +99,7 @@ def verify(
     t0 = time.time()
 
     def P(stage, pct, msg=""):
+        """Shorthand for the progress callback."""
         if progress:
             progress(stage, pct, msg)
 

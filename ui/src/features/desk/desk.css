@@ -108,3 +108,6 @@ details.flow__level:not([open]) > summary { border-bottom: 0; }
 .insight__dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--s-1) var(--s-3); margin: var(--s-2) 0 0; font-size: var(--fs-13); }
 .insight__dl dt { color: var(--muted); } .insight__dl dd { margin: 0; }
 .signin__credit { margin: var(--s-2) 0 0; font-size: var(--fs-13); color: var(--ink-2); }
+
+.desk__review a, .desk td .obs-link, .desk td a { overflow-wrap: normal; }
+.desk td:first-child, .desk__review .obs-link { white-space: nowrap; }

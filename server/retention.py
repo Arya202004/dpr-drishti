@@ -175,6 +175,7 @@ def prune(keep_runs: int | None = None, max_mb: int | None = None) -> Dict[str, 
     other = other[:keep_runs] + samples[:SAMPLE_COPIES_KEPT]
 
     def refs(rs: list) -> Set[str]:
+        """Run ids referenced by saved reviews."""
         out = _profile_refs()
         for r in rs:
             out |= _run_refs(r[2])

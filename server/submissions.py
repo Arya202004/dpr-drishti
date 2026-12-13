@@ -157,6 +157,7 @@ def receive(form: Any, files: List[Any], role_ids: List[str], actor: reviews.Act
     sub = Submission(uuid.uuid4().hex[:12], "", actor.key or "", [{"name": n, "role": r, "status": "received"} for n, _d, r in saved], [], llm, time.time())
 
     def work(prog: Any) -> Dict[str, Any]:
+        """Job body run by the job queue."""
         return _check(sub, meta, saved, actor, prog)
 
     sub.job_id = jobs.start("verify", work)["id"]

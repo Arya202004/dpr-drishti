@@ -165,7 +165,7 @@ mark.hl { background: var(--accent-tint); outline: 2px solid var(--accent); colo
 /* ---- EmptyState, Skeleton, Toast */
 .empty-state { padding: var(--s-6) var(--s-5); text-align: left; max-width: 640px; }
 .empty-state h2 { font-size: var(--fs-16); }
-.skeleton { display: block; background: linear-gradient(90deg, var(--surface-2) 0, #EBEEF1 50%, var(--surface-2) 100%); background-size: 200% 100%; border-radius: var(--radius-sm); animation: shimmer 1.2s linear infinite; }
+.skeleton { display: block; background: linear-gradient(90deg, var(--surface-2) 0, #EBEEF1 50%, var(--surface-2) 100%); border-radius: var(--radius-sm); }
 .toast-region { position: fixed; right: var(--s-5); bottom: var(--s-5); z-index: 70; display: grid; gap: var(--s-2); }
 .toast { min-width: 280px; max-width: min(360px, calc(100vw - 2 * var(--s-5))); display: flex; gap: var(--s-3); align-items: center; padding: var(--s-3) var(--s-4); background: var(--ink); color: #fff; border-radius: var(--radius); box-shadow: var(--shadow-float); font-size: var(--fs-14); animation: rise-in var(--t-base) var(--ease-out); }
 .toast .btn-link { color: #fff; }
@@ -220,6 +220,9 @@ mark.hl { background: var(--accent-tint); outline: 2px solid var(--accent); colo
   .evb__select, .evb__guide button, .rh__print, .obs-link, .toast button, .user-menu__trigger, select.form-control,
   .form-control, input[type="checkbox"] + label, .navbar-search input { min-height: 44px; min-width: 44px; }
   .btn-link, .obs-link, .rh__print { display: inline-flex; align-items: center; }
-  input[type="checkbox"], input[type="radio"] { width: 24px; height: 24px; }
+  html input[type="checkbox"], html input[type="radio"] { width: 24px; height: 24px; }
+  .source-ref, button, [role="button"], summary { min-height: 24px; min-width: 24px; justify-content: center; }
+  .source-ref { padding-block: 2px; }
+  a { min-height: 24px; }
   .evb__go, .evb__route { display: inline-flex; align-items: center; }
 }

@@ -98,9 +98,11 @@ def _word_tables(lines):
     regs, run = [], []
 
     def has_figure(cells):
+        """True when the page region holds a figure."""
         return any(NUM.match(c.replace(" ", "")) or (len(c) <= 30 and re.search(r"\d", c)) for c in cells)
 
     def flush():
+        """Write out the text block collected so far."""
         nonlocal run
         if len(run) >= 3 and sum(has_figure(l["cells"][1:] or l["cells"]) for l in run) >= 2:
             regs.append(run)
@@ -265,6 +267,7 @@ def _fast_words(pdoc, n):
     words, cur = [], None
 
     def close():
+        """Close the underlying document."""
         if cur and cur["text"]:
             words.append(cur)
 

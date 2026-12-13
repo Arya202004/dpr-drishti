@@ -62,6 +62,7 @@ def demo_create() -> ResponseReturnValue:
     }
 
     def work(prog):
+        """Job body run by the job queue."""
         rid = run_verify(
             prof,
             [dpr],

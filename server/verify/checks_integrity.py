@@ -1297,6 +1297,7 @@ def check_curves(ctx: Ctx) -> None:
                 hs = _hdr_cols(rows)
 
                 def col(rx):
+                    """Letter of a column number."""
                     return next((j for j, h in enumerate(hs) if re.search(rx, h)), None)
 
                 jr, ja, jl = (

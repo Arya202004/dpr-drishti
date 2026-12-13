@@ -144,7 +144,7 @@ function DecisionPage({ review, me, reload, data, roles, sent, setSent }) {
           {handedOff ? <h2 id="dp-head" className="visually-hidden">{t("DEC-00")}</h2> : <>
           <h2 id="dp-head" className="dp__head">{canAct ? t("DEC-00r", { action: data.label.charAt(0).toLowerCase() + data.label.slice(1) }) : t("DEC-00n", { action: words })}</h2>
           <p className="dp__sub">
-            {t("DEC-00c", { d: doneCount, n: rows.length })}
+            {rows.length ? t("DEC-00c", { d: doneCount, n: rows.length }) : null}
             {info.map(r => <span key={r.id}><span className="rv-sep">·</span>{shortLabel(r.label)} ({t("DEC-04i")})</span>)}
           </p>
           <p className="dp__sub">{t("DEC-02", { role: me.role.title, level: review.position.level_label })}</p>

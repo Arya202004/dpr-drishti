@@ -238,7 +238,7 @@ button.r3-call__t:hover { text-decoration: underline; }
 .reg-table tbody tr.is-open { background: var(--accent-tint); }
 .reg-table tbody tr.is-open td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
 .reg-table .reg-tw { width: 18px; color: var(--muted); }
-.reg-table .reg-tw button { all: unset; cursor: pointer; padding: 0 4px; }
+.reg-table .reg-tw button { all: unset; cursor: pointer; padding: 0 4px; min-width: 24px; min-height: 24px; display: inline-flex; align-items: center; justify-content: center; }
 .reg-table .reg-tw button:focus-visible { box-shadow: var(--focus); }
 .reg-cell--same { color: var(--muted); font-size: var(--fs-13); }
 .reg-cell--same .source-ref, .reg-cell--diff .source-ref { font-size: var(--fs-13); }

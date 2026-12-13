@@ -108,11 +108,13 @@ def start(kind: str, fn: Callable[[ProgressFn], Any]) -> Dict[str, Any]:
         _queue.append(jid)
 
     def prog(stage: str, pct: float, msg: str = "") -> None:
+        """Record progress of the job."""
         job["stage"], job["pct"], job["msg"] = stage, round(float(pct), 3), msg
         if not job["log"] or job["log"][-1]["stage"] != stage:
             job["log"].append({"stage": stage, "t": round(time.time() - job["t0"], 1)})
 
     def run() -> None:
+        """Run the job body in a worker thread."""
         global _running
         with _cv:
             while not (_queue[0] == jid and _running < config.MAX_JOBS):

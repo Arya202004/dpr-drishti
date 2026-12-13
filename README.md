@@ -14,11 +14,11 @@ NH-753B sample review (NH-753B Sagbara-Netrang - Draft DPR R1): **87 observation
 215 structures compared; 345 quotes confirmed on their page; 37 checks with no observation; 24 not checked.
 <!-- counts:end -->
 
-Run locally (Python 3.11 or newer; `ui/dist` is included, Node is not needed):
+Run locally (Python 3.10 or newer; `ui/dist` is included, Node is not needed):
 
 ```sh
 python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activate
-pip install -r requirements.txt                   # exact tested versions: requirements.lock
+pip install -r requirements.txt                   # the install source on every Python (3.10-3.12); exact tested sets: requirements-py310.lock (3.10/3.11), requirements.lock (3.12 only)
 python -m server.app                              # listens on 127.0.0.1:8080 only; HOST=0.0.0.0 to share it
 # open http://127.0.0.1:8080/guide, then http://127.0.0.1:8080/evaluate
 ```
@@ -132,7 +132,7 @@ Details: [docs/TECHNICAL.md](docs/TECHNICAL.md), [docs/ARCHITECTURE.md](docs/ARC
 
 ## Quick start
 
-Requirements: Python 3.11 or newer. Optional: the Tesseract binary (OCR of scanned pages). Node is needed only to
+Requirements: Python 3.10 or newer (tested on 3.10.22 and 3.12.10; the Dockerfile and render.yaml use 3.11). Optional: the Tesseract binary (OCR of scanned pages). Node is needed only to
 rebuild the UI; `ui/dist` is included.
 
 **Windows**
@@ -151,7 +151,7 @@ or double-click `START_DPR_DRISHTI.bat`. Open <http://localhost:8080>.
 ```sh
 python3 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-./run.sh                       # or: gunicorn -w 1 --threads 8 -t 300 -b 0.0.0.0:8080 server.app:app
+./run.sh                       # or: gunicorn -c deploy/gunicorn.conf.py -w 1 --threads 8 -t 300 -b 0.0.0.0:8080 server.app:app
 ```
 
 `python -m server.app` binds `127.0.0.1` (this computer only). The container and the gunicorn lines bind `0.0.0.0` on purpose.
@@ -189,13 +189,13 @@ Regenerate the sample files and their ground truth: `python -m server.demo.make_
 | `DRISHTI_MOCK_LLM` | unset | `1` swaps Gemini for an offline test double. |
 | `PORT` | 8080 | Port for `python -m server.app`. |
 | `HOST` | `127.0.0.1` | Address for `python -m server.app`; set `0.0.0.0` to serve other computers. |
-| `SAMPLE_COPIES_PER_VISITOR` | 6 | Sample copies one visitor may hold; also `SAMPLE_COPIES_KEPT` (200), `SAMPLE_TTL_HOURS` (72), `SAMPLE_MAX_MB` (1000). |
+| `SAMPLE_COPIES_PER_VISITOR` | 6 | Sample copies one visitor may hold; also `SAMPLE_COPIES_KEPT` (600), `SAMPLE_TTL_HOURS` (168: idle for a week), `SAMPLE_MAX_MB` (2000), `SAMPLE_NEW_PER_IP_HOUR` (6 new copies per address per hour). |
 
 ## Deployment
 
 Designed for one small VM (AWS t3.medium, single gunicorn worker, no database or queue service). See
 [docs/OPERATIONS.md](docs/OPERATIONS.md) for the service setup, limits, cost guard, a monthly cost estimate and backups.
-`deploy/oracle-setup.sh` installs a systemd service on any Ubuntu VM; a `Dockerfile` is also provided.
+`deploy/oracle-setup.sh` sets up a systemd service for the app on an Ubuntu VM that may be shared with another service (own port, 127.0.0.1 only, never overwrites the Caddyfile or an existing unit; see the script's header); a `Dockerfile` is also provided.
 
 ## Testing
 

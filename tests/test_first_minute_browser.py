@@ -59,8 +59,10 @@ def _page(browser, width=1440, js=True, axe=False):
             pg.slow.append((r.url, t["responseEnd"]))
 
     pg.on("requestfinished", done)
-    if axe and os.environ.get("AXE_JS"):
-        pg.route("**/__axe.js", lambda r: r.fulfill(path=os.environ["AXE_JS"], content_type="application/javascript"))
+    if axe:
+        from tests.fetch_axe import require_axe
+
+        pg.route("**/__axe.js", lambda r, p=require_axe(): r.fulfill(path=p, content_type="application/javascript"))
     return ctx, pg
 
 
@@ -263,8 +265,6 @@ def test_t5_deep_links_open_the_intended_screen_as_the_evaluator(base_url, brows
 
 
 def _axe(pg, name):
-    if not os.environ.get("AXE_JS"):
-        pytest.skip("AXE_JS not set")
     pg.add_script_tag(url="/__axe.js")
     res = pg.evaluate("axe.run(document, {runOnly: ['wcag2a','wcag2aa','wcag21a','wcag21aa','best-practice']}).then(r => r.violations.map(v => ({id: v.id, impact: v.impact, target: v.nodes[0].target.join(' ')})))")
     bad = [v for v in res if v["impact"] in ("serious", "critical")]

@@ -5,11 +5,14 @@ needs more: a single gunicorn worker, no queue service, no database, no autoscal
 
 ## Run
 
+Python **3.10 or newer** (tested on 3.10.22 and 3.12.10; the Dockerfile and `render.yaml` use 3.11). Install from `requirements.txt` on every version;
+the pinned sets are `requirements-py310.lock` (tested on 3.10, use it for 3.10 and 3.11) and `requirements.lock` (**3.12 only**: its numpy has no 3.10 build).
+
 ```sh
 pip install -r requirements.txt
 export GEMINI_API_KEY=...        # optional; without it every feature works rules-only
 export DRISHTI_SECRET=...        # signs sign-in tokens and keys the audit log (auto-generated under store/ if unset)
-gunicorn -w 1 --threads 8 -t 300 --keep-alive 75 --graceful-timeout 30 -b 0.0.0.0:8080 server.app:app
+gunicorn -c deploy/gunicorn.conf.py -w 1 --threads 8 -t 300 --keep-alive 75 --graceful-timeout 30 -b 0.0.0.0:8080 server.app:app
 ```
 
 Why these flags: the app runs one worker with threads because analysis jobs live in memory. `--keep-alive 75` keeps
@@ -52,8 +55,10 @@ a separate process**, so no request waits for pdfium or a workbook:
 python -m server.prepare              # pages and sheets (resumable; --pages, --sheets, --first N)
 ```
 
-The service starts it in the background after `showcase.install()` (disable with `DRISHTI_PREPARE=0`); `deploy/oracle-setup.sh`
-runs it once. Results live in `store/cache/pages` (LRU, capped by `PAGE_CACHE_MB`) and `store/cache/xlsx`; `retention.py` leaves
+Importing the application starts nothing. The preparation starts from an explicit hook: `deploy/gunicorn.conf.py` (`when_ready`, once in the gunicorn master, not on a
+`kill -HUP` reload) and `python -m server.app`; `DRISHTI_PREPARE=0` turns the hook off (the deployment script writes `DRISHTI_PREPARE=0` and leaves the
+first run to you). Run it by hand before visitors arrive: **45-90 minutes on a t3.medium** (about 25-40 on a laptop), resumable, so use
+`nohup nice -n 10 .venv/bin/python -m server.prepare > prepare.log 2>&1 &` and stop it with `pkill -f server.prepare`. It holds a lock, so a second start exits at once. Results live in `store/cache/pages` (LRU, capped by `PAGE_CACHE_MB`) and `store/cache/xlsx`; `retention.py` leaves
 `store/cache` alone. They are derived from the NHAI documents, so they are not committed. See `docs/PERFORMANCE.md`.
 
 Regenerate the showcase after a new analysis (no network, no language model):
@@ -81,7 +86,12 @@ own copy on sign-in ("Reset the sample" archives it and makes a new one).
 | `AI_SEND_IMAGES` | 0 | `1` lets drawing page images go to Gemini; default keeps images on the server |
 | `PAGE_CACHE_MB` | 400 | size cap of the page-image cache on disk (`store/cache/pages`, least recently used pages go first) |
 | `RUN_CACHE_MB` | 64 | memory cap of the parsed-review cache (`server/runcache.py`; also at most 8 reviews; sized by file size x 3.5) |
-| `DRISHTI_PREPARE` | 1 | `0` stops the service from starting `python -m server.prepare` in the background |
+| `DRISHTI_PREPARE` | 1 | `0` stops the start-up hook (gunicorn `when_ready`, `python -m server.app`) from starting `python -m server.prepare`; importing the app never does |
+| `SAMPLE_COPIES_KEPT` / `SAMPLE_TTL_HOURS` / `SAMPLE_MAX_MB` | 600 / 168 / 2000 | sample copies kept, evicted by **last activity** (a review opened again stays; copies idle a week or beyond the allowance go first) |
+| `SAMPLE_NEW_PER_IP_HOUR` | 6 | new sample copies one address may start per hour (an evaluator copy plus the four levels); then a plain message, the existing review is kept |
+| `SHEET_VIEW_MAX_ROWS` / `_COLS` / `_CELLS` | 400 / 60 / 12000 | largest cell range of a spreadsheet view for a range the review cites (`POST /api/page/view`); any other range may be `SHEET_SLICE_MAX_ROWS` x `_COLS` (60 x 30); larger is a 400 `range_too_large` |
+| `SHEET_VIEW_MAX_KB` | 2048 | largest spreadsheet view answer |
+| `SHEET_CACHE_MAX_MB` / `SHEET_SLICE_CACHE_MAX_MB` | 64 / 16 | byte caps (least recently used first) of the prepared views and of other ranges |
 | `DRISHTI_UI_DIR` | `ui/dist` | folder of the built interface (tests and measurements) |
 | `DRISHTI_SECRET` | generated | HMAC secret for tokens and audit chain; persisted at `store/.secret` if not supplied |
 | `DRISHTI_ALLOW_HEADER_AUTH` | 0 | `1` trusts `X-Officer` headers (tests / local development only, never in production) |
@@ -185,3 +195,28 @@ without a Gemini key.
 
 The whole state is the `store/` directory. A nightly `tar` of `store/runs`, `store/library` and `store/activity.json` is
 enough; uploads and caches can be regenerated from the originals.
+
+## Deploying on a host shared with another service
+
+`deploy/oracle-setup.sh` (read its header; `DRY_RUN=1` prints the plan and writes nothing) is written for a VM that already runs something else:
+
+* the port is a parameter (`PORT`, default **8081**), gunicorn binds `127.0.0.1` only, and the script refuses a port already in use;
+* an existing systemd unit of the same name is never overwritten (the new unit is written beside it and printed); the unit has `MemoryMax=1500M`,
+  `RestartSec=3`, `TimeoutStopSec=45`, `KillMode=control-group` (stopping the service ends the preparation too) and `ExecReload` (`kill -HUP`, which no longer starts a preparation);
+* the environment file is created 0600, a missing last newline is repaired before appending, nothing is quoted (systemd 249 keeps quotes in the value);
+* **Caddy**: the script never writes `/etc/caddy/Caddyfile`. `deploy/Caddyfile` is a proxy-only site block (`encode zstd gzip`, `reverse_proxy 127.0.0.1:PORT` with
+  `lb_try_duration 10s` so a 5-15 s restart does not show a 502; no `file_server`: the user `caddy` cannot read `/home/<user>`, and the app serves its hashed
+  files with their pre-compressed copies itself). The script validates the block alone and prints it; `APPEND_CADDY=1` appends it after a backup and a
+  `caddy validate` of the whole file, restoring the backup if that fails. Then `sudo systemctl reload caddy` (graceful). Not run in the environment that wrote it: validate on the host.
+* Python 3.10: `python -m venv`, `pip install -r requirements.txt`, `python -m compileall -q server tests`, `python -m pytest tests -q -x` (about 5 minutes, no dataset needed) before the switch.
+* After the switch: `ss -ltnp | grep -E ':8080|:8081'`; `curl -s -o /dev/null -w "%{http_code}" $H/%00` is 404; `POST /api/page/view` with `A1:AN60000` is 400;
+  `curl -sI $H/guide` and the links in `/llms.txt` use the scheme the site is served on.
+
+## Release checklist
+
+1. `python -m server.showcase.build_summary --release-check` exits 0: it fails while the **demo video link** (`DRISHTI_VIDEO_URL`) or the repository link is unset. The
+   site hides an unset video link, so with it unset one of the four hand-in artefacts cannot be found from the site: set it before the release.
+2. Full `pytest`, `node --test ui/tests/*.test.mjs`, and the browser suites with real axe (`python tests/fetch_axe.py` once; then
+   `DRISHTI_E2E=1 python -m pytest tests/test_first_minute_browser.py tests/test_e2e_review_workspace.py tests/test_roles_browser.py tests/test_perf_budget_browser.py -rs`
+   and `tests/smoke_v2_chrome.py`, `smoke_desks_chrome.py`, `smoke_corridor_chrome.py`). An accessibility proof without axe **fails**, it does not skip.
+3. `git archive` from a clean tree (`.gitattributes` keeps scripts LF and `tests/test_repo_hygiene.py` checks the exec bits).

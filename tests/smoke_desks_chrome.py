@@ -23,7 +23,12 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-OUT, BASE, AXE = sys.argv[1], sys.argv[2].rstrip("/"), sys.argv[3]
+import os as _os
+sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+from fetch_axe import require_axe  # noqa: E402
+
+OUT, BASE = sys.argv[1], sys.argv[2].rstrip("/")
+AXE = sys.argv[3] if len(sys.argv) > 3 and _os.path.isfile(sys.argv[3]) else require_axe()  # never skipped: a missing axe fails here
 LEVELS = [("Project Director", "pd"), ("Regional Officer", "ro"), ("Principal DPR Expert", None), ("Member (Chair, PATSC/IAC)", "appraisal")]
 errors, failures = [], []
 
@@ -206,7 +211,7 @@ with sync_playwright() as p:
     pg3.get_by_role("link", name="Open the NH-753B review").click()
     pg3.wait_for_url("**/overview")
     for w in (1440, 390):
-        for path, name in [("/reviews", "desk"), ("/reviews/new", "receipt"), ("/standards", "standards"), ("/help/flow", "help"), ("/help/shortcuts", "help-keys"), ("/help/grades", "help-grades")] + [(f"/reviews/{here}{t}", f"review{t or '-overview'}") for t in ("", "/observations", "/documents", "/history", "/decision", "/corridor", "/register")]:
+        for path, name in [("/reviews", "desk"), ("/reviews/new", "receipt"), ("/standards", "standards"), ("/help/flow", "help"), ("/help/shortcuts", "help-keys"), ("/help/grades", "help-grades")] + [(f"/reviews/{here}{t}", f"review{t or '-overview'}") for t in ("", "/observations", "/documents", "/documents/d_boq", "/history", "/decision", "/corridor", "/register")]:
             axe(ctx3, path, name, w)
     ctx3.close()
     ctx4 = b.new_context(bypass_csp=True)

@@ -96,6 +96,11 @@ def is_v2(run: Dict[str, Any]) -> bool:
     return run.get("schema") == "v2"
 
 
+#: Agreement states that are differences between documents. The ONE definition: the Overview, the Corridor and the Register all read the
+#: count made from it (``counts()["structures_differ"]``); ``ui/src/features/corridor/model.js`` DIFF_STATES must list the same (tested).
+DIFF_STATES = ("CH_DIFFERS", "TYPE_DIFFERS", "ONE_SOURCE", "SIZE_DIFFERS", "PARTIAL")
+
+
 def adapt(run: Dict[str, Any]) -> Dict[str, Any]:
     """Return the v2 view of a run (a v2 run unchanged; an engine run mapped, without modifying the stored run).
 
@@ -294,6 +299,36 @@ def stage_demonstration(run: Dict[str, Any], level: int) -> None:
     _sync_legacy(run)
 
 
+#: Record events that carry an officer's judgement of an observation (they travel with the file to the next level).
+_JUDGEMENTS = ("accept", "dismiss", "refer", "decision_withdrawn", "grade_change", "countersign")
+
+
+def carry_decisions(base: Dict[str, Any], view: Dict[str, Any], level: int) -> int:
+    """Copy the judgements of the levels below ``level`` from the evaluator's working copy into a per-level view copy.
+
+    The guided route gives each level its own copy of the sample; without this, a decision taken at Level 1 is gone when the
+    evaluator looks at Level 2 (the file did not "travel"). Each carried event is re-recorded in the view copy's own signed
+    record with its original author, time and reason, plus ``extra.carried_from`` (the base event id) so a repeat call adds
+    nothing. Events at ``level`` or above are never carried: the level being viewed starts with its own decisions.
+
+    Returns:
+        The number of events added (the caller saves the view copy when it is not 0).
+    """
+    have = {(e.get("extra") or {}).get("carried_from") for e in trail.events(view)}
+    n = 0
+    for e in trail.events(base):
+        lv = (e.get("who") or {}).get("level")
+        origin = (e.get("extra") or {}).get("carried_from") or e["event_id"]  # an event already carried once keeps its first id
+        if e.get("what") not in _JUDGEMENTS or origin in have or not lv or lv >= level:
+            continue
+        have.add(origin)
+        trail.append(view, e["what"], e["who"], on=e.get("on"), before=e.get("before"), after=e.get("after"), why=e.get("why"),
+                     to_whom=e.get("to_whom"), basis=e.get("basis"), extra={**(e.get("extra") or {}), "carried_from": origin},
+                     action_text=e.get("action_text", ""), at=trail.parse_utc(e["at_utc"]))
+        n += 1
+    return n
+
+
 def wf_of(run: Dict[str, Any]) -> Dict[str, Any]:
     """The workflow cache for reading: the stored one, or a transient default (no event, nothing written).
 
@@ -488,6 +523,7 @@ def counts(run: Dict[str, Any], obs: Optional[List[Dict[str, Any]]] = None) -> D
         "documents": len(v.get("documents") or []),
         "structures": len(v.get("structures") or []),
         "structure_states": states,
+        "structures_differ": sum(n for k, n in states.items() if k in DIFF_STATES),
         "checked_and_ok": len(v.get("checked_and_ok") or []),
         "not_checked": len(v.get("not_checked") or []),
     }

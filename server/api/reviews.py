@@ -640,16 +640,32 @@ def ensure_view_copy(actor) -> Optional[str]:
     with _SAMPLE_LOCK:
         rid = access.view_copy_id(actor.key, actor.role_id)
         m = access.meta(base)
-        if rid != base or (m and m["current"] + 1 == level):
-            return rid
-        src = showcase.source()
-        if not src:
-            return base
-        run = clone.make_demo_copy(src, actor.key, level, evaluator=True)
-        with run_lock(run["id"]):
-            save_run(run["id"], run)
-        retention.prune_samples()
-        return run["id"]
+        if rid == base and not (m and m["current"] + 1 == level):
+            src = showcase.source()
+            if not src:
+                return base
+            _allow_new_copy()
+            run = clone.make_demo_copy(src, actor.key, level, evaluator=True)
+            with run_lock(run["id"]):
+                save_run(run["id"], run)
+            retention.prune_samples()
+            rid = run["id"]
+        if rid != base:
+            _carry_judgements(base, rid, level)
+        return rid
+
+
+def _carry_judgements(base_id: str, view_id: str, level: int) -> None:
+    """Bring the judgements the evaluator has recorded below ``level`` (on the working copy) into this level's view copy."""
+    with run_lock(view_id):
+        view = load_run(view_id)
+        added = reviews.carry_decisions(load_run_ro(base_id), view, level)
+        for lv in range(1, level):  # and what was decided in the evaluator's own copies of the levels below
+            other = access.demo_copy_id(view.get("owner_key"), lv, evaluator=True)
+            if other and other != view_id:
+                added += reviews.carry_decisions(load_run_ro(other), view, level)
+        if added:
+            save_run(view_id, view)
 
 
 @bp.post("/api/v2/sample")

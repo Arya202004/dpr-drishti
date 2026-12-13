@@ -54,7 +54,7 @@ test("scopeOf maps routes and shortcutsFor adds the global ones", () => {
   assert.equal(scopeOf({ name: "review", params: { tab: "decision" } }), "decision");
   assert.equal(scopeOf({ name: "help", params: {} }), "global");
   const ids = shortcutsFor("corridor").map(s => s.id);
-  assert.ok(ids.includes("KEY-01") && ids.includes("KEY-20") && !ids.includes("KEY-16"));
+  assert.ok(ids.includes("KEY-01") && ids.includes("KEY-03") && !ids.includes("KEY-16"));
   assert.equal(new Set(SHORTCUTS.map(s => s.id)).size, SHORTCUTS.length);
 });
 

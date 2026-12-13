@@ -83,8 +83,9 @@ def page(base_url):
         pg.on("pageerror", lambda e: pg.errors.append(str(e)))
         pg.on("console", lambda m: pg.errors.append(m.text) if m.type == "error" and "401" not in m.text else None)
         pg.add_init_script("window.__csp = []; document.addEventListener('securitypolicyviolation', e => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI));")
-        if os.environ.get("AXE_JS"):
-            pg.route("**/__axe.js", lambda r: r.fulfill(path=os.environ["AXE_JS"], content_type="application/javascript"))
+        from tests.fetch_axe import require_axe
+
+        pg.route("**/__axe.js", lambda r, p=require_axe(): r.fulfill(path=p, content_type="application/javascript"))
         pg.goto(base_url + "/")
         pg.get_by_role("link", name="Open the NH-753B review").click()
         pg.wait_for_url("**/overview")
@@ -100,8 +101,6 @@ def _axe(pg, name):
     if shots:
         pg.screenshot(path=str(pathlib.Path(shots) / f"e2e_{name}.png"))
     assert pg.evaluate("window.__csp") == [], f"{name}: CSP violations"
-    if not os.environ.get("AXE_JS"):
-        return
     pg.add_script_tag(url="/__axe.js")  # same origin: allowed by script-src 'self', no CSP bypass
     res = pg.evaluate("axe.run(document, {runOnly: ['wcag2a','wcag2aa','wcag21a','wcag21aa','best-practice']}).then(r => r.violations.map(v => ({id: v.id, impact: v.impact, n: v.nodes.length, target: v.nodes[0].target.join(' ')})))")
     bad = [v for v in res if v["impact"] in ("serious", "critical")]

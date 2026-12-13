@@ -24,6 +24,7 @@ export const SCOPES = ["global", "reviews", "review", "observations", "corridor"
  * screens and listed here so the legend is one source.
  */
 export const SHORTCUTS = [
+  // Not listed because they are not implemented: Enter on a list row, "/" to go to a chainage, n / b between differing structures (Gate 3A).
   { id: "KEY-01", scope: "global", keys: ["?"], single: true, action: "legend" },
   { id: "KEY-02", scope: "global", keys: ["ctrl", "k"], single: false, action: "search" },
   { id: "KEY-03", scope: "global", keys: ["/"], single: true, action: "search" },
@@ -38,14 +39,11 @@ export const SHORTCUTS = [
   { id: "KEY-12", scope: "review", keys: ["Esc"], single: false, action: "close" },
   { id: "KEY-13", scope: "observations", keys: ["j"], single: true, action: "next-row" },
   { id: "KEY-14", scope: "observations", keys: ["k"], single: true, action: "prev-row" },
-  { id: "KEY-15", scope: "observations", keys: ["Enter"], single: false, action: "open-row" },
   { id: "KEY-16", scope: "observations", keys: ["a"], single: true, action: "accept" },
   { id: "KEY-17", scope: "observations", keys: ["d"], single: true, action: "dismiss" },
   { id: "KEY-18", scope: "observations", keys: ["s"], single: true, action: "source" },
   { id: "KEY-19", scope: "observations", keys: ["[", "]"], single: true, action: "source-step" },
-  { id: "KEY-20", scope: "corridor", keys: ["/"], single: true, action: "chainage" },
   { id: "KEY-21", scope: "corridor", keys: ["m", "p", "h"], single: true, action: "view" },
-  { id: "KEY-22", scope: "corridor", keys: ["n", "b"], single: true, action: "difference" },
   { id: "KEY-23", scope: "decision", keys: ["ctrl", "Enter"], single: false, action: "submit" },
 ];
 

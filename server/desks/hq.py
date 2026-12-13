@@ -14,6 +14,7 @@ import collections
 from typing import Any, Dict, List
 
 from .. import fmt, roles, trail
+from ..reviews import DIFF_STATES
 from . import domains
 from .base import COMPUTED, INTERPRETED, VERIFIED, Column, Ctx, Desk, Tile, insight
 from .common import HIGH, cert_date, certs, code, decided_at, events, gate, link, rids, select, title, with_you_tile
@@ -47,7 +48,7 @@ def domain_disagreements(c: Ctx) -> List[Dict[str, Any]]:
     obs = select(c.mine, lambda o, rv: _in_domain(o, rv, c) and o.get("category") == "Cross-document")
     struct = 0
     if c.domain == "structures":
-        struct = sum(n for rv in c.mine for k, n in rv.snap.structure_states.items() if k not in ("ALL_AGREE", "NOT_COMPARABLE", ""))
+        struct = sum(n for rv in c.mine for k, n in rv.snap.structure_states.items() if k in DIFF_STATES)  # the one definition of "differ"
     if not (obs or struct):
         return []
     bits = []

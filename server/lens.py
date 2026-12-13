@@ -16,6 +16,7 @@ without the interface (or this module) naming roles: everything is driven by the
      scope: "environment" | None,                                  # volume-scoped roles (Joint Advisor)
      filter: {status?: "to_decide", volume?: "..."},               # default filter of the Observations list
      first: "tasks" | "brief" | "facts",                           # which block the Overview leads with
+     blocks: ["states"?, "counts", "corridor"],                    # the blocks under it, in this role's order
      tab: "observations" | "overview",                             # the tab a review opens on
      level: 1..4 | None, next_level: "RO vetting" | None,
      countersign_ids: [...],                                       # provisional down-grades this role may countersign
@@ -130,6 +131,26 @@ def _insights(ids: Dict[str, List[str]], observations: List[Dict[str, Any]], sco
     return out
 
 
+def _blocks(role: Dict[str, Any], actions: List[str], first: str) -> List[str]:
+    """The blocks under the Overview's lead block, in the order this role's own work needs them.
+
+    ``states`` (how the structures compare between documents), ``counts`` (observations by grade and decision) and ``corridor``
+    (where the observations sit along the road). Driven by the catalogue (focus, level, actions), never by a role name: a domain
+    expert reads the register differences first, a road-safety or land role reads the corridor first, the level that vets what the
+    level below decided reads the decisions first, the level that raises the file reads the corridor first.
+    """
+    focus, level = focus_of(role), role.get("level")
+    if first == "brief":
+        return ["counts", "corridor"]
+    if focus == "structures":
+        return ["states", "counts", "corridor"]
+    if focus in ("safety", "land"):
+        return ["corridor", "counts"]
+    if "put_up" in actions and "forward" not in actions:  # raises the file for the officer above
+        return ["corridor", "counts"]
+    return ["counts", "corridor"]
+
+
 def review(bundle: Dict[str, Any], role: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     """The lens core of ``role`` on one review bundle (see module docstring).
 
@@ -167,6 +188,7 @@ def review(bundle: Dict[str, Any], role: Optional[Dict[str, Any]]) -> Dict[str, 
         "scope": scope,
         "filter": flt,
         "first": first,
+        "blocks": _blocks(role, actions, first),
         "tab": "observations" if first == "tasks" and level in (1, 2) else "overview",
         "level": level,
         "next_level": roles.LEVELS.get((level or 0) + 1, {}).get("name") if level else None,

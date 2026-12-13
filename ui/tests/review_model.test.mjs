@@ -127,3 +127,14 @@ test("the note template never leaves a placeholder or a raw token", async () => 
   assert.ok(!/[{}]/.test(text), text);
   assert.ok(!/\bnot entered\b.*\{/.test(text));
 });
+
+test("readiness is one function: a role that cannot take the act through the Decision page is never ready", async () => {
+  const { readiness } = await import("../src/features/review/model.js");
+  const open = { id: "critical_decided", blocking: true, done: false, reason: "3 Critical" };
+  assert.equal(readiness({ permissions: { actions: ["forward"] } }, { action: "forward", checklist: [] }).ready, true);
+  assert.equal(readiness({ permissions: { actions: ["forward"] } }, { action: "forward", checklist: [open] }).blocker, open);
+  const cons = readiness({ permissions: { actions: ["record_certificate"], reason: "Record the certificate first." } }, { action: "record_certificate", checklist: [] });
+  assert.equal(cons.ready, false);
+  assert.match(cons.blocker.reason, /certificate/);
+  assert.equal(readiness({ permissions: { actions: [] } }, { action: "forward", checklist: [] }).ready, false);
+});

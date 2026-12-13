@@ -20,3 +20,6 @@ NH753B Sagbara Netrang*/
 .coverage
 .coverage.*
 htmlcov/
+
+# axe-core fetched for the accessibility proofs (tests/fetch_axe.py)
+tests/.axe/

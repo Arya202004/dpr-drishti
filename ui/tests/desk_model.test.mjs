@@ -7,7 +7,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cellParts, deskCacheKey, deskRequest, filterRows, insightLink, readDesk, statusOf } from "../src/features/desk/model.js";
+import { cellParts, deskCacheKey, deskRequest, filterRows, insightLink, readDesk, sentBy, statusOf } from "../src/features/desk/model.js";
 
 test("readDesk defaults to the inbox and ignores unknown views", () => {
   assert.deepEqual(readDesk({}), { view: "inbox", tile: null, stage: null, nh: null, q: "" });
@@ -48,4 +48,12 @@ test("insights: status letter and link only for a single review", () => {
   assert.equal(insightLink({ review_ids: ["r1"], link: { screen: "decision" } }), "/reviews/r1/decision");
   assert.equal(insightLink({ ...one, review_ids: ["r1", "r2"] }), null);
   assert.equal(insightLink({ review_ids: ["r1"] }), null);
+});
+
+test("sentBy turns the sent-by object into text and never into [object Object]", () => {
+  assert.equal(sentBy(null), null);
+  assert.equal(sentBy("PIU"), "PIU");
+  assert.equal(sentBy({ who: { name: "A. Kumar", role_title: "Project Director" }, at: "13 Dec 2026, 10:00 IST" }), "A. Kumar, Project Director - 13 Dec 2026, 10:00 IST");
+  assert.equal(sentBy({ who: {}, at: "13 Dec" }), "13 Dec");
+  for (const v of [{ who: { name: "x" } }, { who: { a: { b: 1 } }, at: { c: 1 } }, { who: 5, at: 5 }]) assert.ok(!/\[object Object\]/.test(String(sentBy(v))));
 });

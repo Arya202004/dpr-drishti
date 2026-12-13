@@ -308,3 +308,20 @@ export function reasonLabel(roles, code) {
   }
   return "";
 }
+
+/**
+ * Readiness of the act this level takes, ONE function for the Overview headline and the Decision page.
+ * `ready` only when the role may take the act through the Decision page (a report is submitted through its certificate form, so
+ * never "ready" there) and no blocking checklist row is open; `blocker` is the first open blocking row, else a row made from the
+ * reason the act is not available, so the Overview can say why it says "Not ready".
+ * @param {object} review  the review bundle (permissions.actions, permissions.reason)
+ * @param {object} data    the decision page payload ({action, checklist})
+ * @returns {{ready: boolean, allowed: boolean, blocker: object|null}}
+ */
+export function readiness(review, data) {
+  const perms = (review.permissions && review.permissions.actions) || [];
+  const allowed = perms.includes(data.action) && data.action !== "record_certificate";
+  const open = (data.checklist || []).find(r => r.blocking && !r.done) || null;
+  const blocker = open || (allowed ? null : { id: "not_allowed", reason: (review.permissions && review.permissions.reason) || "Your role does not take this act on this review now.", blocking: true });
+  return { ready: allowed && !open, allowed, blocker };
+}

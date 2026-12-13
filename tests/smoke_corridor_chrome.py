@@ -39,7 +39,12 @@ import urllib.request
 
 from playwright.sync_api import sync_playwright
 
-DATASET, AXE, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
+import os as _os
+sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+from fetch_axe import require_axe  # noqa: E402
+
+DATASET, OUT = sys.argv[1], sys.argv[3]
+AXE = sys.argv[2] if _os.path.isfile(sys.argv[2]) else require_axe()  # never skipped: a missing axe fails here
 FOB = "nh753b:FOB:119700:1"
 RID = "753b2026a1"
 

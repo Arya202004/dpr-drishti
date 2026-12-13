@@ -205,10 +205,10 @@ export function SourceView({ ref_: ref, width = 900 }) {
   const v = state.view;
   if (v && v.kind === "xlsx") {
     return (
-      <div style={{ overflow: "auto" }}>
+      <div className="cell-scroll" style={{ overflow: "auto" }}>
         <p className="small muted">Sheet {v.sheet}{v.hidden ? " (hidden sheet)" : ""}. {t("SRC-12")}: the cited cells are outlined; hover a cell for its formula.</p>
         <table className="cell-grid">
-          <thead><tr><th />{v.columns.map(c => <th key={c}>{c}</th>)}</tr></thead>
+          <thead><tr><th scope="col"><span className="visually-hidden">Row</span></th>{v.columns.map(c => <th key={c}>{c}</th>)}</tr></thead>
           <tbody>
             {v.rows.map(row => (
               <tr key={row.r}>

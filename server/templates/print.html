@@ -6,10 +6,11 @@
 <style>
 @page {
   size: A4 {{ orientation }};
-  margin: 24mm 14mm 20mm 14mm;
-  @bottom-left { content: "Page " counter(page) " of " counter(pages); font: 8pt Arial, sans-serif; }
-  @bottom-center { content: "{{ footer|safe }}"; font: 7pt Arial, sans-serif; width: 60%; }
-  @bottom-right { content: "{{ check|safe }}"; font: 7pt Arial, sans-serif; width: 28%; }
+  margin: 24mm 14mm 26mm 14mm;
+  /* three footer boxes that cannot overlap: widths add up to 100% of the text width, each wraps inside its own box */
+  @bottom-left { content: "Page " counter(page) " of " counter(pages); font: 8pt Arial, sans-serif; width: 12%; vertical-align: top; padding-top: 3mm; }
+  @bottom-center { content: "{{ footer|safe }}"; font: 6.5pt/1.25 Arial, sans-serif; width: 56%; vertical-align: top; padding: 3mm 3mm 0; white-space: normal; text-align: left; }
+  @bottom-right { content: "{{ check|safe }}"; font: 6.5pt/1.25 Arial, sans-serif; width: 32%; vertical-align: top; padding-top: 3mm; white-space: normal; text-align: left; }
 }
 * { box-sizing: border-box; }
 body { font: 10pt/1.35 Arial, Helvetica, sans-serif; color: #000; margin: 0; }
@@ -22,6 +23,7 @@ header.doc .l1 { font-size: 13pt; font-weight: bold; }
 table { border-collapse: collapse; width: 100%; }
 th, td { border: 1px solid #444; padding: 3px 5px; vertical-align: top; text-align: left; }
 th { background: #eee; }
+td:first-child, th:first-child { white-space: nowrap; }
 thead { display: table-header-group; }
 tr { page-break-inside: avoid; }
 h2 { font-size: 11pt; margin: 12px 0 4px; }

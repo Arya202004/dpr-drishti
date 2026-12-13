@@ -26,7 +26,7 @@ import { t, useLang } from "../../app/i18n";
 import { dateTime } from "../../app/format";
 import { GradeMark, ObsLink } from "../../app/components";
 import { GRADES } from "../../app/grades";
-import { blockerText, noteTemplate, shortLabel } from "./model";
+import { blockerText, noteTemplate, readiness, shortLabel } from "./model";
 import { useRoles } from "../../app/useRoles";
 import { Field, ReasonSelect } from "./parts";
 import { useDecisionPage } from "./useReviewData";
@@ -91,7 +91,7 @@ function DecisionPage({ review, me, reload, data, roles, sent, setSent }) {
 
   const rows = data.checklist.map(r => (r.id === "note_written" ? { ...r, done: Boolean(note.trim()) && Boolean(saved), reason: note.trim() ? "" : r.reason } : r));
   const blockers = rows.filter(r => r.blocking && !r.done);
-  const allowed = perms.includes(data.action) && data.action !== "record_certificate"; // a report is submitted through its certificate form
+  const allowed = readiness(review, data).allowed; // a report is submitted through its certificate form
   const canAct = allowed && !blockers.length && (data.action !== "recommend" || form.value) && (data.action !== "record_outcome" || (form.outcome && form.reference));
   const doneCount = rows.filter(r => r.done).length;
   const info = rows.filter(r => !r.blocking && !r.done);

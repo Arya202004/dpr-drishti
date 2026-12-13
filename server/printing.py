@@ -77,6 +77,13 @@ def _filters(args: Dict[str, str]) -> str:
     return "; ".join(parts) or "none"
 
 
+def _who_line(actor: reviews.Actor) -> str:
+    """"Name, designation, office" without repeating the office when the designation already ends with it ("Project Director, PIU")."""
+    des, off = actor.role.get("designation", ""), actor.role.get("office", "")
+    parts = [actor.name, des] + ([off] if off and not des.endswith(off) else [])
+    return ", ".join(p for p in parts if p)
+
+
 def _check(rc: Dict[str, Any]) -> str:
     when = rc.get("checked_at", "")
     if rc.get("ok"):
@@ -123,7 +130,9 @@ def build(run: Dict[str, Any], actor: reviews.Actor, artefact: str, args: Option
     rc = trail.verify(run)
     ext = next((f for f in (v.get("facts") or []) if f.get("key") == "design_extent"), None)
     prj = v.get("project") or {}
-    title = f"{v.get('title', run['id'])} - {v.get('stage_label', '')} {v.get('revision', '')}".replace("  ", " ").strip()
+    stage = f"{v.get('stage_label', '')} {v.get('revision', '')}".strip()
+    base_title = str(v.get("title", run["id"]))
+    title = base_title if not stage or stage in base_title else f"{base_title} - {stage}"  # the title often already ends with the stage
     now = trail.iso_utc(trail.now_utc())
     sub = run.get("submission") or {}
     wf = reviews.wf_of(run)
@@ -131,7 +140,7 @@ def build(run: Dict[str, Any], actor: reviews.Actor, artefact: str, args: Option
     ctx: Dict[str, Any] = {
         "artefact": artefact, "name": ARTEFACTS[artefact]["name"], "orientation": ARTEFACTS[artefact]["orientation"],
         "line2": title + (f" - {ext['value']}" if ext else ""),
-        "line3": f"Printed by {actor.name}, {actor.role.get('designation', '')}, {actor.role.get('office', '')} on {trail.fmt_ist(now)}. "
+        "line3": f"Printed by {_who_line(actor)} on {trail.fmt_ist(now)}. "
                  f"e-Office file: {sub.get('efile_no') or 'not entered'}.",
         "line4": f"Filters: {_filters(args)}. Rows: {len(obs)} of {total}." if artefact == "observation-list" else "",
         "footer": FOOTER + " " + PROVISIONAL + (" " + DEMO_NOTE if any((e.get("extra") or {}).get("demonstration") for e in trail.events(run)) else ""), "check": _check(rc), "watermark": "DRAFT - NOT SENT" if artefact == "decision-note" and note["draft"] else "",

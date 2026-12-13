@@ -17,6 +17,7 @@ import { t, useLang } from "./i18n";
 import { navigate, useRoute } from "./router";
 import { useSession } from "./session";
 import { useKeys } from "./useKeys";
+import { useScrollRegions } from "./scrollFocus";
 import { readDesk } from "../features/desk/model";
 import { useDesk } from "../features/desk/useDesk";
 
@@ -63,6 +64,7 @@ export function SignedOut({ page }) {
 function Shell({ me, route }) {
   const { desk } = useDesk(INBOX, route.path);
   const keys = useKeys(route);
+  useScrollRegions();
   const page = {
     reviews: <Desk />,
     review: <Review route={route} me={me} />,

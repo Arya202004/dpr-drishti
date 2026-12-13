@@ -25,6 +25,15 @@ def _env_waiting(rv) -> bool:
     return any("environment" in (o.get("volumes") or []) for o in rv.snap.obs) and not events(rv, "put_up", "ro-ja")
 
 
+def _forwarded_by(rv, c) -> Any:
+    """Who at the PIU forwarded the file, as a text cell (None until it has been forwarded)."""
+    sb = rv.row.get("sent_by")
+    if not sb:
+        return None
+    who = sb.get("who") or {}
+    return {"text": f"{who.get('name', '')}, {who.get('role_title', '')} - {sb.get('at', '')}".strip(", -")}
+
+
 def incoming_from_piu(c: Ctx) -> List[Dict[str, Any]]:
     """Reviews forwarded by the PIU that are now with the Regional Office."""
     rows = [r for r in c.mine if r.row.get("sent_by")]
@@ -113,7 +122,7 @@ RO = Desk(
              lambda rv, c: _env_waiting(rv)),
     ),
     columns=(
-        Column("INB-RO-05", "forwarded_by", "Forwarded by PIU", lambda rv, c: rv.row.get("sent_by")),
+        Column("INB-RO-05", "forwarded_by", "Forwarded by PIU", _forwarded_by),
         Column("INB-RO-06", "dismissed_by_piu", "Dismissed by PIU", lambda rv, c: sum(1 for o in rv.snap.obs if decided_at(o, 1) == "dismiss")),
         Column("INB-RO-07", "accepted_by_piu", "Accepted by PIU (Critical / Major)", _accepted_high),
         Column("INB-RO-08", "rsa", "RSA", _rsa),

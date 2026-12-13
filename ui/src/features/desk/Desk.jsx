@@ -20,7 +20,7 @@ import { navigate, setQuery, useRoute } from "../../app/router";
 import { plural } from "../../app/format";
 import AppraisalHome from "./AppraisalHome";
 import Insights from "./Insights";
-import { VIEWS, cellParts, filterRows, readDesk } from "./model";
+import { VIEWS, cellParts, filterRows, readDesk, sentBy } from "./model";
 import { useDesk } from "./useDesk";
 import "./strings";
 
@@ -138,7 +138,7 @@ export default function Desk() {
 
 /** First cell: the review as a link, with the facts that identify it on a second line. */
 function ReviewCell({ item, view, onPull }) {
-  const bits = [item.extent, item.documents != null ? plural(item.documents, "document") : null, item.received ? `${t("INB-07").toLowerCase()} ${item.received}` : null, item.sent_by].filter(Boolean);
+  const bits = [item.extent, item.documents != null ? plural(item.documents, "document") : null, item.received ? `${t("INB-07").toLowerCase()} ${item.received}` : null, sentBy(item.sent_by)].filter(Boolean);
   return (
     <div className="desk__review">
       <Link to={`/reviews/${item.id}`} onClick={e => e.stopPropagation()}>{item.title}</Link>

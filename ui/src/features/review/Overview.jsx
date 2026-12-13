@@ -23,7 +23,7 @@ import { t, useLang } from "../../app/i18n";
 import { chainageShort } from "../../app/format";
 import { GRADES } from "../../app/grades";
 import { navigate } from "../../app/router";
-import { blockerText, distinctRefs, gradeStatusTable, observationsUrl as listUrl, shortLabel } from "./model";
+import { blockerText, distinctRefs, gradeStatusTable, observationsUrl as listUrl, readiness, shortLabel } from "./model";
 import { useDecisionPage } from "./useReviewData";
 import Brief from "./Brief";
 
@@ -79,7 +79,7 @@ function Insights({ review, lens }) {
 function Readiness({ review, lens, me }) {
   const { data } = useDecisionPage(review);
   const c = review.counts;
-  const blocker = data ? data.checklist.find(r => r.blocking && !r.done) : null;
+  const blocker = data ? readiness(review, data).blocker : null; // the same function the Decision page uses: the two headlines cannot disagree
   const words = data ? ACTION_WORDS[data.action] || data.label.toLowerCase() : "";
   const critIds = c.critical_to_decide_ids || [];
   const deciding = lens.mode === "decide" || lens.mode === "propose";
@@ -108,7 +108,7 @@ function Readiness({ review, lens, me }) {
       </h2>
       <p className="ov__sub">
         {blocker && blocker.observations ? <><span className="rv-ids">{blocker.observations.map(id => <ObsLink key={id} rid={review.id} id={id} />)}</span><span className="rv-sep" aria-hidden="true">·</span></> : null}
-        <span>{t("OVR-01b", { d: c.decided, n: c.observations })}</span>
+        {deciding ? <span>{t("OVR-01b", { d: c.decided, n: c.observations })}</span> : null}
       </p>
       <Insights review={review} lens={lens} />
       {deciding && critIds.length ? (
@@ -152,7 +152,7 @@ function Status({ review, lens }) {
     <section className="rv-section" aria-labelledby="ov-status">
       <p className="rv-lbl">{review.position.level_label}</p>
       <h2 id="ov-status" className="ov__head">{review.position.text}</h2>
-      <p className="ov__sub">{t("OVR-01b", { d: c.decided, n: c.observations })}</p>
+      {lens.mode === "decide" || lens.mode === "propose" ? <p className="ov__sub">{t("OVR-01b", { d: c.decided, n: c.observations })}</p> : null}
       <Insights review={review} lens={lens} />
     </section>
   );
@@ -176,8 +176,7 @@ function StructureStates({ review }) {
 
 /** Shown with the corridor strip when few observations sit at one chainage: where the documents disagree about structures. */
 function StructureDiffs({ review }) {
-  const s = review.counts.structure_states || {};
-  const n = (s.CH_DIFFERS || 0) + (s.TYPE_DIFFERS || 0);
+  const n = review.counts.structures_differ || 0; // one definition, made on the server (reviews.DIFF_STATES), the same number the Corridor shows
   if (!n) return null;
   return <p className="ov__sub"><Link to={`/reviews/${review.id}/register`}>{t("OVR-76", { n, total: review.counts.structures })}</Link></p>;
 }

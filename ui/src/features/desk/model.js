@@ -106,3 +106,11 @@ export function briefHeadline(states) {
   });
   return clauses.length ? clauses : [{ id: "DSK-30z", what: "" }];
 }
+
+/** Who sent the file, as text: the row carries ``{who: {name, role_title}, at}`` (never joined into a string as an object). */
+export function sentBy(sb) {
+  if (!sb) return null;
+  if (typeof sb === "string") return sb;
+  const who = sb.who && typeof sb.who === "object" ? [sb.who.name, sb.who.role_title].filter(Boolean).join(", ") : typeof sb.who === "string" ? sb.who : "";
+  return [who, sb.at].filter(x => typeof x === "string" && x).join(" - ") || null;
+}

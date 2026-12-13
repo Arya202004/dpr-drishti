@@ -306,3 +306,114 @@ def test_a_nul_byte_in_a_static_path_is_a_404_not_a_500(anon_client):
     """Gate 3B m-1."""
     for path in ("/%00", "/main-ABCD1234.js%00", "/chunks/%00.js", "/a%00b/c"):
         assert anon_client.get(path).status_code == 404, path
+
+
+def test_no_printout_contains_a_python_dict_or_a_raw_token(app):
+    """Gate 3A: the review summary dumped 24 dict reprs; no printout may show a dict, [object Object], None or NaN as text."""
+    import re
+
+    from server import ratelimit
+
+    purge_sample_copies()
+    ratelimit.reset()
+    c = app.test_client()
+    loc = c.get("/evaluate", environ_overrides={"REMOTE_ADDR": "192.0.2.50"}).headers["Location"]
+    rid, token = loc.split("/")[2], loc.split("#t=")[1].split("&")[0]
+    h = {"Authorization": "Bearer " + token}
+    try:
+        for art in ("observation-list", "decision-note", "decision-record", "review-summary"):
+            r = c.get(f"/api/v2/reviews/{rid}/print/{art}", headers=h)
+            assert r.status_code == 200, art
+            html = r.get_data(as_text=True)
+            text = re.sub(r"<style.*?</style>", "", html, flags=re.S)
+            text = re.sub(r"<[^>]+>", " ", text)
+            for bad in (r"\{['&#]", r"'(id|text|from)'\s*:", r"&#39;(id|text|from)&#39;", r"\[object Object\]", r"\bNaN\b", r"\bundefined\b"):
+                assert not re.search(bad, text), (art, bad, re.search(bad, text).group(0))
+        summary = c.get(f"/api/v2/reviews/{rid}/print/review-summary", headers=h).get_data(as_text=True)
+        assert "could not be run: " in summary and "Visual check of every superelevation diagram" in summary
+        titles = re.findall(r'<p class="l2">(.*?)</p>', summary)
+        assert titles and not re.search(r"(Draft DPR R1).*\1", titles[0])
+        assert "class=\"l3\"" in summary and not re.search(r"\bPIU, PIU\b", summary)
+    finally:
+        purge_sample_copies()
+
+
+# ------------------------------------------------------------------------------------------------ guided route: decisions travel
+
+
+def test_a_decision_at_level_1_is_in_the_level_2_and_3_copies_with_its_history(app):
+    """Gate 3A minor: accept F-01 as the Project Director, then view as the Regional Officer: the decision and its history are there."""
+    from server import ratelimit
+
+    purge_sample_copies()
+    ratelimit.reset()
+    c = app.test_client()
+    loc = c.get("/evaluate?as=pd", environ_overrides={"REMOTE_ADDR": "192.0.2.61"}).headers["Location"]
+    rid, token = loc.split("/")[2], loc.split("#t=")[1].split("&")[0]
+    h = {"Authorization": "Bearer " + token}
+    try:
+        r = c.post(f"/api/v2/reviews/{rid}/observations/F-01/decision", headers=h, json={"action": "accept", "reason_code": "ACC-01", "reason_text": "Confirmed against the cited page."})
+        assert r.status_code == 200, r.json
+        for role, level in (("ro-ro", 2), ("hq-pde", 3)):
+            act = c.post("/api/v2/act-as", headers=h, json={"role": role})
+            assert act.status_code == 200, act.json
+            h2 = {"Authorization": "Bearer " + act.json["token"]}
+            vid = act.json["sample_id"]
+            assert vid and vid != rid
+            obs = c.get(f"/api/v2/reviews/{vid}/observations/F-01", headers=h2).json
+            assert obs["decisions"]["1"]["what"] == "accept" and obs["decisions"]["1"]["by"]["level"] == 1, obs["decisions"]  # the Level 1 decision
+            assert obs["status"]["level"] == level and obs["status"]["code"] == "to_decide"  # this level still has its own to make
+            hist = c.get(f"/api/v2/reviews/{vid}/history", headers=h2).json
+            assert any(e.get("what") == "accept" and (e.get("on") or {}).get("object_id") == "F-01" for e in hist["events"]), role
+            page = c.get(f"/api/v2/reviews/{vid}/print/decision-record", headers=h2).get_data(as_text=True)
+            assert "Accepted" in page or "accepted" in page
+            assert hist["record_check"]["ok"], hist["record_check"]
+    finally:
+        purge_sample_copies()
+
+
+def test_a_burst_of_20_new_visitors_is_served_in_seconds(app):
+    """Gate 3A burst: 20 visitors at once (own copy, then their Overview data). The server part must finish well inside 5 s each."""
+    import concurrent.futures as cf
+
+    from server import ratelimit
+
+    purge_sample_copies()
+    ratelimit.reset()
+
+    def visit(i):
+        t0 = time.perf_counter()
+        c = app.test_client()
+        loc = c.get("/evaluate", environ_overrides={"REMOTE_ADDR": f"198.18.0.{i + 1}"}).headers["Location"]
+        rid, token = loc.split("/")[2], loc.split("#t=")[1].split("&")[0]
+        r = c.get(f"/api/v2/reviews/{rid}", headers={"Authorization": "Bearer " + token})
+        return r.status_code, time.perf_counter() - t0
+
+    try:
+        with cf.ThreadPoolExecutor(20) as ex:
+            out = list(ex.map(visit, range(20)))
+        assert [s for s, _ in out] == [200] * 20
+        times = sorted(t for _, t in out)
+        assert times[int(0.95 * len(times)) - 1] < 5.0, times
+    finally:
+        purge_sample_copies()
+
+
+# ------------------------------------------------------------------------------------------------ one number for "structures differ"
+
+
+def test_structures_that_differ_have_one_definition_everywhere():
+    """Gate 3A #6: the Overview said 20 and the Corridor 21. The server's DIFF_STATES, the Corridor's and the desk's are the same set."""
+    import pathlib
+    import re
+
+    from server import reviews, showcase
+
+    js = (pathlib.Path(__file__).resolve().parent.parent / "ui" / "src" / "features" / "corridor" / "model.js").read_text(encoding="utf-8")
+    listed = re.search(r"export const DIFF_STATES = \[([^\]]*)\]", js).group(1)
+    assert tuple(re.findall(r'"([A-Z_]+)"', listed)) == reviews.DIFF_STATES
+    run = showcase.source()
+    counts = reviews.counts(run, reviews.observations(run))
+    states = [(s.get("agreement") or {}).get("state") for s in reviews.adapt(run).get("structures") or []]
+    assert counts["structures_differ"] == sum(1 for s in states if s in reviews.DIFF_STATES) == 21
+    assert counts["structures"] == len(states) == 215

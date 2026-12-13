@@ -27,6 +27,9 @@ os.environ.pop("GEMINI_API_KEY", None)
 os.environ["DRISHTI_ALLOW_HEADER_AUTH"] = "1"  # legacy header identity for the existing suite; test_security turns it off
 os.environ["RATE_LIMIT_SCALE"] = "50"  # the suite hammers the API; test_security restores real limits
 os.environ["DRISHTI_SECRET"] = "test-secret-not-for-production"
+_AXE = ROOT / "tests" / ".axe" / "axe.min.js"  # written by tests/fetch_axe.py; makes the axe proofs run without setting AXE_JS
+if not os.environ.get("AXE_JS") and _AXE.is_file():
+    os.environ["AXE_JS"] = str(_AXE)
 
 HEADERS_L1 = {"X-Officer": "piu-pd", "X-Officer-Name": "Test Officer One"}
 HEADERS_L2 = {"X-Officer": "ro-ro", "X-Officer-Name": "Test Officer Two"}

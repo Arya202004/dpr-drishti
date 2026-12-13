@@ -37,14 +37,18 @@ computed from the imported data at request time (`tests/test_v2_reviews.py`, `te
 
 ## Proofs that skip on a clean machine
 
-A clean `pytest` run reports about 20 skipped tests. These three proofs named above are among them; each says why it
-skipped (`-rs`) and each runs with one command:
+A clean `pytest` run (no dataset, no browser opt-in) reports skipped tests: the browser proofs need `DRISHTI_E2E=1`, the evidence proofs need the NHAI folder.
+Each skip says why (`-rs`) and each proof runs with one command. The accessibility proofs need axe-core, which is **not vendored**: fetch it once, then run.
 
 | Proof | Skips when | Command |
 |---|---|---|
 | `tests/test_evidence_values.py` `test_every_pdf_quote_is_verified_and_boxed` | the NHAI documents or `pymupdf` are missing | `DRISHTI_DATASET_DIR=<folder> python -m pytest tests/test_evidence_values.py -rs` |
-| `tests/test_first_minute_browser.py` `test_t8_axe_and_layout_on_entry_guide_and_overview` | `DRISHTI_E2E` is not 1, or Playwright or Chrome are missing | `pip install playwright && DRISHTI_E2E=1 python -m pytest tests/test_first_minute_browser.py -rs` |
-| `tests/test_first_minute_browser.py` `test_t3_agent_reads_only_the_accessibility_tree` | as above | as above |
+| `tests/test_first_minute_browser.py` `test_t8_axe_and_layout_on_entry_guide_and_overview`, `test_t3_agent_reads_only_the_accessibility_tree` | `DRISHTI_E2E` is not 1, or Playwright or Chrome are missing. **With `DRISHTI_E2E=1` and no axe they FAIL, they do not skip** | `pip install playwright && python -m playwright install chromium && python tests/fetch_axe.py && DRISHTI_E2E=1 python -m pytest tests/test_first_minute_browser.py -rs` |
+| `tests/test_roles_browser.py` (16 roles x 7 screens: no raw tokens; one readiness; one count; real axe on History, Decision, the spreadsheet view) | as above | `DRISHTI_E2E=1 python -m pytest tests/test_roles_browser.py -rs` |
+
+`python tests/fetch_axe.py` runs `npm pack axe-core@4.14.1` once (needs Node and network) and writes `tests/.axe/axe.min.js` (git-ignored); the tests find it there.
+`AXE_JS=<path to any axe.min.js>` (for instance `node_modules/axe-core/axe.min.js`) works too. `tests/smoke_desks_chrome.py` and `tests/smoke_corridor_chrome.py`
+take the path as an argument and fall back to the same discovery; none of them runs without axe.
 
 The other tests, including the guided-route, access, retention and Gemini failure-path tests, run without any of this.
 

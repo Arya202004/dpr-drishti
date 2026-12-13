@@ -116,8 +116,9 @@ def test_administration_is_for_the_administrator_only(client, path):
     assert client.get(path, headers=_login(client, "admin")).status_code == 200
 
 
-#: The only routes an anonymous caller may reach: the sign-in screen's own data.
-PUBLIC_ROUTES = {("GET", "/api/health"), ("POST", "/api/login"), ("POST", "/api/logout"), ("GET", "/api/officers"), ("GET", "/api/v2/roles")}
+#: The only routes an anonymous caller may reach: the sign-in screen's own data and the Help documentation.
+PUBLIC_ROUTES = {("GET", "/api/health"), ("POST", "/api/login"), ("POST", "/api/logout"), ("GET", "/api/officers"), ("GET", "/api/v2/roles"),
+                 ("GET", "/api/v2/help"), ("GET", "/api/v2/help/<topic>")}
 
 
 def _concrete(rule: str) -> str:
@@ -139,6 +140,15 @@ def test_anonymous_is_refused_on_every_route_except_the_sign_in_allow_list(app, 
             else:
                 assert res.status_code == 401, (m, r.rule, res.status_code)
     assert seen > 80
+
+
+def test_help_is_public_documentation_without_review_data(anon_client):
+    index = anon_client.get("/api/v2/help")
+    assert index.status_code == 200 and {t["id"] for t in index.json["topics"]} >= {"glossary", "grades", "about"}
+    assert anon_client.get("/api/v2/help/grades").status_code == 200
+    assert anon_client.get("/api/v2/help/no-such-topic").status_code == 404
+    for key in ("observations", "trail", "workflow", "refs", "structures"):
+        assert key not in index.json
 
 
 def test_page_images_need_sign_in_and_use_the_cache(client, anon_client):

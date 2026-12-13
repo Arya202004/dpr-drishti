@@ -89,8 +89,8 @@ def _declare(rows) -> Dict[Tuple[str, str], Policy]:
 
 
 #: Route policies, ``(methods, flask rule, kind[, actions])``. Only the sign-in routes (health, login, logout, the role
-#: directory and role catalogue the sign-in diagram draws) are ``public``; every other route, showcase and page images
-#: included, needs a signed-in role (``tests/test_middleware.py`` generates that check from the app's url map).
+#: directory and role catalogue the sign-in diagram draws) and the Help documentation (owner decision: static text ids,
+#: no review data) are ``public``; every other route, showcase and page images included, needs a signed-in role (``tests/test_middleware.py`` generates that check from the app's url map).
 POLICY: Dict[Tuple[str, str], Policy] = _declare(
     [
         # system, directory, presence
@@ -194,8 +194,8 @@ POLICY: Dict[Tuple[str, str], Policy] = _declare(
         ("GET", "/api/v2/evaluator/route", EVALUATOR),
         ("GET", "/api/v2/standards", SIGNED_IN),
         ("GET", "/api/v2/standards/<sid>", SIGNED_IN),
-        ("GET", "/api/v2/help", SIGNED_IN),
-        ("GET", "/api/v2/help/<topic>", SIGNED_IN),
+        ("GET", "/api/v2/help", PUBLIC),  # static documentation (topic ids, grade definitions, version): no review data
+        ("GET", "/api/v2/help/<topic>", PUBLIC),
         ("GET", "/api/v2/admin/roles", ADMIN),
         ("GET", "/api/v2/admin/status", ADMIN),
         ("GET", "/api/v2/admin/trail/export", ADMIN),

@@ -309,7 +309,7 @@ def test_decisions_grades_and_movements_through_the_levels(client):
     # dismiss needs a coded reason; accept is plain
     r = client.post(f"{base}/observations/{crit[0]}/decision", headers=h, json={"action": "dismiss"})
     assert r.status_code == 400 and r.json["code"] == "reason_code_required"
-    assert client.post(f"{base}/observations/{crit[0]}/decision", headers=h, json={"action": "accept"}).status_code == 200
+    assert client.post(f"{base}/observations/{crit[0]}/decision", headers=h, json={"action": "accept", "reason_code": "ACC-01", "reason_text": "Confirmed on the cited page."}).status_code == 200
     # re-grade: lowering a Critical needs 20 characters and stays provisional; system grade kept
     r = client.post(f"{base}/observations/{crit[1]}/grade", headers=h, json={"grade": "Major", "reason_code": "RGR-03", "reason_text": "see p.46"})
     assert r.status_code == 400 and r.json["code"] == "reason_too_short"
@@ -324,7 +324,7 @@ def test_decisions_grades_and_movements_through_the_levels(client):
     assert {"critical_decided", "cert_test_check_5pct", "cert_inspection_report", "note_written"} <= ids
     assert r.json["error"].startswith("Forward to Regional Office is not available:")
     for c in crit[1:]:
-        assert client.post(f"{base}/observations/{c}/decision", headers=h, json={"action": "accept"}).status_code == 200
+        assert client.post(f"{base}/observations/{c}/decision", headers=h, json={"action": "accept", "reason_code": "ACC-01", "reason_text": "Confirmed on the cited page."}).status_code == 200
     for kind in ("test_check_5pct", "inspection_report"):
         assert client.post(f"{base}/certificates", headers=h, json={"kind": kind, "date": "13 Dec 2026"}).status_code == 200
     page = client.get(f"{base}/decision", headers=h).json

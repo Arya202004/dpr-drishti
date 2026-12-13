@@ -75,7 +75,12 @@ def start_session(oid: str, name: str, visitor: str = "", act: Optional[str] = N
         from .reviews import ensure_sample
 
         try:
-            out["sample"] = ensure_sample(_rv.Actor(role_id=o["act_as"], name="Evaluator", key=vid, evaluator=True))
+            actor = _rv.Actor(role_id=o["act_as"], name="Evaluator", key=vid, evaluator=True)
+            out["sample"] = ensure_sample(actor)
+            if act:  # opened at a level (/evaluate?as=): the copy of that level
+                from .reviews import ensure_view_copy
+
+                out["sample"] = {**out["sample"], "review_id": ensure_view_copy(actor)}
         except _rv.ReviewError:
             out["sample"] = None
     else:  # a role signed in directly gets the sample too, placed at that role's level (demonstration copy)
@@ -100,7 +105,14 @@ def act_as() -> ResponseReturnValue:
     if role not in _roles.ACTABLE:
         return {"error": "Select a role from the list.", "code": "bad_request"}, 400
     token, exp = auth.issue_token("evaluator", "Evaluator", vid=vid, act=role)
-    return jsonify({"token": token, "expires_at": exp, "act_as": role, "officer": officers.get("evaluator", role)})
+    from .. import reviews as _rv
+    from .reviews import ensure_view_copy
+
+    try:  # the copy of the role's level (made once), so the route shows that level's own state
+        sid = ensure_view_copy(_rv.Actor(role_id=role, name="Evaluator", key=vid, evaluator=True))
+    except _rv.ReviewError:
+        sid = None
+    return jsonify({"token": token, "expires_at": exp, "act_as": role, "officer": officers.get("evaluator", role), "sample_id": sid})
 
 
 @bp.get("/api/me")

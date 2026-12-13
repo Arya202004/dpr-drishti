@@ -53,9 +53,9 @@ from typing import Any, Dict, List, Optional
 from flask import Blueprint, Response, abort, jsonify, make_response, request
 from flask.typing import ResponseReturnValue
 
-from .. import access, clone, config, httpcache, lens, pagecache, reviews, roles, severity, trail
+from .. import access, clone, config, httpcache, lens, pagecache, retention, reviews, roles, severity, trail
 from ..roles import PermissionDenied
-from .state import current_actor, current_officer, load_run, run_lock, save_run
+from .state import current_actor, current_officer, load_run, load_run_ro, run_lock, save_run
 
 bp = Blueprint("reviews_v2", __name__)
 _SAMPLE_LOCK = threading.Lock()
@@ -141,7 +141,7 @@ def v2_me() -> ResponseReturnValue:
             "level": r["level"],
             "evaluator": actor.evaluator,
             "act_as": actor.role_id if actor.evaluator else None,
-            "sample_id": access.sample_id(actor.key) if actor.evaluator else None,
+            "sample_id": access.view_copy_id(actor.key, actor.role_id) if actor.evaluator else None,
         }
     )
 
@@ -170,7 +170,7 @@ def v2_review(rid: str) -> ResponseReturnValue:
     The first open by an officer at the receiving level is recorded (closes the pull-back window).
     """
     actor = current_actor()
-    run = load_run(rid)
+    run = load_run_ro(rid)
     if actor and not (run.get("showcase") or run.get("pinned")):
         wf = run.get("workflow") or {}
         if not wf or (not wf.get("opened") and wf.get("last_move") and actor.level == wf.get("level")):
@@ -189,7 +189,7 @@ def v2_review(rid: str) -> ResponseReturnValue:
 @bp.get("/api/v2/reviews/<rid>/observations")
 def v2_observations(rid: str) -> ResponseReturnValue:
     """Observation list in the v2 shape (``level`` query: status as seen at that level)."""
-    run = load_run(rid)
+    run = load_run_ro(rid)
     lv = request.args.get("level", type=int)
     return jsonify({"items": reviews.observations(run, lv), "counts": reviews.counts(run)})
 
@@ -197,7 +197,7 @@ def v2_observations(rid: str) -> ResponseReturnValue:
 @bp.get("/api/v2/reviews/<rid>/observations/<oid>")
 def v2_observation(rid: str, oid: str) -> ResponseReturnValue:
     """One observation with its full history (oldest first) and its position in the list."""
-    run = load_run(rid)
+    run = load_run_ro(rid)
     items = reviews.observations(run)
     o = next((x for x in items if x["id"] == oid), None)
     if not o:
@@ -292,7 +292,7 @@ def v2_decision_page(rid: str) -> ResponseReturnValue:
     actor = current_actor()
     if not actor:
         return {"error": "Sign in to continue.", "code": "auth_required"}, 401
-    run = load_run(rid)
+    run = load_run_ro(rid)
     prim = reviews.PRIMARY.get(actor.role_id)
     action = request.args.get("action") or (prim[0] if prim else "")
     rows = reviews.checklist(run, actor, action)
@@ -359,7 +359,7 @@ def v2_compliance(rid: str) -> ResponseReturnValue:
 def v2_history(rid: str) -> ResponseReturnValue:
     """Review record with filters (HIS-04): ``observation, role, person, event (comma list), level, since, until,
     decisions_only=1, mine=1 (since my last remark), order=oldest|newest``. Includes the record check (HIS-02/03)."""
-    run = load_run(rid)
+    run = load_run_ro(rid)
     a = request.args
     actor = current_actor()
     evs = trail.select(
@@ -384,7 +384,7 @@ def v2_history(rid: str) -> ResponseReturnValue:
 @bp.get("/api/v2/reviews/<rid>/refs/<ref_id>")
 def v2_ref(rid: str, ref_id: str) -> ResponseReturnValue:
     """One SourceRef by id (for deep links ``?src=r_0001``)."""
-    run = load_run(rid)
+    run = load_run_ro(rid)
     ref = (reviews.adapt(run).get("refs") or {}).get(ref_id)
     if not ref:
         for o in run.get("officer_observations") or []:
@@ -429,7 +429,7 @@ def v2_page(rid: str, doc_id: str, page: int) -> ResponseReturnValue:
 
     if not current_actor():
         return {"error": "Sign in to open source pages.", "code": "auth_required"}, 401
-    run = load_run(rid)
+    run = load_run_ro(rid)
     docs = {d["id"]: d for d in reviews.adapt(run).get("documents") or []}
     if doc_id not in docs:
         return {"error": "That document is not part of this review.", "code": "not_found"}, 404
@@ -488,6 +488,7 @@ def ensure_sample(actor) -> Dict[str, Any]:
         run = clone.make_sample_copy(src, "evaluator", actor.key)
         with run_lock(run["id"]):
             save_run(run["id"], run)
+        retention.prune_samples()  # every new copy pays for the surplus ones (disk stays bounded)
         return {"review_id": run["id"], "created": True}
 
 
@@ -513,6 +514,34 @@ def ensure_role_copy(role_id: str, key: str) -> Optional[str]:
         run = clone.make_demo_copy(src, key, level)
         with run_lock(run["id"]):
             save_run(run["id"], run)
+        retention.prune_samples()
+        return run["id"]
+
+
+def ensure_view_copy(actor) -> Optional[str]:
+    """The evaluator's copy to show while acting as ``actor.role_id`` (R-EVAL, one guided route through four levels).
+
+    The base sample when the file is at the role's level; otherwise the evaluator's own demonstration copy at that
+    level (made once, with labelled demonstration movements behind it). Roles outside the four levels use the base copy.
+    """
+    from .. import showcase
+
+    base = ensure_sample(actor)["review_id"]
+    level = (roles.get(actor.role_id) or {}).get("level")
+    if not level:
+        return base
+    with _SAMPLE_LOCK:
+        rid = access.view_copy_id(actor.key, actor.role_id)
+        m = access.meta(base)
+        if rid != base or (m and m["current"] + 1 == level):
+            return rid
+        src = showcase.source()
+        if not src:
+            return base
+        run = clone.make_demo_copy(src, actor.key, level, evaluator=True)
+        with run_lock(run["id"]):
+            save_run(run["id"], run)
+        retention.prune_samples()
         return run["id"]
 
 
@@ -535,6 +564,13 @@ def v2_sample_reset() -> ResponseReturnValue:
     if not actor or not actor.evaluator:
         return {"error": "The sample review is available in evaluator mode only.", "code": "forbidden"}, 403
     old = access.sample_id(actor.key)
+    for lv in (2, 3, 4, 1):  # the per-level view copies go with the base copy
+        vid_ = access.demo_copy_id(actor.key, lv, evaluator=True)
+        if vid_:
+            with run_lock(vid_):
+                vr = load_run(vid_)
+                vr["archived"] = True
+                save_run(vid_, vr)
     if old:
         with run_lock(old):
             run = load_run(old)
@@ -544,6 +580,7 @@ def v2_sample_reset() -> ResponseReturnValue:
             save_run(old, run)
     try:
         out = ensure_sample(actor)
+        out = {**out, "review_id": ensure_view_copy(actor) or out["review_id"]}
     except reviews.ReviewError as e:
         return {"error": e.message, "code": e.code}, 404
     return jsonify({**out, "previous": old})

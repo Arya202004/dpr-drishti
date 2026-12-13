@@ -47,7 +47,7 @@ def v2_desk() -> ResponseReturnValue:
 @bp.get("/api/v2/evaluator/route")
 def v2_evaluator_route() -> ResponseReturnValue:
     """Guided route for the evaluator: steps, the file's current level and the step to resume at."""
-    return jsonify(evaluator.route(access.sample_id(current_actor().key)))
+    return jsonify(evaluator.route(access.view_copy_id(current_actor().key, current_actor().role_id)))
 
 
 @bp.get("/api/v2/standards")

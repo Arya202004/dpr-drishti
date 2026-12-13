@@ -115,3 +115,17 @@ def demo_run(client, demo_rid) -> dict:
 def fresh_rid(client) -> str:
     """A private sample run that a test may modify (decisions, approvals)."""
     return make_demo_run(client)
+
+
+def purge_sample_copies():
+    """Remove every sample or demonstration copy from the shared test store (tests that count copies start clean)."""
+    import json
+
+    from server import config
+
+    for f in (config.STORE / "runs").glob("*.json"):
+        try:
+            if json.loads(f.read_text(encoding="utf-8")).get("sample_copy"):
+                f.unlink()
+        except (OSError, ValueError):
+            pass

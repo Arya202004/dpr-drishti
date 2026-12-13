@@ -410,6 +410,13 @@ DISMISS_REASONS = {
     "DIS-05": {"label": "Basis does not apply (standard or edition)", "min_text": 5},
     "DIS-06": {"label": "Other", "min_text": 20},
 }
+#: Accept reasons: a Critical observation is accepted with a code and a one-line basis (ROLES_AND_TRAIL 4.2, Gate 2A M4).
+ACCEPT_REASONS = {
+    "ACC-01": {"label": "Confirmed against the cited page", "min_text": 5},
+    "ACC-02": {"label": "Confirmed by site or field verification", "min_text": 5},
+    "ACC-03": {"label": "Confirmed with the consultant", "min_text": 5},
+    "ACC-04": {"label": "Other", "min_text": 20},
+}
 #: Change-grade reasons (COPY_DECK C2.2 / SEVERITY_FRAMEWORK 4.2).
 REGRADE_REASONS = {
     "RGR-01": {"label": "Context the checks could not see"},
@@ -622,12 +629,36 @@ _VERB = {
 }
 
 
+#: Hindi titles for the entry screen and Help (the only screens with a Hindi version); keyed by role id.
+TITLE_HI: Dict[str, str] = {
+    "piu-pd": "परियोजना निदेशक",
+    "piu-to": "पीआईयू तकनीकी अधिकारी",
+    "ro-ro": "क्षेत्रीय अधिकारी",
+    "ro-gm": "महाप्रबंधक/उप महाप्रबंधक (क्षे.का.)",
+    "ro-ja": "संयुक्त सलाहकार (पर्यावरण एवं वृक्षारोपण)",
+    "hq-pde": "प्रधान डीपीआर विशेषज्ञ",
+    "hq-de": "डोमेन विशेषज्ञ (डीपीआर प्रकोष्ठ)",
+    "hq-dprcell": "मुख्य महाप्रबंधक/महाप्रबंधक (डीपीआर प्रकोष्ठ)",
+    "hq-td": "मुख्य महाप्रबंधक (तकनीकी)/महाप्रबंधक (तकनीकी), तकनीकी प्रभाग",
+    "ext-prc": "समकक्ष समीक्षा सलाहकार",
+    "ext-rsc": "सड़क सुरक्षा सलाहकार",
+    "l4-member": "सदस्य (अध्यक्ष, पीएटीएससी/आईएसी)",
+    "l4-secy": "सदस्य सचिव",
+    "l4-fin": "मुख्य महाप्रबंधक (वित्त)",
+    "l4-advisor": "सलाहकार (तकनीकी)",
+    "chairman": "अध्यक्ष, एनएचएआई",
+    "admin": "प्रशासक",
+    "evaluator": "मूल्यांकनकर्ता",
+}
+
+
 def public_role(r: Dict[str, Any]) -> Dict[str, Any]:
     """JSON-safe view of a catalogue entry (actions as a sorted list, level label attached)."""
     lv = LEVELS.get(r["level"]) if r.get("level") else None
     return {
         "id": r["id"],
         "title": r["title"],
+        "title_hi": TITLE_HI.get(r["id"], r["title"]),
         "designation": r["designation"],
         "office": r["office"],
         "level": r["level"],
@@ -657,6 +688,7 @@ def catalogue() -> Dict[str, Any]:
         "matrix": matrix(),
         "reasons": {
             "dismiss": [{"code": k, **v} for k, v in DISMISS_REASONS.items()],
+            "accept": [{"code": k, **v} for k, v in ACCEPT_REASONS.items()],
             "regrade": [{"code": k, **v} for k, v in REGRADE_REASONS.items()],
             "regrade_dimensions": [{"code": k, "label": v} for k, v in REGRADE_DIMENSIONS.items()],
             "return": [{"code": k, **v} for k, v in RETURN_REASONS.items()],

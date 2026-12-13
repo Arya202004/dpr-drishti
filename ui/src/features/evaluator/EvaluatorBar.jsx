@@ -71,6 +71,7 @@ export default function EvaluatorBar({ me, flow }) {
         </button>
         {g.guide.on ? (
           <>
+            {g.route && g.route.steps[g.guide.i - 1] ? <span className="evb__cap" aria-live="polite">{g.route.steps[g.guide.i - 1].label}</span> : null}
             <button type="button" className="evb__arrow" aria-label={t("EVB-22")} disabled={g.guide.i <= 1} onClick={() => g.move(-1)}><Icon name="prev" size={12} /></button>
             <button type="button" className="evb__arrow" aria-label={t("EVB-23")} disabled={g.guide.i >= g.total} onClick={() => g.move(1)}><Icon name="next" size={12} /></button>
           </>

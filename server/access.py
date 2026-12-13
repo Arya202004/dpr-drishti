@@ -30,7 +30,7 @@ from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 from flask import jsonify, request
 
-from . import auth, config, officers
+from . import auth, config, officers, roles
 
 RUN_PATH = re.compile(r"^/api/runs/([0-9a-f]{6,16})(?:/(.*))?$")
 V2_PATH = re.compile(r"^/api/v2/reviews/([0-9a-f]{6,16})(?:/(.*))?$")
@@ -97,6 +97,7 @@ def meta_of(run: Dict[str, Any]) -> Dict[str, Any]:
         "seeded_for": run.get("seeded_for") or "",
         "sample_copy": bool(run.get("sample_copy")),
         "demo_level": int(run.get("demo_level") or 0),
+        "demo_eval": bool(run.get("demo_eval")),
         "cloned_from": run.get("cloned_from") or "",
         "current": (int(wf["level"]) - 1) if wf.get("level") else int(a.get("current", 0) or 0),
         "forwarded": any(e.get("action") == "approve" for e in log) or bool(wf.get("moved")),
@@ -145,8 +146,10 @@ def can_access(m: Dict[str, Any], p: Optional[Principal]) -> bool:
         return True
     if not p:
         return False
-    if m["sample_copy"] and m["owner_key"] == p.key and bool((p.officer or {}).get("evaluator")) == bool(m["demo_level"]):
-        return False  # an evaluator sees only the evaluator copy, a signed-in role only its demonstration copies
+    if m["sample_copy"] and m["owner_key"] == p.key:
+        ev = bool((p.officer or {}).get("evaluator"))
+        if ev != (not m["demo_level"] or m["demo_eval"]):
+            return False  # an evaluator sees its own copies (base and per-level view copies), a signed-in role only its demonstration copies
     if is_owner(m, p):
         return True
     if m["sample_copy"]:
@@ -164,9 +167,16 @@ def can_access_run(run: Dict[str, Any], p: Optional[Principal]) -> bool:
     return can_access(meta_of(run), p)
 
 
-def _listed(m: Dict[str, Any], v2: bool) -> bool:
-    """Legacy listings show engine runs only; v2 listings show both kinds. Archived reviews are never listed."""
-    return not m["archived"] and (v2 or m["schema"] != "v2")
+def _listed(m: Dict[str, Any], v2: bool, p: Optional[Principal] = None) -> bool:
+    """Legacy listings show engine runs only; v2 listings show both kinds. Archived reviews are never listed.
+
+    An evaluator's lists hold one copy of the sample: the one viewed as the role acted as (:func:`view_copy_id`).
+    """
+    if m["archived"] or not (v2 or m["schema"] != "v2"):
+        return False
+    if p and m["sample_copy"] and m["owner_key"] == p.key and (p.officer or {}).get("evaluator"):
+        return m["id"] == view_copy_id(p.key, (p.officer or {}).get("act_as"))
+    return True
 
 
 def visible_runs(p: Optional[Principal], limit: Optional[int] = None, v2: bool = False) -> Iterator[Tuple[Any, Dict[str, Any]]]:
@@ -178,7 +188,7 @@ def visible_runs(p: Optional[Principal], limit: Optional[int] = None, v2: bool =
     n = 0
     for f in files:
         m = meta(f.stem)
-        if not m or not can_access(m, p) or not _listed(m, v2):
+        if not m or not can_access(m, p) or not _listed(m, v2, p):
             continue
         try:
             run = json.loads(f.read_text(encoding="utf-8"))
@@ -195,7 +205,7 @@ def visible_ids(p: Optional[Principal], limit: int, v2: bool = False) -> List[st
     out: List[str] = []
     for f in sorted((config.STORE / "runs").glob("*.json"), key=lambda f: -f.stat().st_mtime):
         m = meta(f.stem)
-        if m and can_access(m, p) and _listed(m, v2):
+        if m and can_access(m, p) and _listed(m, v2, p):
             out.append(f.stem)
             if len(out) >= limit:
                 break
@@ -213,15 +223,31 @@ def sample_id(key: Optional[str]) -> Optional[str]:
     return None
 
 
-def demo_copy_id(key: Optional[str], level: int) -> Optional[str]:
-    """Id of the visitor's demonstration copy at ``level`` (the copy made when they signed in as a role), or None."""
+def demo_copy_id(key: Optional[str], level: int, evaluator: bool = False) -> Optional[str]:
+    """Id of the visitor's demonstration copy at ``level`` (made when they signed in as a role), or None.
+
+    ``evaluator=True`` looks for the evaluator's own per-level view copy instead (made when acting as a role).
+    """
     if not key:
         return None
     for f in sorted((config.STORE / "runs").glob("*.json"), key=lambda p: -p.stat().st_mtime):
         m = meta(f.stem)
-        if m and m["demo_level"] == level and m["owner_key"] == key and not m["archived"] and m["schema"] == "v2":
+        if m and m["demo_level"] == level and m["demo_eval"] == evaluator and m["owner_key"] == key and not m["archived"] and m["schema"] == "v2":
             return f.stem
     return None
+
+
+def view_copy_id(key: Optional[str], role_id: Optional[str]) -> Optional[str]:
+    """Id of the copy an evaluator sees when acting as ``role_id``: the base sample when the file is at that role's level,
+    else the evaluator's own demonstration copy at that level, else the base sample (roles outside the four levels)."""
+    base = sample_id(key)
+    level = (roles.get(role_id or "") or {}).get("level")
+    if not base or not level:
+        return base
+    m = meta(base)
+    if m and m["current"] + 1 == level:
+        return base
+    return demo_copy_id(key, level, evaluator=True) or base
 
 
 def _deny(status: int, code: str, message: str):

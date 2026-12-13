@@ -145,5 +145,5 @@ def _assemble(actor, role, desk: Desk, rvs: List[RV], today, view, tile, stage, 
         "table": {"caption_n": len(items), "view": view, "items": items},
         "insights": insights,
         "empty": empty,
-        "evaluator": evaluator.flow(access.sample_id(actor.key), actor.role_id) if actor.evaluator else None,
+        "evaluator": evaluator.flow(access.view_copy_id(actor.key, actor.role_id), actor.role_id) if actor.evaluator else None,
     }

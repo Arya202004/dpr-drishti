@@ -37,3 +37,5 @@
   .evb__steps { order: 3; width: 100%; }
   .evb__select { max-width: 150px; }
 }
+.evb__cap { font-weight: var(--w-strong); color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@media (max-width: 767px) { .evb__cap { white-space: normal; } }

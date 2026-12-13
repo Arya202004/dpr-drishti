@@ -22,6 +22,7 @@
  */
 import { useEffect, useSyncExternalStore } from "react";
 import { api, getToken, onToken, setToken, visitorId } from "./api";
+import { navigate } from "./router";
 
 let state = { me: null, loading: Boolean(getToken()), error: null };
 const subs = new Set();
@@ -65,10 +66,19 @@ export async function signIn(id, name) {
 
 export const signInEvaluator = () => signIn("evaluator", "");
 
+/**
+ * Evaluator: act as another role. The server answers with that role's own copy of the sample (at the role's level);
+ * when a review is open it is re-opened on that copy, on the same tab, so the screen shows the level being viewed.
+ * @param {string} role role id
+ * @returns {Promise<(string|null)>} id of the copy now viewed
+ */
 export async function actAs(role) {
   const r = await api.post("/api/v2/act-as", { role });
   setToken(r.token);
   await refresh();
+  const m = /^\/reviews\/([0-9a-f]+)(\/.*)?$/.exec(location.pathname);
+  if (r.sample_id && m && m[1] !== r.sample_id) navigate(`/reviews/${r.sample_id}${m[2] || ""}`, { replace: true });
+  return r.sample_id || null;
 }
 
 export async function signOut() {

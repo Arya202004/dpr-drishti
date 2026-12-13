@@ -80,7 +80,9 @@ class Actor:
         """The ``who`` block of a trail event."""
         w = trail.who_of({"id": self.role_id, "evaluator": self.evaluator}, self.name, self.key)
         if self.evaluator:
-            w["name"] = "Evaluator"
+            # attribute to the role the evaluator is acting as, with its level (not the word "Evaluator")
+            lv = self.level
+            w["name"] = f"{self.role.get('title', 'Evaluator')}" + (f", Level {lv}" if lv else "")
         return w
 
 
@@ -631,9 +633,16 @@ def view(run: Dict[str, Any], actor: Optional[Actor] = None) -> Dict[str, Any]:
     h = header(run, actor)
     docs = []
     obs = observations(run)
+    in_register: Dict[str, int] = {}
+    for st in v.get("structures") or []:
+        for src in (st.get("agreement") or {}).get("sources_present") or []:
+            in_register["d_" + str(src)] = in_register.get("d_" + str(src), 0) + 1
     for d in v.get("documents") or []:
         n = sum(1 for o in obs if any(r["doc_id"] == d["id"] for r in o.get("refs", [])))
-        docs.append({k: val for k, val in d.items() if k not in ("path", "path_relative")} | {"observations": n})
+        docs.append(
+            {k: val for k, val in d.items() if k not in ("path", "path_relative")}
+            | {"observations": n, "structures_read": in_register.get(d["id"], 0)}
+        )
     return {
         **h,
         "facts": v.get("facts") or [],
@@ -656,7 +665,7 @@ def _on(o: Dict[str, Any]) -> Dict[str, Any]:
 def decide(run: Dict[str, Any], actor: Actor, oid: str, action: str, reason_code: str = "", reason_text: str = "") -> Dict[str, Any]:
     """Accept, dismiss, refer or withdraw a decision on one observation at the actor's level.
 
-    Rules: Dismiss needs a reason code and text for every grade (COPY_DECK C2.1). Refer needs a remark (OBD-21).
+    Rules: Dismiss needs a reason code and text for every grade (COPY_DECK C2.1); so does accepting a Critical observation. Refer needs a remark (OBD-21).
     The previous decision at the level is kept in the record (``before``), never overwritten.
 
     Raises:
@@ -668,6 +677,8 @@ def decide(run: Dict[str, Any], actor: Actor, oid: str, action: str, reason_code
     _check(run, actor, "refer" if action == "refer" else "decide", o)
     if action == "dismiss":
         severity.validate_dismiss(reason_code, reason_text)
+    if action == "accept" and any(x["grade"]["gate"] == "Critical" for x in observations(run) if x["id"] == oid):
+        severity.validate_accept(reason_code, reason_text)
     if action == "refer" and len((reason_text or "").strip()) < 5:
         raise ReviewError("Write a remark for the next level (at least 5 characters).", "note_required")
     lv = actor.level or init_workflow(run)["level"]

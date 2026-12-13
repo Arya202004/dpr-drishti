@@ -109,6 +109,20 @@ def validate_dismiss(reason_code: str, reason_text: str) -> None:
         raise GradeError(f"Write at least {need} characters of reason.", "reason_too_short")
 
 
+def validate_accept(reason_code: str, reason_text: str) -> None:
+    """Accepting a Critical observation needs a reason code and a one-line basis (ROLES_AND_TRAIL 4.2).
+
+    Raises:
+        GradeError: ``reason_code_required`` or ``reason_too_short``.
+    """
+    meta = roles.ACCEPT_REASONS.get(reason_code)
+    if not meta:
+        raise GradeError("Select the basis for accepting a Critical observation.", "reason_code_required")
+    need = int(meta["min_text"])
+    if len((reason_text or "").strip()) < need:
+        raise GradeError(f"Write at least {need} characters of reason.", "reason_too_short")
+
+
 def grade_view(obs: Dict[str, Any], officer_grade: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     """Display fields for one observation (SEVERITY_FRAMEWORK 5.1 / 5.2).
 

@@ -88,13 +88,15 @@ def test_appraisal_member_note_and_chairman_empty_state(client):
     assert c["table"]["items"] == [] and c["empty"]["id"] == "INB-CHR-02"
 
 
-def test_appraisal_desk_does_not_call_a_level_1_file_put_up(client):
+def test_appraisal_desk_shows_a_file_that_has_reached_level_4(client):
+    """Gate 2C #2: an L4 desk never claims a file with it while its own row says "Not yet at this level"."""
     h, sid = evaluator(client, "6d" * 16)
     p = desk(client, act_as(client, h, "l4-member"))
-    assert p["table"]["items"][0]["level"] == 1
-    assert [t["id"] for t in p["tiles"]] == []  # nothing is put up to the committee yet
-    cells = p["table"]["items"][0]["cells"]
-    assert cells["put_up_by"] == "Not yet at this level" and cells["readiness"] == "Not yet at this level"
+    row = p["table"]["items"][0]
+    assert row["level"] == 4 and row["with_you"] and row["id"] != sid
+    cells = row["cells"]
+    assert cells["put_up_by"] != "Not yet at this level" and cells["readiness"] != "Not yet at this level"
+    assert p["counts"]["inbox"] == 1
 
 
 def test_appraisal_readiness_names_undecided_critical_first():
@@ -141,7 +143,7 @@ def test_snapshot_follows_the_review_version(client):
     h, sid = evaluator(client, "d7" * 16)
     a = snapshot.get(sid)
     assert snapshot.get(sid) is a
-    client.post(f"/api/v2/reviews/{sid}/observations/{a.obs[0]['id']}/decision", headers=h, json={"action": "accept"})
+    client.post(f"/api/v2/reviews/{sid}/observations/{a.obs[0]['id']}/decision", headers=h, json={"action": "accept", "reason_code": "ACC-01", "reason_text": "Confirmed on the cited page."})
     assert snapshot.get(sid) is not a
 
 

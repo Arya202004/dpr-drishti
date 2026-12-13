@@ -35,9 +35,8 @@ _TABS = {"overview": "Overview", "observations": "Observations", "corridor": "Co
 
 def _label(role_id: str, screen: str, tab: Optional[str]) -> str:
     r = roles.get(role_id)
-    lv = roles.LEVELS[r["level"]]["label"]
     what = {"desk": "Reviews", "review": _TABS.get(tab or "", "Overview"), "decision": reviews.PRIMARY[role_id][1]}[screen]
-    return f"{lv}: {r['title']} - {what}"
+    return f"{r['title']} - {what}"
 
 
 def current_level(sample_id: Optional[str]) -> Optional[int]:
@@ -56,7 +55,7 @@ def route(sample_id: Optional[str]) -> Dict[str, Any]:
         r = roles.get(rid)
         steps.append({"n": n, "level": r["level"], "level_label": roles.LEVELS[r["level"]]["label"], "role_id": rid, "role_title": r["title"],
                       "screen": screen, "tab": tab, "label": _label(rid, screen, tab)})
-    cur = next((s["n"] for s in steps if level is not None and s["level"] == level), None)
+    cur = next((s["n"] for s in steps if level is not None and s["level"] == level), None)  # first step at the viewed copy's level
     return {"title_id": "EVB-05", "steps": steps, "total": len(steps), "current_level": level, "current_step": cur, "sample_id": sample_id}
 
 

@@ -4,7 +4,7 @@
  * @stability stable
  *
  * The guided route of evaluator mode: loads GET /api/v2/evaluator/route, keeps {on, i} in localStorage, and performs a
- * step (switch to the step's role, then open its screen, keeping the sample review). Switching the guide off leaves
+ * step (switch to the step's role - its own copy of the sample sits at that role's level - then open its screen). Switching the guide off leaves
  * the evaluator wherever they are; it never blocks anything (R-EVAL).
  *
  *   const g = useGuide(me)  ->  {route, guide, total, toggle(), move(delta)}
@@ -33,9 +33,9 @@ export function useGuide(me) {
   const open = useCallback(async g => {
     const step = route && route.steps[g.i - 1];
     if (!step) return;
-    const target = stepTarget(step, route.sample_id || me.sample_id);
-    if (target.role !== me.act_as) await actAs(target.role);
-    navigate(target.path);
+    let sid = me.sample_id;
+    if (step.role_id !== me.act_as) sid = (await actAs(step.role_id)) || sid;  // the role's own copy, at its level
+    navigate(stepTarget(step, sid).path);
   }, [route, me.sample_id, me.act_as]);
 
   const toggle = useCallback(() => {

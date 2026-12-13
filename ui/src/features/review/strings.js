@@ -46,7 +46,6 @@ const S = {
   "OVR-74": { en: "Certificates on file", hi: "फ़ाइल पर प्रमाणपत्र" },
   "OVR-74n": { en: "Not recorded", hi: "दर्ज नहीं" },
   // ---- B4 list
-  "OBL-02": { en: "{n} of {total}", hi: "{total} में से {n}" },
   "OBL-02s": { en: "by grade, then chainage", hi: "श्रेणी, फिर चेनेज अनुसार" },
   "OBL-03": { en: "Grade", hi: "श्रेणी" },
   "OBL-04": { en: "Status", hi: "स्थिति" },
@@ -103,7 +102,6 @@ const S = {
   "OBD-50a": { en: "Propose accept", hi: "स्वीकृति प्रस्तावित करें" },
   "OBD-50d": { en: "Propose dismiss", hi: "अस्वीकृति प्रस्तावित करें" },
   "OBD-50g": { en: "Propose grade", hi: "श्रेणी प्रस्तावित करें" },
-  "OBD-51": { en: "The Project Director decides.", hi: "निर्णय परियोजना निदेशक करेंगे।" },
   "OBD-60": { en: "Countersign grade", hi: "श्रेणी पर प्रतिहस्ताक्षर" },
   "OBD-61": { en: "Read only: you can read this observation and its sources.", hi: "केवल पढ़ने हेतु: आप यह टिप्पणी और इसके स्रोत पढ़ सकते हैं।" },
   "SRC-01s": { en: "Source {i} of {n}", hi: "स्रोत {n} में से {i}" },

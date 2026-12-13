@@ -38,7 +38,7 @@ export default function History({ review, route }) {
   useLang();
   const q = route.query;
   const order = q.order === "newest" ? "newest" : "oldest";
-  const params = { level: q.lv || "", role: q.role || "", event: q.ev || "", since: sinceIso(q.d), decisions_only: q.dec === "1" ? "1" : "", mine: q.mine === "1" ? "1" : "", order };
+  const params = { level: q.lv || "", role: q.role || "", event: q.ev || "", since: sinceIso(q.d), decisions_only: q.dec === "1" ? "1" : "", mine: q.mine === "1" ? "1" : "", order: order === "newest" ? "newest" : "" };
   const { data, error } = useHistory(review, params);
   const { data: all } = useHistory(review, {});
   const roles = useRoles();

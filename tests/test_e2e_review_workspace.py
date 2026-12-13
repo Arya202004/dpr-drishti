@@ -11,8 +11,11 @@ Opt-in (slow; needs Chrome, Playwright, the built UI in ui/dist and the NH-753B 
 A fresh Flask process is started on a free port with a temporary store, so the checks never touch real data.
 Scenario (one evaluator acting as the Project Director): open the NH-753B review, step observations with J/K, open
 the source pane on the cited page with the quote boxed, dismiss an observation with a reason code, see the entry in
-History, and pass the Decision page gate (blocked with reasons, then ready, then forwarded). With ``AXE_JS`` set,
-every screen is checked with axe-core and must have no serious or critical violation.
+History, switch "Act as" (Project Director -> Domain Expert -> Appraisal desk) and see the lens, the decision gate and
+the actions follow without a reload (B3), and pass the Decision page gate (blocked with reasons, then ready, then
+forwarded). At 390 px no screen scrolls sideways. The page runs under the real Content Security Policy: axe-core
+(``AXE_JS``) is served from the same origin by a Playwright route, every screen must have no serious or critical
+violation, and no ``securitypolicyviolation`` event or console error may occur.
 """
 
 from __future__ import annotations
@@ -75,9 +78,13 @@ def page(base_url):
     sync = pytest.importorskip("playwright.sync_api")
     with sync.sync_playwright() as p:
         browser = p.chromium.launch(channel="chrome", headless=True)
-        pg = browser.new_page(viewport={"width": 1440, "height": 900}, bypass_csp=bool(os.environ.get("AXE_JS")))  # axe is injected inline
+        pg = browser.new_page(viewport={"width": 1440, "height": 900})
         pg.errors = []
         pg.on("pageerror", lambda e: pg.errors.append(str(e)))
+        pg.on("console", lambda m: pg.errors.append(m.text) if m.type == "error" and "401" not in m.text else None)
+        pg.add_init_script("window.__csp = []; document.addEventListener('securitypolicyviolation', e => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI));")
+        if os.environ.get("AXE_JS"):
+            pg.route("**/__axe.js", lambda r: r.fulfill(path=os.environ["AXE_JS"], content_type="application/javascript"))
         pg.goto(base_url + "/")
         pg.get_by_role("button", name="Sign in as an evaluator").click()
         pg.wait_for_url("**/reviews")
@@ -92,10 +99,10 @@ def _axe(pg, name):
     shots = os.environ.get("E2E_SHOTS")
     if shots:
         pg.screenshot(path=str(pathlib.Path(shots) / f"e2e_{name}.png"))
-    axe = os.environ.get("AXE_JS")
-    if not axe:
+    assert pg.evaluate("window.__csp") == [], f"{name}: CSP violations"
+    if not os.environ.get("AXE_JS"):
         return
-    pg.add_script_tag(path=axe)
+    pg.add_script_tag(url="/__axe.js")  # same origin: allowed by script-src 'self', no CSP bypass
     res = pg.evaluate("axe.run(document, {runOnly: ['wcag2a','wcag2aa','wcag21a','wcag21aa','best-practice']}).then(r => r.violations.map(v => ({id: v.id, impact: v.impact, n: v.nodes.length, target: v.nodes[0].target.join(' ')})))")
     bad = [v for v in res if v["impact"] in ("serious", "critical")]
     assert not bad, f"{name}: {bad}"
@@ -176,6 +183,50 @@ def test_documents_and_viewer(page):
     assert page.locator(".sp__box").count() >= 1
     assert "Observations on this page" in page.locator(".dv__side").inner_text()
     _axe(page, "06_viewer")
+
+
+def _act_as(pg, role):
+    """Switch the evaluator's role in the evaluator bar and wait until the session names it."""
+    pg.get_by_label("Act as").select_option(role)
+    pg.wait_for_function("r => fetch('/api/v2/me', {headers: {Authorization: 'Bearer ' + localStorage.getItem('drishti.token')}}).then(x => x.json()).then(j => j.act_as === r)", arg=role)
+
+
+def test_act_as_changes_lens_gate_and_actions_without_reload(page):
+    _open(page, "/corridor", ".ld")
+    assert page.locator(".cor-lens").count() == 0  # Project Director: the whole corridor, no lens line
+    assert page.locator(".rh__actions .btn-primary").inner_text().strip().endswith("Forward to Regional Office")
+    page.evaluate("window.__noReload = true")
+    _act_as(page, "hq-de")
+    page.locator(".cor-lens", has_text="Structures and differences").wait_for(timeout=15000)
+    page.locator(".rh__actions .btn-primary", has_text="Mark volume complete").wait_for(timeout=15000)
+    _open(page, "/observations/F-09", ".od__title")
+    page.locator(".od__actions .btn-primary").wait_for()
+    assert page.locator(".od__actions button", has_text="Refer").count() == 0  # the Domain Expert does not refer
+    _act_as(page, "l4-member")
+    _open(page, "/corridor", ".ld")
+    page.locator(".cor-lens", has_text="Open Critical and Major").wait_for(timeout=15000)
+    page.locator(".rh__actions .btn-primary", has_text="Record recommendation").wait_for(timeout=15000)
+    _open(page, "/overview", "#ov-brief")  # the Appraisal desk leads with the brief
+    _act_as(page, "piu-pd")
+    _open(page, "/observations/F-09", ".od__title")
+    page.locator(".od__actions button", has_text="Refer to RO vetting").wait_for(timeout=15000)
+    assert page.evaluate("window.__noReload") is None  # navigation is client-side; the flag only survives without a reload
+    _axe(page, "act_as")
+
+
+@pytest.mark.parametrize("path, wait", [("/overview", ".ov__head"), ("/corridor", ".ld"), ("/register", ".reg-table, table")])
+def test_mobile_screens_do_not_scroll_sideways(page, path, wait):
+    page.set_viewport_size({"width": 390, "height": 844})
+    try:
+        _open(page, path, wait)
+        page.wait_for_timeout(400)
+        width = page.evaluate("document.documentElement.scrollWidth")
+        assert width <= 400, f"{path}: {width}"
+        page.get_by_role("button", name="Menu").click()  # the navbar collapses behind one button
+        assert page.locator("#nav-search").is_visible()
+        page.get_by_role("button", name="Menu").click()
+    finally:
+        page.set_viewport_size({"width": 1440, "height": 900})
 
 
 def test_decision_page_is_gated_until_ready_then_forwards(page):

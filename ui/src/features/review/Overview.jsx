@@ -23,7 +23,7 @@ import { chainageShort } from "../../app/format";
 import { GRADES } from "../../app/grades";
 import { navigate } from "../../app/router";
 import { filterQuery, gradeStatusTable } from "./model";
-import { useRoles } from "./parts";
+import { useRoles } from "../../app/useRoles";
 import { useDecisionPage } from "./useReviewData";
 
 /** URL of the Observations list with a filter (optionally opening one observation). */

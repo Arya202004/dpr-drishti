@@ -10,11 +10,9 @@
  *   <Disclosure head="Why Critical" first="About Rs 8.4 crore ..." more="More">body</Disclosure>
  *   <Field label id error>control</Field>          label + control + inline error (forms of B5 / B10)
  *   <ReasonSelect codes={[{code,label}]} value onChange id />
- *   useRoles()                                     GET /api/v2/roles, fetched once per session
  *   useFocusOnMount(ref)                           moves focus into an inline form when it opens
  */
-import { useEffect, useState } from "react";
-import { api } from "../../app/api";
+import { useEffect } from "react";
 import { evidenceParts } from "./model";
 
 /** A document value with its figures set in bold (mockup: "only the key values are in bold tabular figures"). */
@@ -59,19 +57,6 @@ export function ReasonSelect({ codes, value, onChange, id, placeholder = "Select
       {codes.map(c => <option key={c.code} value={c.code}>{c.code} - {c.label}</option>)}
     </select>
   );
-}
-
-let rolesPromise = null;
-/** Role catalogue (reason codes, certificates, levels, recommendations), fetched once per session. */
-export function useRoles() {
-  const [cat, setCat] = useState(null);
-  useEffect(() => {
-    let live = true;
-    rolesPromise = rolesPromise || api.get("/api/v2/roles").catch(e => { rolesPromise = null; throw e; });
-    rolesPromise.then(c => live && setCat(c)).catch(() => {});
-    return () => { live = false; };
-  }, []);
-  return cat;
 }
 
 /** Focus the first control inside `ref` once (an inline form that just opened). */

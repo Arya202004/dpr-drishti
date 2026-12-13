@@ -141,7 +141,7 @@ function ObservationList({ review, list, filter, route, reload, lens }) {
           <thead>
             <tr>
               {selectable ? (
-                <th scope="col"><input type="checkbox" aria-label="Select all rows shown" checked={allSel} ref={el => { if (el) el.indeterminate = someSel && !allSel; }}
+                <th scope="col"><span className="visually-hidden">Select</span><input type="checkbox" aria-label="Select all rows shown" checked={allSel} ref={el => { if (el) el.indeterminate = someSel && !allSel; }}
                   onChange={() => setSel(allSel ? new Set() : new Set(ids))} /></th>
               ) : null}
               <th scope="col">{t("OBL-10")}</th><th scope="col" aria-sort="ascending">{t("OBL-03")} ▴</th><th scope="col">{t("OBL-12")}</th><th scope="col">{t("OBL-13")}</th>

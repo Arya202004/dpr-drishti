@@ -10,7 +10,8 @@
  *   api.post(path, body)     -> JSON
  *   api.put(path, body)      -> JSON
  *   api.del(path)            -> JSON
- *   api.blob(path, body)     -> Blob (POST; page images)
+ *   api.blob(path, body)     -> Blob (POST; legacy page renders)
+ *   api.getBlob(path)        -> Blob (GET; review page images)
  *
  * Token and visitor id live in localStorage (`drishti.token`, `drishti.visitor`). The visitor id makes the reviews
  * an evaluator or officer creates theirs alone (server/access.py).
@@ -72,4 +73,5 @@ export const api = {
   put: (p, b = {}) => request("PUT", p, b),
   del: p => request("DELETE", p),
   blob: (p, b = {}) => request("POST", p, b, true),
+  getBlob: p => request("GET", p, undefined, true),
 };

@@ -165,10 +165,14 @@ function PdfPage({ review, doc, page, hl, refs, zoom }) {
   const box = useRef(null);
   useEffect(() => {
     let live = true;
+    let own = null;
     setState({ url: null, error: null });
-    pageUrl({ rid: review.id, docId: doc.id, page, width: 1200 }).then(u => live && setState({ url: u, error: null }), e => live && setState({ url: null, error: e.message }));
+    pageUrl({ rid: review.id, docId: doc.id, page, width: 1200 }).then(
+      u => { own = u; if (live) setState({ url: u, error: null }); else URL.revokeObjectURL(u); },
+      e => live && setState({ url: null, error: e.message }),
+    );
     [page - 1, page + 1].filter(n => n >= 1 && n <= Number(doc.pages)).forEach(n => prefetchPage({ rid: review.id, docId: doc.id, page: n, width: 1200 }));
-    return () => { live = false; };
+    return () => { live = false; if (own) URL.revokeObjectURL(own); };
   }, [review.id, doc.id, doc.pages, page]);
   const boxed = refs.filter(r => r.bbox && r.page_size);
   const cur = boxed.find(r => r.ref_id === hl);

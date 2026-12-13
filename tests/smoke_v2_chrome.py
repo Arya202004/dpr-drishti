@@ -5,7 +5,7 @@
 @stability stable
 
 Sign-in -> inbox -> open the NH-753B review -> click a SourceRef -> page image with the quote boxed -> Back closes the
-pane -> a spreadsheet fact opens the cell view. Needs a running server with ui/dist built and the dataset folder:
+pane -> a spreadsheet fact on the Overview ("Project facts") opens the cell view. Needs a running server with ui/dist built and the dataset folder:
 
     python tests/smoke_v2_chrome.py <screenshot dir> [base url, default http://localhost:8099]
 """
@@ -32,7 +32,7 @@ with sync_playwright() as p:
     pg.screenshot(path=OUT + "/02_inbox.png")
     pg.get_by_role("link", name="NH-753B Sagbara-Netrang - Draft DPR R1").first.click()
     pg.wait_for_url("**/observations")
-    pg.get_by_role("heading", name="NH-753B GJ/MH Border - Sagbara - Dediapada - Netrang - Draft DPR R1").wait_for()
+    pg.get_by_role("heading", name="NH-753B Sagbara-Netrang - Draft DPR R1").wait_for()  # short title; full in the tooltip
     pg.screenshot(path=OUT + "/03_review.png")
     ref = pg.locator("table .source-ref").first
     label = ref.inner_text()
@@ -49,10 +49,11 @@ with sync_playwright() as p:
     # facts on Overview carry SourceRefs too (spreadsheet cell view)
     pg.get_by_role("link", name="Overview").click()
     pg.wait_for_url("**/overview")
-    cell = pg.locator(".summary-list .source-ref", has_text="BOQ").first
+    cell = pg.locator(".ov__facts .source-ref", has_text="BOQ").first
     cell.click()
     pg.locator(".cell-grid td.hit").first.wait_for(timeout=60000)
     pg.screenshot(path=OUT + "/05_cells.png")
     b.close()
 print("first source:", label)
 print("console errors:", errors)
+sys.exit(1 if errors else 0)

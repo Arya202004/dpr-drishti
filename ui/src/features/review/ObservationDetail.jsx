@@ -30,7 +30,8 @@ import { prefetchPage } from "../../app/pageImage";
 import { navigate, setQuery } from "../../app/router";
 import { filterLabel, firstSentence } from "./model";
 import { ObservationForm } from "./ObservationForms";
-import { Disclosure, Evidence, useRoles } from "./parts";
+import { useRoles } from "../../app/useRoles";
+import { Disclosure, Evidence } from "./parts";
 import { SourceCrop, SourcePane } from "./SourcePane";
 import { prefetchObservation, useObservationDetail } from "./useReviewData";
 import { useWindowed } from "./useWindowed";
@@ -82,7 +83,7 @@ export default function ObservationDetail({ review, list, filter, obs, route, re
     if (!next) return;
     prefetchObservation(review, next.id);
     const r = next.refs.find(x => x.kind === "pdf" && x.page);
-    if (r) prefetchPage({ rid: review.id, docId: r.doc_id, page: r.page, width: 1000 });
+    if (r) prefetchPage({ rid: review.id, docId: r.doc_id, page: r.page, width: 1200 });
   }, [review, next]);
 
   // keep the selected row visible in the list

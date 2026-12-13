@@ -108,7 +108,7 @@
 .ov__track { position: relative; height: 96px; margin: var(--s-3) 0 0; border-bottom: 1px solid var(--line-strong); }
 .ov__pin { position: absolute; bottom: -6px; transform: translateX(-50%); display: grid; justify-items: center; gap: 2px; font-size: 11px; color: var(--ink-2); background: none; border: 0; cursor: pointer; padding: 0; }
 .ov__ticks { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 8px; }
-@media (max-width: 1199px) { .ov { grid-template-columns: 1fr; } }
+@media (max-width: 1199px) { .ov { grid-template-columns: minmax(0, 1fr); } }
 
 /* ------------------------------------------------------------------ Observations list (ol) */
 .ol__bar { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; margin-bottom: var(--s-3); }
@@ -301,8 +301,17 @@
 @media (max-width: 767px) {
   .rh__top { flex-wrap: wrap; }
   .rh__title { white-space: normal; font-size: var(--fs-14); }
-  .rh__meta { white-space: normal; }
-  .ov { grid-template-columns: 1fr; }
+  .rh__meta { white-space: normal; flex-wrap: wrap; }
+  .ov { grid-template-columns: minmax(0, 1fr); }
+  .ov__head { font-size: 18px; }
+  .ov__head .ov__crit { display: inline; }
+  .ov__tasks td:nth-child(3) { width: auto; }
+  /* wide tables scroll inside themselves, never the page (M3) */
+  .rv-table, .ol__table { display: block; max-width: 100%; overflow-x: auto; }
+  .dp__left { padding: var(--s-4); }
+  .ov__facts dl { grid-template-columns: 110px minmax(0, 1fr); }
+  .ov__facts .cluster { flex-wrap: wrap; }
+  .ov__facts .source-ref { white-space: normal; text-align: left; margin-left: 0; }
   .od, .od--nosrc { display: block; height: auto; }
   .od__list, .sp { display: none; }
   .od__main { padding: var(--s-4); overflow: visible; }
@@ -325,8 +334,8 @@
   .od__disc summary { grid-template-columns: 12px 1fr; }
   .od__disc .od__df { grid-column: 1 / -1; }
   .od__disc .od__dm { grid-column: 1 / -1; justify-self: end; }
-  .dp { grid-template-columns: 1fr; }
-  .dv { grid-template-columns: 1fr; height: auto; }
+  .dp { grid-template-columns: minmax(0, 1fr); }
+  .dv { grid-template-columns: minmax(0, 1fr); height: auto; }
   .ol__table th:nth-child(5), .ol__table td:nth-child(5), .ol__table th:nth-child(7), .ol__table td:nth-child(7) { display: none; }
 }
 @media (min-width: 768px) { .od__mbar { display: none; } }
@@ -344,6 +353,6 @@
 }
 /* mobile detail (13): the observation is the whole screen; its own bar replaces the shell */
 @media (max-width: 767px) {
-  body:has(.od) .navbar, body:has(.od) .evaluator-banner, body:has(.od) .review-header { display: none; }
+  body:has(.od) .navbar, body:has(.od) .evb, body:has(.od) .review-header { display: none; }
   .od__mbar { margin: -16px -16px 16px; }
 }

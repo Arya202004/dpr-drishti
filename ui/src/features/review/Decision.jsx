@@ -27,7 +27,8 @@ import { dateTime } from "../../app/format";
 import { GradeMark, ObsLink } from "../../app/components";
 import { GRADES } from "../../app/grades";
 import { noteTemplate } from "./model";
-import { Field, ReasonSelect, useRoles } from "./parts";
+import { useRoles } from "../../app/useRoles";
+import { Field, ReasonSelect } from "./parts";
 import { useDecisionPage } from "./useReviewData";
 
 const SAVE_DELAY = 1200;
@@ -45,19 +46,22 @@ export default function Decision({ review, me, reload }) {
   useLang();
   const { data, error } = useDecisionPage(review);
   const roles = useRoles();
+  // Kept here, not in the page: after a hand-off the checklist is fetched again (new review version), and the
+  // confirmation of what was sent must survive that reload.
+  const [sent, setSent] = useState(null);
   if (error) return <div className="container"><Alert kind="warning">{error.message}</Alert></div>;
   if (!data || !roles) return <div className="container" aria-busy="true"><Skeleton h={28} w="40%" /><div style={{ height: 12 }} /><Skeleton h={320} /></div>;
-  return <DecisionPage review={review} me={me} reload={reload} data={data} roles={roles} />;
+  return <DecisionPage review={review} me={me} reload={reload} data={data} roles={roles} sent={sent} setSent={setSent} />;
 }
 
-function DecisionPage({ review, me, reload, data, roles }) {
+/** The Decision page body for one checklist fetch (see module header). */
+function DecisionPage({ review, me, reload, data, roles, sent, setSent }) {
   const toast = useToast();
   const perms = review.permissions.actions;
   const [note, setNote] = useState(data.draft ? data.draft.text : "");
   const [saved, setSaved] = useState(data.draft ? data.draft.saved : "");
   const [saving, setSaving] = useState(false);
   const [modal, setModal] = useState(null);
-  const [sent, setSent] = useState(null);
   const [form, setForm] = useState({ value: "", conditions: [], reason_code: "", reason_text: "", minutes_ref: "", outcome: "", authority: "", reference: "", date: "" });
   const [ret, setRet] = useState({ code: "", text: "" });
   const timer = useRef(null);

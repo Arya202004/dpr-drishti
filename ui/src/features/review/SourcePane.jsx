@@ -23,7 +23,7 @@ import { pageUrl } from "../../app/pageImage";
 import { DUR, EASE, reducedMotion } from "../../app/motion";
 
 const ZOOMS = [1, 1.5, 2, 3];
-const PANE_WIDTH = 1000;
+const PANE_WIDTH = 1200;
 
 /** Load the plain page image of a PDF ref (no boxes drawn on the server; boxes are overlaid here). */
 function usePage(review, ref, width = PANE_WIDTH) {
@@ -32,12 +32,13 @@ function usePage(review, ref, width = PANE_WIDTH) {
   useEffect(() => {
     if (!pdf) return undefined;
     let live = true;
+    let own = null;
     setState({ url: null, error: null });
     pageUrl({ rid: review.id, docId: ref.doc_id, page: ref.page, width }).then(
-      url => live && setState({ url, error: null }),
+      url => { own = url; if (live) setState({ url, error: null }); else URL.revokeObjectURL(url); },
       e => live && setState({ url: null, error: e.message }),
     );
-    return () => { live = false; };
+    return () => { live = false; if (own) URL.revokeObjectURL(own); };
   }, [review.id, pdf ? `${ref.doc_id}|${ref.page}` : "", width]); // eslint-disable-line react-hooks/exhaustive-deps
   return pdf ? state : { url: null, error: null };
 }

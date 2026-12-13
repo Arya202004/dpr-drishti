@@ -21,7 +21,7 @@ import { t, useLang } from "../../app/i18n";
 import { setQuery } from "../../app/router";
 import { plural } from "../../app/format";
 import { historyRows } from "./model";
-import { useRoles } from "./parts";
+import { useRoles } from "../../app/useRoles";
 import { useHistory } from "./useReviewData";
 
 const PAGE = 100;

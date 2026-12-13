@@ -36,8 +36,29 @@
   border-bottom: 3px solid transparent; font-size: var(--fs-14);
 }
 .nav-link[aria-current="page"] { color: var(--ink); border-bottom-color: var(--accent); font-weight: var(--w-strong); }
-.navbar-utility { margin-left: auto; display: flex; align-items: center; gap: var(--s-4); font-size: var(--fs-14); }
+.navbar-collapse { display: contents; }
+.navbar-toggle { display: none; }
+.navbar-utility { margin-left: auto; display: flex; align-items: center; gap: var(--s-4); font-size: var(--fs-14); min-width: 0; }
 .navbar-search input { width: 320px; }
+.user-menu { position: relative; }
+.user-menu > summary { cursor: pointer; list-style: none; white-space: nowrap; }
+.user-menu__panel { position: absolute; right: 0; top: 28px; min-width: 220px; padding: var(--s-2); box-shadow: var(--shadow-float); z-index: 50; }
+@media (max-width: 1199px) { .navbar-search input { width: 200px; } }
+/* Below 768 px: brand + "Menu"; the rest opens as one column under the bar (M3, no sideways scroll). */
+@media (max-width: 767px) {
+  .navbar { gap: var(--s-3); padding: 0 var(--s-3); }
+  .navbar-toggle { display: inline-flex; align-items: center; margin-left: auto; }
+  .navbar-collapse { display: none; }
+  .navbar-collapse.is-open {
+    display: flex; flex-direction: column; align-items: stretch; gap: var(--s-3); position: absolute; top: var(--navbar-h); left: 0; right: 0;
+    background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: var(--shadow-float); padding: var(--s-3);
+  }
+  .navbar-collapse.is-open .navbar-nav { flex-direction: column; }
+  .navbar-collapse.is-open .nav-link { padding: var(--s-2) 0; border-bottom: 0; }
+  .navbar-collapse.is-open .navbar-utility { margin: 0; flex-direction: column; align-items: flex-start; }
+  .navbar-collapse.is-open .navbar-search, .navbar-collapse.is-open .navbar-search input { width: 100%; }
+  .user-menu__panel { position: static; box-shadow: none; }
+}
 
 /* ---- Breadcrumb */
 .breadcrumb { display: flex; flex-wrap: wrap; gap: var(--s-2); margin: 0 0 var(--s-2); padding: 0; list-style: none; font-size: var(--fs-14); }
@@ -157,7 +178,25 @@ mark.hl { background: var(--accent-tint); outline: 2px solid var(--accent); colo
 .tile .scope, .tile .asof { display: block; font-size: var(--fs-12); color: var(--muted); }
 
 /* ---- Evaluator banner */
-.evaluator-banner { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-4); padding: var(--s-2) var(--page-pad); background: var(--surface-2); border-bottom: 1px solid var(--line); font-size: var(--fs-14); }
+/* ---- Evaluator bar (mockup 14): one quiet line above the navbar, a stepper of the review chain */
+.evb { display: flex; align-items: center; gap: var(--s-4); min-height: 36px; padding: 0 var(--page-pad); background: var(--surface-2); border-bottom: 1px solid var(--line); font-size: var(--fs-13); color: var(--ink-2); }
+.evb__tag { font-size: var(--fs-12); font-weight: var(--w-strong); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); flex: none; }
+.evb__steps { display: flex; align-items: center; gap: var(--s-2); margin: 0; padding: 0; list-style: none; min-width: 0; overflow-x: auto; }
+.evb__step { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.evb__step + .evb__step::before { content: "\203A"; color: var(--muted); margin-right: var(--s-1); }
+.evb__n { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1px solid var(--muted); border-radius: 50%; font-size: var(--fs-12); }
+.evb__step--done .evb__n, .evb__step--done svg { color: var(--ink-2); }
+.evb__step--now { color: var(--ink); font-weight: var(--w-strong); }
+.evb__step--now .evb__n { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.evb__step--ext { font-style: italic; }
+.evb__select { width: auto; height: 26px; padding: 0 var(--s-5) 0 var(--s-2); font-size: var(--fs-13); }
+.evb__links { margin-left: auto; display: inline-flex; gap: var(--s-3); white-space: nowrap; flex: none; }
+@media (max-width: 1199px) { .evb__step:not(.evb__step--now) .evb__l { display: none; } }
+@media (max-width: 767px) {
+  .evb { flex-wrap: wrap; gap: var(--s-2); padding: var(--s-1) var(--s-3); }
+  .evb__steps { order: 3; width: 100%; }
+  .evb__select { max-width: 150px; }
+}
 
 /* ---- Review header */
 .review-header { background: var(--surface); border-bottom: 1px solid var(--line); padding: var(--s-3) var(--page-pad) 0; position: sticky; top: var(--navbar-h); z-index: 20; }

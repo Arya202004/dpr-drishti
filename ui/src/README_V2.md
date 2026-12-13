@@ -10,16 +10,18 @@ designer's mockups in `redesign/mockups/` and the single token file `styles/toke
 |---|---|
 | `main.jsx` | entry; loads `styles/tokens.css`, `base.css`, `components.css`; mounts `app/App.jsx` |
 | `styles/tokens.css` | **the only token file**: palette with computed contrast, type, spacing, grid, rows, motion |
-| `app/App.jsx` | shell: navbar (Reviews + inbox badge, Standards, Help, Administration), search, language link, user menu, evaluator banner, routed page, source pane, toasts |
+| `app/App.jsx` | shell: evaluator bar (stepper of the review chain, Act as, guide, reset; evaluator mode only), navbar (Reviews + inbox badge, Standards, Help, Administration; search, language link, user menu; collapsed behind Menu below 768 px), routed page, source pane, toasts |
 | `app/router.js` | History-API router, real paths, `navigate(path,{replace})`, `setQuery(patch)`, `TABS` |
 | `app/api.js` | `api.get/post/put/del/blob`, `ApiError {status, code, message, blockers}` |
-| `app/session.js` | `useSession() -> {me}`, `signIn`, `signInEvaluator`, `actAs(role)`, `signOut` |
-| `app/useReview.js` | `useReview(rid) -> {review, reload}`; `reloadReview(rid)` |
+| `app/session.js` | `useSession() -> {me}`, `signIn`, `signInEvaluator`, `actAs(role)`, `signOut`; `contextKey()` / `useContextKey()` / `onContextChange(fn)` - every data cache keys on it and empties when the acting role changes |
+| `app/useReview.js` | `useReview(rid) -> {review, reload}`; `reloadReview(rid)` (keyed by session context) |
+| `app/useRoles.js` | `useRoles()` role catalogue, fetched once |
+| `app/grades.js` | `GRADES`, `gradeRank`, `gradeOf(o)` (the one grade accessor) |
 | `app/i18n.js` | `t(id, vars)` by COPY_DECK row id, `useLang()`, `setLang()`, `register(table)` |
 | `app/format.js` | officer formats (Indian grouping, Rs crore/lakh, chainage, IST dates, plurals) |
 | `app/motion.js` | `DUR`, `EASE`, `flyTo`, `reorder`, `pulse`, `useReducedMotion` |
 | `app/pageImage.js` | `pageUrl({rid, docId, page, width, hl})` cached page images (GET .../pages/<doc>/<n>, ETag), `prefetchPage` |
-| `app/components/` | Button, Link, Badge, GradeTag, StatusTag, AgreementTag, Alert, EmptyState, Skeleton, SummaryList, Breadcrumb, Tabs, Table, Modal, Drawer, ToastProvider/useToast, SourceRef/SourceRefs/SourceView/NotSourced/useSource, Icon |
+| `app/components/` | Button, Link, Badge, GradeTag, GradeMark, ObsLink, Ch, Segmented, StatusTag, AgreementTag, Alert, EmptyState, Skeleton, SummaryList, Breadcrumb, Tabs, Table, Modal, Drawer, ToastProvider/useToast, SourceRef/SourceRefs/SourceView/NotSourced/useSource, Icon |
 | `pages/` | SignIn, Reviews (inbox), Review (frame), Static (Standards, Help, Administration) |
 | `features/` | **stubs** for the next two agents (section 3) |
 
@@ -67,8 +69,8 @@ Every feature module has `export default function X({ review, route, me, reload 
 
 | File | Screen | Data |
 |---|---|---|
-| `features/corridor/Corridor.jsx` | B7 Line Diagram, Corridor Map, Road Preview, Sheet | `GET .../alignment` (GeoJSON; 404 `no_alignment` -> EMP-20), `GET .../register` (structures with `design_m`, `agreement`, per-source `ref`), `review.observations` (`chainage` when known); shared selection in the URL |
-| `features/register/Register.jsx` | B8 Register (counts, structures, sign groups) | `GET .../register` -> `{structures, structure_counts, signs, crosswalk, counts}` |
+| `features/corridor/Corridor.jsx` | B7 Line Diagram, Corridor Map (loaded only when opened), Road Preview, Sheet | `GET .../corridor` (structures, axis, bands, refs, lens projection), `review.observations` (`chainage` placement with its ref, or null = not placed); shared selection in the URL |
+| `features/register/Register.jsx` | B8 Register (counts, structures, sign groups) | `GET .../corridor` (shared with Corridor) |
 
 Leaflet assets stay in `src/vendor/leaflet` (copied to `dist/vendor`). The v1 map, 3D and drawing viewers can be
 read from git history (`git show d5af528:ui/src/features/geo/AlignmentMap.jsx`), but they used the retired tokens.

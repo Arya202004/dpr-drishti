@@ -179,7 +179,7 @@ export function SourceView({ ref_: ref, width = 900 }) {
     const done = s => live && setState(s);
     if (ref.kind === "pdf" && ref.page && rid && ref.doc_id) {
       pageUrl({ rid, docId: ref.doc_id, page: ref.page, width, hl: [ref.ref_id] })
-        .then(u => done({ img: u }))
+        .then(u => { url = u; done({ img: u }); })
         .catch(e => done({ error: e.message }));
     } else if (ref.kind === "pdf" && ref.page) {
       api.blob("/api/page", { docid: ref.doc_id, page: ref.page, width, boxes: ref.bbox ? [{ box: ref.bbox, role: "quote" }] : [] })

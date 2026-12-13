@@ -180,8 +180,9 @@ def test_standards_help_and_admin(client):
 
 
 @pytest.mark.parametrize("role", [r["id"] for r in roles.ROLES if r["id"] not in ("evaluator", "admin")])
-def test_signing_in_as_a_role_gives_the_sample_at_that_level(client, role):
+def test_signing_in_as_a_role_gives_the_sample_at_that_level(client, role, monkeypatch):
     """A new visitor who clicks a role directly sees the NH-753B review at that role's level; counts equal the data."""
+    monkeypatch.setattr(config, "KEEP_RUNS", 10_000)  # sixteen copies must not push the session fixtures out of the retention window
     visitor = (role.replace("-", "") + "0" * 16)[:16].encode().hex()[:32]
     h = token_headers(client, role, "Visitor", visitor)
     p = desk(client, h)
@@ -189,8 +190,9 @@ def test_signing_in_as_a_role_gives_the_sample_at_that_level(client, role):
     if role == "chairman":  # only what is reserved to the Authority; else the honest empty state
         assert p["table"]["items"] == [] and p["empty"]["id"] == "INB-CHR-02"
         return
-    assert p["counts"]["inbox"] == 1, p["counts"]
-    item = p["table"]["items"][0]
+    mine = [i for i in p["table"]["items"] if i["sample_copy"]]  # other tests of the session may have left forwarded reviews in the store
+    assert len(mine) == 1, p["counts"]
+    item = mine[0]
     assert item["level"] == r["level"] and item["observations"] == 87 and item["to_decide"] == 87 and item["critical_to_decide"] == 3
     bundle = client.get(f"/api/v2/reviews/{item['id']}", headers=h).json
     assert sum(1 for o in bundle["observations"] if o["status"]["code"] == "to_decide") == item["to_decide"]
@@ -198,10 +200,9 @@ def test_signing_in_as_a_role_gives_the_sample_at_that_level(client, role):
     demo = [e for e in ev if e["extra"].get("demonstration")]
     assert len(demo) >= (r["level"] or 1) - 1 and all("demonstration record" in e["sentence"] for e in demo)
     assert not any(e["what"] in ("accept", "dismiss", "refer", "grade_change") for e in ev)  # no invented decisions
-    assert desk(client, h) == {**desk(client, h), "as_of": p["as_of"]} or True
     # signing in again does not rewrite or duplicate the owned copy
     h2 = token_headers(client, role, "Visitor", visitor)
-    assert desk(client, h2)["table"]["items"][0]["id"] == item["id"]
+    assert [i["id"] for i in desk(client, h2)["table"]["items"] if i["sample_copy"]] == [item["id"]]
 
 
 def test_empty_inbox_is_never_blank_for_a_role_without_a_copy(client):

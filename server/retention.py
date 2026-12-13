@@ -100,6 +100,10 @@ def _sweep_unreferenced(keep_ids: Iterable[str]) -> int:
     return n
 
 
+#: Sample copies (evaluator and role demonstration copies) kept, newest first, besides ``KEEP_RUNS`` real reviews.
+SAMPLE_COPIES_KEPT = 200
+
+
 def prune(keep_runs: int | None = None, max_mb: int | None = None) -> Dict[str, Any]:
     """Apply the retention policy.
 
@@ -116,10 +120,13 @@ def prune(keep_runs: int | None = None, max_mb: int | None = None) -> Dict[str, 
     pinned = [r for r in rows if r[2].get("pinned")]
     other = [r for r in rows if not r[2].get("pinned")]
     removed = 0
-    for _, path, _run in other[keep_runs:]:
+    # sample copies (one per visitor and level) have their own allowance so a crowd of visitors cannot push real reviews out
+    samples = [r for r in other if r[2].get("sample_copy")]
+    other = [r for r in other if not r[2].get("sample_copy")]
+    for _, path, _run in other[keep_runs:] + samples[SAMPLE_COPIES_KEPT:]:
         path.unlink(missing_ok=True)
         removed += 1
-    other = other[:keep_runs]
+    other = other[:keep_runs] + samples[:SAMPLE_COPIES_KEPT]
 
     def refs(rs: list) -> Set[str]:
         out = _profile_refs()

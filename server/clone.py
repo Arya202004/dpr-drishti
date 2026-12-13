@@ -68,3 +68,24 @@ def make_copy(src: Dict[str, Any], oid: Optional[str], key: Optional[str]) -> Di
         llm["ai_calls"] = 0  # the copy may word further observations within the visitor's own daily allowance
     approval.init(run)
     return run
+
+
+def make_sample_copy(src: Dict[str, Any], oid: Optional[str], key: Optional[str]) -> Dict[str, Any]:
+    """Return an evaluator's own copy of the v2 showcase review, as at receipt (no decisions, a fresh record).
+
+    The copy is owned by ``key`` (the evaluator's visitor id), flagged ``sample_copy`` (so the evaluator may act at
+    any level, EVB-01) and starts with a new receipt event dated now, so the review window reads "Day 1".
+    """
+    from . import reviews
+
+    run = copy.deepcopy(src)
+    for k in _SHOWCASE_KEYS + ("seeded", "seeded_for", "approval", "drafts", "officer_observations"):
+        run.pop(k, None)
+    run["id"] = uuid.uuid4().hex[:10]
+    run["owner"], run["owner_key"] = oid, key or oid
+    run["cloned_from"] = src.get("id")
+    run["sample_copy"] = True
+    run["trail"] = []
+    run["workflow"] = None
+    reviews.init_workflow(run)
+    return run

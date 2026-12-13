@@ -33,9 +33,8 @@ from flask import Flask, jsonify, request
 from . import auth, config, officers
 
 RUN_PATH = re.compile(r"^/api/runs/([0-9a-f]{6,16})(?:/(.*))?$")
-READ_ONLY_MESSAGE = (
-    "This is a saved analysis and it is read only. Choose 'Make my copy' to decide, forward or approve."
-)
+V2_PATH = re.compile(r"^/api/v2/reviews/([0-9a-f]{6,16})(?:/(.*))?$")
+READ_ONLY_MESSAGE = "This review is read only. Sign in as an evaluator to work on your own copy of it."
 
 
 @dataclass(frozen=True)
@@ -62,7 +61,7 @@ class Principal:
     @property
     def stage(self) -> int:
         """0-based approval stage of the caller's role (0 when the role is unknown)."""
-        return int((self.officer or {}).get("stage_idx", 0))
+        return int((self.officer or {}).get("stage_idx") or 0)
 
 
 def principal() -> Optional[Principal]:
@@ -73,7 +72,7 @@ def principal() -> Optional[Principal]:
         return None
     if not oid:
         return None
-    return Principal(oid, name, vid, officers.get(oid))
+    return Principal(oid, name, vid, officers.get(oid, auth.act_as()))
 
 
 # ------------------------------------------------------------------ run metadata
@@ -85,7 +84,11 @@ def meta_of(run: Dict[str, Any]) -> Dict[str, Any]:
     """Reduce a run document to the few fields access decisions need."""
     a = run.get("approval") or {}
     log = a.get("log") or []
+    wf = run.get("workflow") or {}
+    moves = [e for e in run.get("trail") or [] if e.get("what") in ("forward", "put_up", "return_to_level", "recommend")]
     return {
+        "schema": run.get("schema") or "engine",
+        "archived": bool(run.get("archived")),
         "id": run.get("id", ""),
         "owner": run.get("owner") or "",
         "owner_key": run.get("owner_key") or "",
@@ -94,9 +97,9 @@ def meta_of(run: Dict[str, Any]) -> Dict[str, Any]:
         "seeded_for": run.get("seeded_for") or "",
         "sample_copy": bool(run.get("sample_copy")),
         "cloned_from": run.get("cloned_from") or "",
-        "current": int(a.get("current", 0) or 0),
-        "forwarded": any(e.get("action") == "approve" for e in log),
-        "actor_roles": {e.get("role") for e in log if e.get("role")},
+        "current": (int(wf["level"]) - 1) if wf.get("level") else int(a.get("current", 0) or 0),
+        "forwarded": any(e.get("action") == "approve" for e in log) or bool(wf.get("moved")),
+        "actor_roles": {e.get("role") for e in log if e.get("role")} | {(e.get("who") or {}).get("role_title") for e in moves},
     }
 
 
@@ -145,6 +148,8 @@ def can_access(m: Dict[str, Any], p: Optional[Principal]) -> bool:
         return True
     if m["seeded"] or not m["forwarded"] or not p.officer:
         return False
+    if p.officer.get("stage_idx") is None:
+        return p.officer.get("id") == "chairman" and m["current"] >= 3  # reserved matters reach the Chairman at L4 only
     s = p.stage
     return s >= 1 and (s >= m["current"] or p.officer["role"] in m["actor_roles"])
 
@@ -154,13 +159,21 @@ def can_access_run(run: Dict[str, Any], p: Optional[Principal]) -> bool:
     return can_access(meta_of(run), p)
 
 
-def visible_runs(p: Optional[Principal], limit: Optional[int] = None) -> Iterator[Tuple[Any, Dict[str, Any]]]:
-    """Yield ``(path, run)`` for runs ``p`` may open, newest first (parses only runs that pass the cheap check)."""
+def _listed(m: Dict[str, Any], v2: bool) -> bool:
+    """Legacy listings show engine runs only; v2 listings show both kinds. Archived reviews are never listed."""
+    return not m["archived"] and (v2 or m["schema"] != "v2")
+
+
+def visible_runs(p: Optional[Principal], limit: Optional[int] = None, v2: bool = False) -> Iterator[Tuple[Any, Dict[str, Any]]]:
+    """Yield ``(path, run)`` for runs ``p`` may open, newest first (parses only runs that pass the cheap check).
+
+    ``v2=False`` (legacy routes) skips v2 reviews, whose schema the legacy routes do not read.
+    """
     files = sorted((config.STORE / "runs").glob("*.json"), key=lambda f: -f.stat().st_mtime)
     n = 0
     for f in files:
         m = meta(f.stem)
-        if not m or not can_access(m, p):
+        if not m or not can_access(m, p) or not _listed(m, v2):
             continue
         try:
             run = json.loads(f.read_text(encoding="utf-8"))
@@ -172,12 +185,12 @@ def visible_runs(p: Optional[Principal], limit: Optional[int] = None) -> Iterato
             return
 
 
-def visible_ids(p: Optional[Principal], limit: int) -> List[str]:
+def visible_ids(p: Optional[Principal], limit: int, v2: bool = False) -> List[str]:
     """Ids of the ``limit`` most recent runs ``p`` may open (no parsing of the run bodies)."""
     out: List[str] = []
     for f in sorted((config.STORE / "runs").glob("*.json"), key=lambda f: -f.stat().st_mtime):
         m = meta(f.stem)
-        if m and can_access(m, p):
+        if m and can_access(m, p) and _listed(m, v2):
             out.append(f.stem)
             if len(out) >= limit:
                 break
@@ -195,18 +208,21 @@ def install(app: Flask) -> None:
 
     @app.before_request
     def _run_gate():
-        m_ = RUN_PATH.match(request.path)
+        m_ = RUN_PATH.match(request.path) or V2_PATH.match(request.path)
         if not m_:
             return None
+        legacy = request.path.startswith("/api/runs/")
         rid, rest = m_.group(1), (m_.group(2) or "")
         m = meta(rid)
         if m is None:
             return None  # unknown run: the route answers 404 itself
+        if legacy and m["schema"] == "v2" and not (request.method == "DELETE" and rest == ""):
+            return _deny(404, "v2_review", "This review opens through /api/v2/reviews.")
         p = principal()
         if not can_access(m, p):
             if p is None:
                 return _deny(401, "auth_required", "Please sign in to open this analysis.")
             return _deny(404, "not_found", "That item was not found. It may have been removed.")
-        if request.method in auth.MUTATING and is_readonly(m) and not (request.method == "POST" and rest == "clone"):
+        if request.method in auth.MUTATING and is_readonly(m) and not (request.method == "POST" and rest == "clone") and legacy:
             return _deny(403, "read_only", READ_ONLY_MESSAGE)
         return None

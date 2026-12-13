@@ -16,10 +16,11 @@ from typing import Any, Dict, List, Optional
 from flask.typing import ResponseReturnValue
 from flask import Blueprint, abort, jsonify, request, send_file
 
-from .. import access, approval, auth, clone, config, retention
+from .. import access, approval, auth, clone, config, retention, reviews, roles, severity, trail
 from ..llm import allowance, gemini as G
 from ..report import render
 from .state import (
+    current_actor,
     current_officer,
     doc_for,
     llm_from_req,
@@ -85,29 +86,28 @@ def run_get(rid: str) -> ResponseReturnValue:
 
 @bp.delete("/api/runs/<rid>")
 def run_delete(rid: str) -> ResponseReturnValue:
-    """Delete a saved analysis together with the uploads and ingest caches no other run or profile uses.
+    """Archive a review: reviews are suspended, never deleted (ROLES_AND_TRAIL 2.4).
 
-    Only the owner (or an officer the run was routed to) may delete; pinned and showcase analyses are protected
-    (HTTP 403 ``read_only``, enforced by :mod:`server.access`). Returns ``{ok, files_removed}``; 404 if unknown.
+    Only the owner may archive, and only before the review was ever forwarded. The file and its review record are kept;
+    an ``archived`` event is appended, and the review leaves every list. Pinned showcase reviews are protected (403).
+
+    Returns:
+        ``{ok, archived: true, event}``; 403 ``forbidden`` / ``read_only`` otherwise; 404 if unknown.
     """
+    actor = current_actor()
+    if not actor:
+        return {"error": "Sign in to do this.", "code": "auth_required"}, 401
     with run_lock(rid):
         r = load_run(rid)
-        if r.get("pinned") or r.get("showcase"):
-            return {"error": "Pinned showcase analyses cannot be deleted."}, 403
-        run_path(rid).unlink(missing_ok=True)
-    keep: set = retention._profile_refs()
-    for _, _path, other in retention._load_runs():
-        keep |= retention._run_refs(other)
-    removed = 0
-    for did in retention._run_refs(r) - keep:
-        folder = config.STORE / "uploads" / did
-        if folder.is_dir():
-            shutil.rmtree(folder, ignore_errors=True)
-            removed += 1
-        for cache in (config.STORE / "ingest").glob(f"{did}.*"):
-            cache.unlink(missing_ok=True)
-            removed += 1
-    return {"ok": True, "files_removed": removed}
+        m = access.meta_of(r)
+        try:
+            ev = reviews.archive(r, actor, access.is_owner(m, access.principal()))
+        except roles.PermissionDenied as e:
+            return {"error": e.message, "code": e.code}, 403
+        except reviews.ReviewError as e:
+            return {"error": e.message, "code": e.code}, 400
+        save_run(rid, r)
+    return {"ok": True, "archived": True, "event": trail.public(ev)}
 
 
 @bp.post("/api/runs/<rid>/clone")
@@ -148,6 +148,35 @@ def _needs_note(f: Dict[str, Any], decision: str, note: str) -> bool:
     return decision == "dismiss" and f["severity"] in ("Critical", "Major") and len((note or "").strip()) < MIN_DISMISS_NOTE
 
 
+def _gate(r: Dict[str, Any], f: Dict[str, Any], action: str):
+    """Permission matrix check for a legacy decision route; returns ``(actor, None)`` or ``(None, error_response)``."""
+    actor = current_actor()
+    if not actor:
+        return None, ({"error": "Sign in to do this.", "code": "auth_required"}, 401)
+    wf = reviews.init_workflow(r)
+    try:
+        roles.check(actor.role_id, action, review_level=wf["level"], closed=reviews.closed(r),
+                    level_waived=reviews.level_waived(r, actor), observation={"volumes": []})
+    except roles.PermissionDenied as e:
+        return None, ({"error": e.message, "code": e.code}, 403)
+    return actor, None
+
+
+def _record(r: Dict[str, Any], actor, f: Dict[str, Any], d: str, note: str, code: str = "") -> None:
+    """Append the decision to the review record (before -> after kept; nothing is overwritten in the record)."""
+    what = {"accept": "accept", "dismiss": "dismiss", "": "decision_withdrawn"}[d]
+    trail.append(
+        r,
+        what,
+        actor.who(),
+        on={"object_type": "observation", "object_id": f["id"], "page": (f.get("evidence") or [{}])[0].get("page")},
+        before={"decision": f.get("decision") or None},
+        after={"decision": d or None, "level": actor.level},
+        why={"reason_code": code, "reason_text": note} if (d == "dismiss" or note) else None,
+        action_text={"accept": "accepted", "dismiss": "dismissed", "decision_withdrawn": "withdrew the decision on"}[what],
+    )
+
+
 def _apply(f: Dict[str, Any], o: Optional[Dict[str, Any]], nm: str, decision: str, note: str) -> None:
     """Record an officer decision on finding ``f`` (who, when, why) and flag a dismissed Critical/Major for second look."""
     f["decided_by"] = (o or {}).get("id", "")
@@ -171,21 +200,27 @@ def decision_bulk(rid: str) -> ResponseReturnValue:
     b = _body()
     ids = set(b.get("ids") or [])
     d = b.get("decision", "")
-    note = str(b.get("note", ""))
+    note = str(b.get("note", "")).strip()
+    code = str(b.get("reason_code", ""))
     if d not in DECISION_STATUS:
         return {"error": "Choose accept, dismiss or clear.", "code": "bad_request"}, 400
+    if d == "dismiss":
+        try:
+            severity.validate_dismiss(code, note)  # every dismissal carries a coded reason, whatever the grade
+        except severity.GradeError as e:
+            return {"error": str(e), "code": "note_required"}, 400
     n = 0
     with run_lock(rid):
         r = load_run(rid)
         targets = [f for f in r["findings"] if f["id"] in ids]
-        if any(_needs_note(f, d, note) for f in targets):
-            return {
-                "error": "Dismissing Critical or Major observations needs a written reason (at least "
-                f"{MIN_DISMISS_NOTE} characters).",
-                "code": "note_required",
-            }, 400
+        if not targets:
+            return {"ok": True, "updated": 0}
+        actor, err = _gate(r, targets[0], "decide")
+        if err:
+            return err
         for f in targets:
-            _apply(f, o, nm, d, note or "bulk decision")
+            _record(r, actor, f, d, note, code)  # one event per observation, each with its reason
+            _apply(f, o, nm, d, note)
             n += 1
         save_run(rid, r)
     return {"ok": True, "updated": n}
@@ -210,14 +245,25 @@ def decision(rid: str, fid: str) -> ResponseReturnValue:
             d = b.get("decision", "")
             if d not in DECISION_STATUS:
                 return {"error": "Choose accept, dismiss or clear.", "code": "bad_request"}, 400
-            if _needs_note(f, d, str(b.get("note", ""))):
-                return {
-                    "error": "Dismissing a Critical or Major observation needs a written reason "
-                    f"(at least {MIN_DISMISS_NOTE} characters).",
-                    "code": "note_required",
-                }, 400
-            _apply(f, o, nm, d, str(b.get("note", "")))
+            actor, err = _gate(r, f, "decide")
+            if err:
+                return err
+            note = str(b.get("note", "")).strip()
+            code = str(b.get("reason_code", ""))
+            if d == "dismiss":
+                try:
+                    severity.validate_dismiss(code, note)
+                except severity.GradeError as e:
+                    return {"error": str(e), "code": "note_required"}, 400
+            _record(r, actor, f, d, note, code)
+            _apply(f, o, nm, d, note)
         if "escalate" in b:
+            actor, err = _gate(r, f, "refer")
+            if err:
+                return err
+            trail.append(r, "refer", actor.who(), on={"object_type": "observation", "object_id": f["id"]},
+                         before={"escalated": bool(f.get("escalated"))}, after={"escalated": bool(b["escalate"])},
+                         why={"reason_text": str(b.get("note", ""))} if b.get("note") else None, action_text="referred")
             f["escalated"] = bool(b["escalate"])
             f["escalated_by"] = (o or {}).get("id", "")
             f["escalation_note"] = b.get("note", "")
@@ -353,9 +399,11 @@ _RENDER_LOCK = threading.Lock()
 
 @bp.post("/api/page")
 def page_img() -> ResponseReturnValue:
-    """Render one document page as PNG with evidence boxes.
+    """Render one document page as PNG with the quoted text boxed (the source pane image).
 
-    Body: ``{docid, page, width?=900 (clamped to 300-1800), boxes?:[{box:[x0,y0,x1,y1], role}]}`` (box in PDF points).
+    Body: ``{docid, page, width?=900 (clamped to 300-1800), boxes?:[{box:[x0,y0,x1,y1], role}]}`` (box in PDF points,
+    rotation applied, origin top-left). ``docid`` is either an uploaded document id or a showcase document id
+    (``d_dpr`` ...) read from ``DRISHTI_DATASET_DIR``. All renders hold the process-wide pdfium lock.
     """
     b = _body()
     try:
@@ -368,10 +416,62 @@ def page_img() -> ResponseReturnValue:
     boxes = b.get("boxes")
     if boxes is not None and not (isinstance(boxes, list) and len(boxes) <= 200 and all(isinstance(x, dict) for x in boxes)):
         return {"error": "boxes must be a list of up to 200 objects.", "code": "bad_request"}, 400
+    from .. import dataset
+
+    if dataset.known(docid):
+        path = dataset.path_of(docid)
+        if path is None:
+            return {"error": "The source document is not available on this server. The quoted text is shown below the "
+                    "page; ask the Administrator to set DRISHTI_DATASET_DIR.", "code": "dataset_missing"}, 404
+        if dataset.doc(docid).get("kind") != "pdf":
+            return {"error": "This document is not a PDF; open it with POST /api/page/view.", "code": "bad_request"}, 400
+        try:
+            with _RENDER_LOCK:
+                png = dataset.render_pdf(path, page, width, boxes)
+        except ValueError as e:
+            return {"error": str(e), "code": "bad_request"}, 400
+        return send_file(io.BytesIO(png), mimetype="image/png", max_age=3600)
     d = doc_for(docid)
     if page < 1 or page > int(d.get("npages", 0) or 0):
         return {"error": f"This document has {d.get('npages', 0)} page(s); page {page} does not exist.", "code": "bad_request"}, 400
-    # pdfium is not thread-safe: concurrent renders crash the worker, so serialise them.
+    # pdfium is not thread-safe: concurrent renders crash the worker, so serialise them (render takes PDFIUM_LOCK too).
     with _RENDER_LOCK:
         png = render.render_page(d, page, width, boxes=boxes)
     return send_file(io.BytesIO(png), mimetype="image/png")
+
+
+@bp.post("/api/page/view")
+def page_view() -> ResponseReturnValue:
+    """Structured view of a non-PDF source for the source pane.
+
+    Body: ``{docid, sheet, range}`` (xlsx cell viewer, SRC-11/12), ``{docid, slide}`` (pptx slide text, REF-04) or
+    ``{docid, chainage | name}`` (KMZ placemarks, REF-06). Only showcase dataset documents are served here.
+
+    Returns:
+        The viewer payload of :mod:`server.dataset` (``kind`` tells which); 404 ``dataset_missing`` when the dataset
+        folder is not available; 400 for a bad locator.
+    """
+    from .. import dataset
+
+    b = _body()
+    docid = str(b.get("docid", ""))
+    if not dataset.known(docid):
+        return {"error": "That document was not found.", "code": "not_found"}, 404
+    path = dataset.path_of(docid)
+    if path is None:
+        return {"error": "The source document is not available on this server. Ask the Administrator to set "
+                "DRISHTI_DATASET_DIR.", "code": "dataset_missing"}, 404
+    kind = dataset.doc(docid).get("kind")
+    try:
+        with _RENDER_LOCK:
+            if kind == "xlsx":
+                out = dataset.xlsx_view(path, str(b.get("sheet", "")), str(b.get("range", "")))
+            elif kind == "pptx":
+                out = dataset.pptx_view(path, int(b.get("slide", 0)))
+            elif kind == "kmz":
+                out = dataset.kmz_view(path, b.get("chainage"), b.get("name"))
+            else:
+                return {"error": "PDF pages are images; use POST /api/page.", "code": "bad_request"}, 400
+    except (KeyError, ValueError, TypeError) as e:
+        return {"error": str(e).strip("'\""), "code": "bad_request"}, 400
+    return jsonify(out)

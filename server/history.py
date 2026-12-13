@@ -112,8 +112,8 @@ def recent(kind: Optional[str] = None, limit: int = 20, who: Optional[access.Pri
     out = []
     for f in files:
         m = access.meta(f.stem)
-        if not m or not (m["showcase"] or access.is_owner(m, who)):
-            continue
+        if not m or m["schema"] == "v2" or m["archived"] or not (m["showcase"] or access.is_owner(m, who)):
+            continue  # v2 reviews are listed by /api/v2/reviews; archived reviews leave every list
         try:
             run = json.loads(f.read_text(encoding="utf-8"))
         except Exception:

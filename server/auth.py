@@ -42,6 +42,7 @@ PUBLIC_POST = {
     "/api/login",
     "/api/logout",
     "/api/page",
+    "/api/page/view",
     "/api/heartbeat",
     "/api/visit",
     "/api/notifications/read",
@@ -154,6 +155,7 @@ def issue_token(
     now: Optional[float] = None,
     ttl: Optional[int] = None,
     vid: Optional[str] = None,
+    act: Optional[str] = None,
 ) -> Tuple[str, int]:
     """Create a signed bearer token.
 
@@ -164,6 +166,7 @@ def issue_token(
         ttl: Lifetime in seconds (default ``config.TOKEN_TTL_SECS``, 12 h).
         vid: Visitor id. Many people sign in with the same role, so the role id alone cannot say whose analysis is
             whose; the visitor id (random, kept by the browser) separates them. Optional for API clients.
+        act: Evaluator only - the role chosen in "Act as" (EVB-02); signed, so it cannot be changed client-side.
 
     Returns:
         ``(token, expires_at_epoch)``.
@@ -173,6 +176,8 @@ def issue_token(
     claims: Dict[str, Any] = {"sub": officer_id, "name": name, "iat": iat, "exp": exp}
     if vid:
         claims["vid"] = vid
+    if act:
+        claims["act"] = act
     payload = _b64(json.dumps(claims, separators=(",", ":")).encode())
     sig = _b64(hmac.new(derive_key("token"), payload.encode(), hashlib.sha256).digest())
     return f"{payload}.{sig}", exp
@@ -201,6 +206,7 @@ def verify_token(token: str, now: Optional[float] = None) -> Dict[str, Any]:
         "exp": exp,
         "iat": int(data.get("iat", 0)),
         "vid": str(data.get("vid", "")) or None,
+        "act": str(data.get("act", "")) or None,
     }
 
 
@@ -225,6 +231,19 @@ def identity_full() -> Tuple[Optional[str], str, Optional[str]]:
 
         return request.headers.get("X-Officer", ""), unquote(request.headers.get("X-Officer-Name", "")).strip(), None
     return None, "", None
+
+
+def act_as() -> Optional[str]:
+    """The evaluator's "Act as" role from the signed token (``X-Act-As`` header under header auth), else None."""
+    h = request.headers.get("Authorization", "")
+    if h.lower().startswith("bearer "):
+        try:
+            return verify_token(h[7:]).get("act")
+        except AuthError:
+            return None
+    if header_auth_allowed():
+        return request.headers.get("X-Act-As") or None
+    return None
 
 
 def owner_key() -> Optional[str]:

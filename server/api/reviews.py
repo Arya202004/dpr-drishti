@@ -1,0 +1,469 @@
+"""v2 review API: roles, inbox, review bundle, observation actions, movements, history and the evaluator sample.
+
+@module   server.api.reviews
+@layer    api
+@stability stable
+
+Every route lives under ``/api/v2``. Access to ``/api/v2/reviews/<id>/...`` is checked by the run gate in
+:mod:`server.access` (owner, routed officer or showcase reader). Every mutating route then asks the permission matrix
+(:mod:`server.roles`) through :mod:`server.reviews`, appends one event per change to the review record
+(:mod:`server.trail`) and saves the run under its lock. Errors are JSON ``{error, code}`` (plus ``blockers`` for a
+blocked movement): 400 rule, 401 sign-in, 403 permission, 404 unknown.
+
+Route list (full contract in ``ui/src/README_V2.md`` and docs/API.md):
+
+=======  ====================================================  ===============================================
+GET      /api/v2/roles                                         catalogue, levels, matrix, reason codes
+GET      /api/v2/me                                            caller, role, level, evaluator state
+GET      /api/v2/reviews?view=inbox|sent|closed|all            inbox table, counts, tiles
+GET      /api/v2/reviews/<rid>                                 header + facts + documents + observations
+GET      /api/v2/reviews/<rid>/observations[/<oid>]            list / one observation (with its history)
+POST     /api/v2/reviews/<rid>/observations                    raise an officer observation (OF-n)
+POST     /api/v2/reviews/<rid>/observations/<oid>/decision     accept | dismiss | refer | clear
+POST     /api/v2/reviews/<rid>/observations/<oid>/proposal     PIU Technical Officer proposal
+POST     /api/v2/reviews/<rid>/observations/<oid>/grade        officer re-grade
+POST     /api/v2/reviews/<rid>/observations/<oid>/countersign  countersign a provisional down-grade
+POST     /api/v2/reviews/<rid>/observations/<oid>/remarks      remark on one observation
+POST     /api/v2/reviews/<rid>/remarks                         remark on the review
+POST     /api/v2/reviews/<rid>/bulk                            batch accept (Minor/Advisory) / refer / dismiss
+GET      /api/v2/reviews/<rid>/decision?action=                Decision page checklist and summary
+PUT      /api/v2/reviews/<rid>/draft-note                      save the draft note
+POST     /api/v2/reviews/<rid>/movements                       forward | put_up | return_* | recommend | ...
+POST     /api/v2/reviews/<rid>/pull-back                       recall an unopened hand-off
+POST     /api/v2/reviews/<rid>/certificates                    record a certificate
+POST     /api/v2/reviews/<rid>/compliance                      receipt of revised documents (PD)
+GET      /api/v2/reviews/<rid>/history                         review record with filters + record check
+GET      /api/v2/reviews/<rid>/register                        structures, counts, signs, crosswalk
+GET      /api/v2/reviews/<rid>/alignment                       corridor GeoJSON
+GET      /api/v2/reviews/<rid>/refs/<ref_id>                   one SourceRef
+POST     /api/v2/reviews/<rid>/exports                         record an export event (print / download)
+POST     /api/v2/sample                                        evaluator: my copy of the sample (create once)
+POST     /api/v2/sample/reset                                  evaluator: archive my copy, start a fresh one
+=======  ====================================================  ===============================================
+"""
+
+from __future__ import annotations
+
+import json
+import threading
+from typing import Any, Dict, List, Optional
+
+from flask import Blueprint, abort, jsonify, request
+from flask.typing import ResponseReturnValue
+
+from .. import access, clone, config, reviews, roles, severity, trail
+from ..roles import PermissionDenied
+from .state import current_actor, current_officer, load_run, run_lock, save_run
+
+bp = Blueprint("reviews_v2", __name__)
+_SAMPLE_LOCK = threading.Lock()
+
+
+def _body() -> Dict[str, Any]:
+    b = request.get_json(silent=True, force=True)
+    if not isinstance(b, dict):
+        abort(400, "The request body must be a JSON object.")
+    return b
+
+
+def _err(e: Exception):
+    """Map domain errors to JSON responses."""
+    if isinstance(e, PermissionDenied):
+        return {"error": e.message, "code": e.code}, (401 if e.code == "auth_required" else 403)
+    if isinstance(e, reviews.ReviewError):
+        out: Dict[str, Any] = {"error": e.message, "code": e.code}
+        if e.blockers:
+            out["blockers"] = e.blockers
+        return out, 400
+    if isinstance(e, severity.GradeError):
+        return {"error": str(e), "code": e.code}, 400
+    if isinstance(e, FileNotFoundError):
+        return {"error": "That observation was not found.", "code": "not_found"}, 404
+    raise e
+
+
+def _mutate(rid: str, fn):
+    """Load the run under its lock, apply ``fn(run, actor)``, save, and return ``fn``'s result as JSON."""
+    actor = current_actor()
+    if not actor:
+        return {"error": "Sign in to do this.", "code": "auth_required"}, 401
+    with run_lock(rid):
+        run = load_run(rid)
+        try:
+            out = fn(run, actor)
+        except (PermissionDenied, reviews.ReviewError, severity.GradeError, FileNotFoundError) as e:
+            return _err(e)
+        save_run(rid, run)
+    if isinstance(out, dict) and "what" in out and "seq" in out:
+        out = {"ok": True, "event": trail.public(out)}
+    return jsonify(out)
+
+
+# --------------------------------------------------------------------------------------------------- catalogue
+
+
+@bp.get("/api/v2/roles")
+def v2_roles() -> ResponseReturnValue:
+    """Role catalogue, levels, permission matrix, reason codes, certificates and event names (public, read only)."""
+    cat = roles.catalogue()
+    cat["event_types"] = [{"code": k, **v} for k, v in trail.EVENT_TYPES.items()]
+    cat["grades"] = [{"grade": g, "definition": severity.DEFINITIONS[g]} for g in severity.GRADES]
+    return jsonify(cat)
+
+
+@bp.get("/api/v2/me")
+def v2_me() -> ResponseReturnValue:
+    """The signed-in caller: ``{id, name, role, level, evaluator, act_as, sample_id}``; 401 when not signed in."""
+    o, nm = current_officer()
+    if not o:
+        return {"error": "Sign in to continue.", "code": "auth_required"}, 401
+    actor = current_actor()
+    r = roles.public_role(roles.get(actor.role_id))
+    return jsonify(
+        {
+            "id": "evaluator" if actor.evaluator else actor.role_id,
+            "name": nm,
+            "role": r,
+            "level": r["level"],
+            "evaluator": actor.evaluator,
+            "act_as": actor.role_id if actor.evaluator else None,
+            "sample_id": _sample_id(actor.key) if actor.evaluator else None,
+        }
+    )
+
+
+# --------------------------------------------------------------------------------------------------- inbox and bundle
+
+
+def _runs_for(p) -> List[Dict[str, Any]]:
+    return [r for _f, r in access.visible_runs(p, 200, v2=True)]
+
+
+@bp.get("/api/v2/reviews")
+def v2_list() -> ResponseReturnValue:
+    """Reviews > Inbox / Sent / Closed / All (COPY_DECK B2). Query ``view`` (default ``inbox``)."""
+    actor = current_actor()
+    p = access.principal()
+    runs = _runs_for(p) if p else []
+    return jsonify(reviews.inbox(runs, actor, request.args.get("view", "inbox")))
+
+
+@bp.get("/api/v2/reviews/<rid>")
+def v2_review(rid: str) -> ResponseReturnValue:
+    """Full review bundle (header, position, counts, permissions, record check, facts, documents, observations).
+
+    The first open by an officer at the receiving level is recorded (closes the pull-back window).
+    """
+    actor = current_actor()
+    run = load_run(rid)
+    if actor and not (run.get("showcase") or run.get("pinned")):
+        wf = run.get("workflow") or {}
+        if not wf or (not wf.get("opened") and wf.get("last_move") and actor.level == wf.get("level")):
+            with run_lock(rid):
+                run = load_run(rid)
+                had = bool(run.get("workflow"))
+                changed = reviews.mark_opened(run, actor) or not had
+                reviews.init_workflow(run)
+                if changed:
+                    save_run(rid, run)
+    return jsonify(reviews.view(run, actor))
+
+
+@bp.get("/api/v2/reviews/<rid>/observations")
+def v2_observations(rid: str) -> ResponseReturnValue:
+    """Observation list in the v2 shape (``level`` query: status as seen at that level)."""
+    run = load_run(rid)
+    lv = request.args.get("level", type=int)
+    return jsonify({"items": reviews.observations(run, lv), "counts": reviews.counts(run)})
+
+
+@bp.get("/api/v2/reviews/<rid>/observations/<oid>")
+def v2_observation(rid: str, oid: str) -> ResponseReturnValue:
+    """One observation with its full history (oldest first) and its position in the list."""
+    run = load_run(rid)
+    items = reviews.observations(run)
+    o = next((x for x in items if x["id"] == oid), None)
+    if not o:
+        return {"error": "That observation was not found.", "code": "not_found"}, 404
+    evs = trail.select(trail.events(run), observation=oid)
+    return jsonify({**o, "history": [trail.public(e) for e in evs], "index": items.index(o) + 1, "total": len(items)})
+
+
+# --------------------------------------------------------------------------------------------------- observation actions
+
+
+@bp.post("/api/v2/reviews/<rid>/observations/<oid>/decision")
+def v2_decision(rid: str, oid: str) -> ResponseReturnValue:
+    """Body ``{action: accept|dismiss|refer|clear, reason_code?, reason_text?}``. Dismiss: code + text required."""
+    b = _body()
+    return _mutate(rid, lambda run, a: reviews.decide(run, a, oid, str(b.get("action", "")), str(b.get("reason_code", "")), str(b.get("reason_text", ""))))
+
+
+@bp.post("/api/v2/reviews/<rid>/observations/<oid>/proposal")
+def v2_proposal(rid: str, oid: str) -> ResponseReturnValue:
+    """Body ``{decision?: accept|dismiss, grade?, reason_text?}`` (PIU Technical Officer only)."""
+    b = _body()
+    return _mutate(rid, lambda run, a: reviews.propose(run, a, oid, str(b.get("decision", "")), str(b.get("grade", "")), str(b.get("reason_text", ""))))
+
+
+@bp.post("/api/v2/reviews/<rid>/observations/<oid>/grade")
+def v2_grade(rid: str, oid: str) -> ResponseReturnValue:
+    """Body ``{grade, reason_code (RGR-nn), reason_text, dimension?}``. Response event ``after.provisional``."""
+    b = _body()
+    return _mutate(rid, lambda run, a: reviews.regrade(run, a, oid, str(b.get("grade", "")), str(b.get("reason_code", "")), str(b.get("reason_text", "")), str(b.get("dimension", ""))))
+
+
+@bp.post("/api/v2/reviews/<rid>/observations/<oid>/countersign")
+def v2_countersign(rid: str, oid: str) -> ResponseReturnValue:
+    """Body ``{reason_text?}``. Only a later level than the officer who lowered the grade."""
+    b = request.get_json(silent=True) or {}
+    return _mutate(rid, lambda run, a: reviews.countersign(run, a, oid, str(b.get("reason_text", ""))))
+
+
+@bp.post("/api/v2/reviews/<rid>/observations/<oid>/remarks")
+def v2_obs_remark(rid: str, oid: str) -> ResponseReturnValue:
+    """Body ``{text}``: a remark on one observation."""
+    b = _body()
+    return _mutate(rid, lambda run, a: reviews.remark(run, a, str(b.get("text", "")), oid))
+
+
+@bp.post("/api/v2/reviews/<rid>/remarks")
+def v2_remark(rid: str) -> ResponseReturnValue:
+    """Body ``{text}``: a remark on the review (committee members, external reviewers ...)."""
+    b = _body()
+    return _mutate(rid, lambda run, a: reviews.remark(run, a, str(b.get("text", ""))))
+
+
+@bp.post("/api/v2/reviews/<rid>/observations")
+def v2_raise(rid: str) -> ResponseReturnValue:
+    """Raise an observation OF-n. Body ``{title, doc_id, page?, locator?, quote, grade, category?, requirement?,
+    action?, chainage?}``."""
+    b = _body()
+    return _mutate(rid, lambda run, a: {"ok": True, "observation": reviews.raise_observation(run, a, b)})
+
+
+@bp.post("/api/v2/reviews/<rid>/bulk")
+def v2_bulk(rid: str) -> ResponseReturnValue:
+    """Batch decision (CNF-05). Body ``{ids:[...], action: accept|refer|dismiss, reason_code?, reason_text?}``.
+
+    Accept is limited to Minor and Advisory observations. Dismiss needs a reason code and text, applied to each item;
+    every item gets its own event. The batch is all-or-nothing.
+    """
+    b = _body()
+    ids = [str(i) for i in (b.get("ids") or [])][:500]
+    action = str(b.get("action", ""))
+
+    def fn(run, a):
+        if action not in ("accept", "refer", "dismiss"):
+            raise reviews.ReviewError("Choose accept, refer or dismiss.", "bad_request")
+        obs = {o["id"]: o for o in reviews.observations(run)}
+        if action == "accept" and any(obs.get(i, {}).get("grade", {}).get("gate") in ("Critical", "Major") for i in ids):
+            raise reviews.ReviewError("Batch accept is for Minor and Advisory observations. Decide Critical and Major observations one by one.", "rule_violation")
+        evs = [reviews.decide(run, a, i, action, str(b.get("reason_code", "")), str(b.get("reason_text", ""))) for i in ids]
+        return {"ok": True, "updated": len(evs)}
+
+    return _mutate(rid, fn)
+
+
+# --------------------------------------------------------------------------------------------------- movements
+
+
+@bp.get("/api/v2/reviews/<rid>/decision")
+def v2_decision_page(rid: str) -> ResponseReturnValue:
+    """Decision page data (B10): the role's action, checklist rows, summary table by grade and decision, draft note."""
+    actor = current_actor()
+    if not actor:
+        return {"error": "Sign in to continue.", "code": "auth_required"}, 401
+    run = load_run(rid)
+    prim = reviews.PRIMARY.get(actor.role_id)
+    action = request.args.get("action") or (prim[0] if prim else "")
+    rows = reviews.checklist(run, actor, action)
+    obs = reviews.observations(run)
+    table = {g: {"accepted": 0, "dismissed": 0, "referred": 0, "regraded": 0, "to_decide": 0, "issued": 0} for g in severity.GRADES}
+    for o in obs:
+        t = table[o["grade"]["display"]]
+        t[o["status"]["code"]] = t.get(o["status"]["code"], 0) + 1
+        if o["grade"]["officer"]:
+            t["regraded"] += 1
+    d = (run.get("drafts") or {}).get(f"{actor.key}:{actor.role_id}") or {}
+    return jsonify({
+        "action": action,
+        "label": prim[1] if prim and prim[0] == action else action.replace("_", " ").capitalize(),
+        "acting_as": {"role": roles.public_role(actor.role), "evaluator": actor.evaluator},
+        "checklist": rows,
+        "can_act": not [r for r in rows if r["blocking"] and not r["done"]] and action in reviews.permissions(run, actor)["actions"],
+        "summary": table,
+        "total": len(obs),
+        "draft": {"text": d.get("text", ""), "saved": trail.fmt_ist(d.get("saved_utc", ""))} if d else None,
+        "position": reviews.position(run, actor),
+    })
+
+
+@bp.put("/api/v2/reviews/<rid>/draft-note")
+def v2_draft(rid: str) -> ResponseReturnValue:
+    """Body ``{text}``. Saves the caller's draft note (not part of the record until sent)."""
+    b = _body()
+    return _mutate(rid, lambda run, a: reviews.save_draft(run, a, str(b.get("text", ""))))
+
+
+@bp.post("/api/v2/reviews/<rid>/movements")
+def v2_move(rid: str) -> ResponseReturnValue:
+    """Body ``{action, note?, reason_code?, reason_text?, value?, conditions?, minutes_ref?, outcome?, authority?,
+    reference?, date?}``. 400 ``blocked`` with ``blockers`` when a checklist row is not done."""
+    b = _body()
+    return _mutate(rid, lambda run, a: reviews.move(run, a, str(b.get("action", "")), b))
+
+
+@bp.post("/api/v2/reviews/<rid>/pull-back")
+def v2_pull_back(rid: str) -> ResponseReturnValue:
+    """Recall the caller's last hand-off while the receiver has not opened it (CNF-20, ERR-19)."""
+    return _mutate(rid, lambda run, a: reviews.pull_back(run, a))
+
+
+@bp.post("/api/v2/reviews/<rid>/certificates")
+def v2_certificate(rid: str) -> ResponseReturnValue:
+    """Body ``{kind, date?, details?, remark?}``; kinds in ``GET /api/v2/roles`` -> ``certificates``."""
+    b = _body()
+    return _mutate(rid, lambda run, a: reviews.record_certificate(run, a, str(b.get("kind", "")), b))
+
+
+@bp.post("/api/v2/reviews/<rid>/compliance")
+def v2_compliance(rid: str) -> ResponseReturnValue:
+    """Body ``{revision?, documents?}``: the Project Director records the consultant's revised documents."""
+    b = request.get_json(silent=True) or {}
+    return _mutate(rid, lambda run, a: reviews.record_compliance(run, a, b))
+
+
+@bp.post("/api/v2/reviews/<rid>/exports")
+def v2_export(rid: str) -> ResponseReturnValue:
+    """Body ``{artefact, format}``: record that the caller printed or downloaded something (PRT-06)."""
+    b = _body()
+
+    def fn(run, a):
+        roles.check(a.role_id, "export")
+        return trail.append(run, "export", a.who(), after={"artefact": str(b.get("artefact", ""))[:60], "format": str(b.get("format", ""))[:10]},
+                            action_text=f"exported {str(b.get('artefact', 'the review'))[:60]}")
+
+    return _mutate(rid, fn)
+
+
+# --------------------------------------------------------------------------------------------------- history and data
+
+
+@bp.get("/api/v2/reviews/<rid>/history")
+def v2_history(rid: str) -> ResponseReturnValue:
+    """Review record with filters (HIS-04): ``observation, role, person, event (comma list), level, since, until,
+    decisions_only=1, mine=1 (since my last remark), order=oldest|newest``. Includes the record check (HIS-02/03)."""
+    run = load_run(rid)
+    a = request.args
+    actor = current_actor()
+    evs = trail.select(
+        trail.events(run),
+        observation=a.get("observation"),
+        role=a.get("role"),
+        person=a.get("person"),
+        what=[w for w in a.get("event", "").split(",") if w] or None,
+        level=a.get("level", type=int),
+        since=a.get("since"),
+        until=a.get("until"),
+        decisions_only=a.get("decisions_only") in ("1", "true"),
+        since_my_last=actor.who()["login"] if (actor and a.get("mine") in ("1", "true")) else None,
+    )
+    out = [trail.public(e) for e in evs]
+    if a.get("order", "oldest") == "newest":
+        out.reverse()
+    return jsonify({"events": out, "total": len(trail.events(run)), "record_check": trail.verify(run),
+                    "levels": [{"n": n, **v} for n, v in roles.LEVELS.items()]})
+
+
+@bp.get("/api/v2/reviews/<rid>/register")
+def v2_register(rid: str) -> ResponseReturnValue:
+    """Register data (B8): structures with per-source refs and agreement, printed counts, signs, crosswalk."""
+    v = reviews.adapt(load_run(rid))
+    return jsonify({k: v.get(k) for k in ("structures", "structure_counts", "signs", "crosswalk")} | {"counts": reviews.counts(load_run(rid))["structure_states"]})
+
+
+@bp.get("/api/v2/reviews/<rid>/alignment")
+def v2_alignment(rid: str) -> ResponseReturnValue:
+    """Corridor alignment GeoJSON (404 ``no_alignment`` when the submission has no KMZ; EMP-20)."""
+    al = reviews.adapt(load_run(rid)).get("alignment")
+    if not al:
+        return {"error": "The corridor cannot be drawn on a map: no alignment file (KMZ) was received.", "code": "no_alignment"}, 404
+    return jsonify(al)
+
+
+@bp.get("/api/v2/reviews/<rid>/refs/<ref_id>")
+def v2_ref(rid: str, ref_id: str) -> ResponseReturnValue:
+    """One SourceRef by id (for deep links ``?src=r_0001``)."""
+    run = load_run(rid)
+    ref = (reviews.adapt(run).get("refs") or {}).get(ref_id)
+    if not ref:
+        for o in run.get("officer_observations") or []:
+            ref = next((r for r in o["refs"] if r["ref_id"] == ref_id), ref)
+    if not ref:
+        return {"error": "That source reference was not found.", "code": "not_found"}, 404
+    return jsonify(ref)
+
+
+# --------------------------------------------------------------------------------------------------- evaluator sample
+
+
+def _sample_id(key: Optional[str]) -> Optional[str]:
+    """Id of the evaluator's live (not archived) copy of the sample, or None."""
+    if not key:
+        return None
+    for f in sorted((config.STORE / "runs").glob("*.json"), key=lambda p: -p.stat().st_mtime):
+        m = access.meta(f.stem)
+        if m and m["sample_copy"] and m["owner_key"] == key and not m["archived"] and m["schema"] == "v2":
+            return f.stem
+    return None
+
+
+def ensure_sample(actor) -> Dict[str, Any]:
+    """Create the evaluator's own copy of the NH-753B sample once (Q-17). Returns ``{review_id, created}``."""
+    from .. import showcase
+
+    with _SAMPLE_LOCK:
+        rid = _sample_id(actor.key)
+        if rid:
+            return {"review_id": rid, "created": False}
+        src = showcase.source()
+        if not src:
+            raise reviews.ReviewError("The sample review is not installed on this server.", "not_found")
+        run = clone.make_sample_copy(src, "evaluator", actor.key)
+        with run_lock(run["id"]):
+            save_run(run["id"], run)
+        return {"review_id": run["id"], "created": True}
+
+
+@bp.post("/api/v2/sample")
+def v2_sample() -> ResponseReturnValue:
+    """Evaluator only: return (creating once) the caller's own copy of the sample review."""
+    actor = current_actor()
+    if not actor or not actor.evaluator:
+        return {"error": "The sample review is available in evaluator mode only.", "code": "forbidden"}, 403
+    try:
+        return jsonify(ensure_sample(actor))
+    except reviews.ReviewError as e:
+        return {"error": e.message, "code": e.code}, 404
+
+
+@bp.post("/api/v2/sample/reset")
+def v2_sample_reset() -> ResponseReturnValue:
+    """Evaluator only (CNF-30): archive the current copy (logged in its record) and start a fresh one."""
+    actor = current_actor()
+    if not actor or not actor.evaluator:
+        return {"error": "The sample review is available in evaluator mode only.", "code": "forbidden"}, 403
+    old = _sample_id(actor.key)
+    if old:
+        with run_lock(old):
+            run = load_run(old)
+            trail.append(run, "sample_reset", actor.who(), action_text="reset the sample review")
+            run["archived"] = True
+            trail.append(run, "archived", actor.who(), before={"archived": False}, after={"archived": True}, action_text="archived the review")
+            save_run(old, run)
+    try:
+        out = ensure_sample(actor)
+    except reviews.ReviewError as e:
+        return {"error": e.message, "code": e.code}, 404
+    return jsonify({**out, "previous": old})

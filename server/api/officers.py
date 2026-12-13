@@ -42,15 +42,44 @@ def login() -> ResponseReturnValue:
     if not isinstance(b, dict):
         return {"error": "Send the role and your name.", "code": "bad_login"}, 400
     name = " ".join(str(b.get("name", "")).split())[:80]  # one line, bounded: names are echoed in logs and the UI
+    oid = str(b.get("id", ""))
+    act = str(b.get("act", "")) or None
     try:
-        o = officers.login(str(b.get("id", "")), name)
+        o = officers.login(oid, name, act)
     except ValueError as e:
         return {"error": str(e), "code": "bad_login"}, 400
     vid = str(b.get("visitor", "")).strip().lower()
     if not re.fullmatch(r"[0-9a-f]{16,64}", vid):
         vid = secrets.token_hex(16)
-    token, exp = auth.issue_token(o["id"], o["name"], vid=vid)
-    return jsonify({**o, "officer": o, "token": token, "visitor": vid, "expires_at": exp, "expires_in": exp - int(time.time())})
+    token, exp = auth.issue_token(o["id"], o["name"], vid=vid, act=o.get("act_as") if oid == "evaluator" else None)
+    out = {**o, "officer": o, "token": token, "visitor": vid, "expires_at": exp, "expires_in": exp - int(time.time())}
+    if oid == "evaluator":  # each evaluator gets their own copy of the sample automatically (Q-17)
+        from .. import reviews as _rv
+        from .reviews import ensure_sample
+
+        try:
+            out["sample"] = ensure_sample(_rv.Actor(role_id=o["act_as"], name="Evaluator", key=vid, evaluator=True))
+        except _rv.ReviewError:
+            out["sample"] = None
+    return jsonify(out)
+
+
+@bp.post("/api/v2/act-as")
+def act_as() -> ResponseReturnValue:
+    """Evaluator only (EVB-02): switch the role acted as. Body ``{role}``; returns a new token for that role."""
+    from .. import roles as _roles
+
+    try:
+        oid, name, vid = auth.identity_full()
+    except auth.AuthError as e:
+        return {"error": e.message, "code": e.code}, 401
+    if oid != "evaluator":
+        return {"error": "Only an evaluator can change the role acted as.", "code": "forbidden"}, 403
+    role = str((request.get_json(silent=True) or {}).get("role", ""))
+    if role not in _roles.ACTABLE:
+        return {"error": "Select a role from the list.", "code": "bad_request"}, 400
+    token, exp = auth.issue_token("evaluator", "Evaluator", vid=vid, act=role)
+    return jsonify({"token": token, "expires_at": exp, "act_as": role, "officer": officers.get("evaluator", role)})
 
 
 @bp.get("/api/me")
@@ -60,7 +89,7 @@ def me() -> ResponseReturnValue:
         oid, name = auth.identity()
     except auth.AuthError as e:
         return {"error": e.message, "code": e.code}, 401
-    o = officers.get(oid or "")
+    o = officers.get(oid or "", auth.act_as())
     if not o:
         return {"error": "Please sign in to do this.", "code": "auth_required"}, 401
     h = request.headers.get("Authorization", "")

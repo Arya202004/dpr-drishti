@@ -137,7 +137,9 @@ def current_officer() -> Tuple[Optional[dict], str]:
         oid, name = auth.identity()
     except auth.AuthError:
         return None, ""
-    o = officers.get(oid or "")
+    o = officers.get(oid or "", auth.act_as())
+    if o and o.get("evaluator"):
+        name = "Evaluator"
     return o, (name or "").strip()
 
 
@@ -375,3 +377,19 @@ def after_verify(rid: str, oid: Optional[str], key: Optional[str] = None, llm: O
         retention.prune()
     except Exception:
         pass
+
+
+def current_actor():
+    """The caller as a :class:`server.reviews.Actor` (role, name, ownership key, evaluator flag), or None."""
+    from .. import reviews
+
+    o, nm = current_officer()
+    if not o:
+        return None
+    return reviews.Actor(
+        role_id=o.get("act_as") or o["id"],
+        name=nm or o.get("role", ""),
+        key=auth.owner_key(),
+        evaluator=bool(o.get("evaluator")),
+        officer=o,
+    )

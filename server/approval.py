@@ -41,44 +41,38 @@ class RuleError(ValueError):
         self.code = code
         self.blockers = blockers or []
 
-STAGES = [
-    {
-        "id": "piu",
-        "name": "Submission & Field Check",
-        "office": "Project Implementation Unit (PIU)",
-        "roles": ["Manager", "DGM", "Project Director (PD)"],
-        "final_role": "Project Director (PD)",
-        "purpose": "Site verification, alignment check and initial recommendation.",
-        "focus": ["Consistency", "Cross-document", "Document integrity"],
-    },
-    {
-        "id": "ro",
-        "name": "Regional Vetting",
-        "office": "Regional Office (RO)",
-        "roles": ["Technical Officer", "Regional Officer (CGM/GM)"],
-        "final_role": "Regional Officer (CGM/GM)",
-        "purpose": "Scrutiny of technical schedules, SOR rates and state clearances.",
-        "focus": ["Arithmetic", "Completeness", "Cross-document"],
-    },
-    {
-        "id": "hq",
-        "name": "Specialized Audit",
-        "office": "DPR Cell & Technical Division (HQ)",
-        "roles": ["Domain Expert", "DGM (DPR Cell)", "GM / CGM (Tech)"],
-        "final_role": "GM / CGM (Tech)",
-        "purpose": "Safety / design audit, cost evaluation and HIMS verification.",
-        "focus": ["Technical validation", "Compliance", "Arithmetic"],
-    },
-    {
-        "id": "apex",
-        "name": "Final Sanction",
-        "office": "Apex Management (HQ)",
-        "roles": ["Member (Projects/Tech)", "Chairman"],
-        "final_role": "Chairman",
-        "purpose": "Final approval and clearance for appraisal committees / bidding.",
-        "focus": [],
-    },
-]
+def _stages() -> List[Dict[str, Any]]:
+    """The four review levels in the legacy stage shape, built from :mod:`server.roles` (one source of truth).
+
+    ``final_role`` is the title of the role that moves the review on at that level (PD, RO, CGM(T)/GM(T), Member).
+    """
+    from . import roles
+
+    focus = {
+        1: ["Consistency", "Cross-document", "Document integrity"],
+        2: ["Arithmetic", "Completeness", "Cross-document"],
+        3: ["Technical validation", "Compliance", "Arithmetic"],
+        4: [],
+    }
+    out = []
+    for n, L in roles.LEVELS.items():
+        members = [r for r in roles.ROLES if r["level"] == n]
+        out.append(
+            {
+                "id": L["id"],
+                "name": L["label"],
+                "office": L["office"],
+                "roles": [r["title"] for r in members],
+                "role_ids": [r["id"] for r in members],
+                "final_role": roles.get(roles.LEVEL_HOLDER[n])["title"],
+                "purpose": "",
+                "focus": focus[n],
+            }
+        )
+    return out
+
+
+STAGES = _stages()
 ALL_ROLES = [r for s in STAGES for r in s["roles"]]
 
 
@@ -251,11 +245,19 @@ def act(
         raise RuleError("Enter the officer's name", "bad_request")
     now = time.strftime("%Y-%m-%d %H:%M:%S")
     sm = summary(run)
+    if action in ("approve", "return", "reject"):
+        # Permission matrix (ROLES_AND_TRAIL 2.4): only roles holding "forward" / "recommend" / "return" move a review.
+        from . import roles as _roles
+
+        rid_ = officer or next((r["id"] for r in _roles.ROLES if r["title"] == role), "")
+        need = {"approve": "recommend" if stage_idx == len(STAGES) - 1 else "forward", "return": "return_to_level", "reject": "recommend"}[action]
+        if action == "approve" and stage_idx == 2 and _roles.can(rid_, "put_up") and rid_ == "hq-td":
+            need = "put_up"
+        if action == "return" and stage_idx == 0:
+            need = "return_for_compliance"
+        if not _roles.can(rid_, need):
+            raise RuleError(f"{role} cannot {_roles._VERB[need]} at this level.", "wrong_role")
     if action == "approve":
-        if role != S["final_role"] and stage_idx != 0:
-            raise RuleError(
-                f"Only {S['final_role']} can approve this stage; others may recommend (add a note)", "wrong_role"
-            )
         if sm["undecided_critical"]:
             raise RuleError(
                 f"{sm['undecided_critical']} Critical observation(s) still need an officer decision (confirm or dismiss) before approval",
@@ -311,6 +313,7 @@ def act(
     entry["hash"] = _sign(entry["prev"], {k: v for k, v in entry.items() if k != "hash"})
     a["log"].append(entry)
     _anchor_put(run.get("id", ""), len(a["log"]), entry["hash"])
+    _mirror_to_trail(run, entry, stage_idx, officer, name)
     if action == "recommend":
         return a
     st[stage_idx].update(
@@ -341,7 +344,39 @@ def act(
             st[stage_idx]["status"] = "pending"
     else:
         a["state"] = "rejected"
+    wf = run.get("workflow")
+    if isinstance(wf, dict):  # keep the v2 workflow cache in step (engine runs can be moved by either API)
+        wf["level"] = a["current"] + 1
+        if a["state"] != "in_progress":
+            wf["status"] = "closed"
     return a
+
+
+def _mirror_to_trail(run: Dict[str, Any], entry: Dict[str, Any], stage_idx: int, officer: Optional[str], name: str) -> None:
+    """Record a legacy approval action in the v2 review record too, so History shows every movement once."""
+    from . import trail
+
+    what = {
+        "approve": "recommend" if stage_idx == len(STAGES) - 1 else "forward",
+        "return": "return_for_compliance" if stage_idx == 0 else "return_to_level",
+        "reject": "recommend",
+        "recommend": "comment",
+    }[entry["action"]]
+    who = trail.who_of({"id": officer or ""}, name.strip())
+    trail.append(
+        run,
+        what,
+        who,
+        after={"level": stage_idx + 1, "action": entry["action"]},
+        why={"reason_text": entry.get("comment", "")} if entry["action"] in ("return", "reject") else None,
+        extra={"note": entry.get("comment", ""), "conditions": entry.get("conditions"), "legacy": True},
+        action_text={"forward": "forwarded the review", "recommend": "recorded the recommendation",
+                     "return_for_compliance": "returned the review", "return_to_level": "returned the review",
+                     "comment": "added a remark"}[what],
+    )
+    wf = run.get("workflow")
+    if isinstance(wf, dict):
+        wf["moved"] = wf.get("moved") or entry["action"] == "approve"
 
 
 def _entry_hash(prev: str, body: Dict[str, Any]) -> str:

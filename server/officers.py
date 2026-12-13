@@ -15,7 +15,7 @@ from __future__ import annotations
 from typing import Any, Callable, Dict, List, Optional, Union
 
 import json, time, threading, uuid, re, os
-from . import config, approval
+from . import config, approval, roles
 
 LOCK = threading.RLock()
 ONLINE_SECS = 45  # the browser pings every 20 s
@@ -28,37 +28,47 @@ def _slug(s):
 
 
 def directory() -> List[Dict[str, Any]]:
-    """One entry per authorised role across the four stages.
+    """One entry per role of the v2 catalogue (:mod:`server.roles`), in the shape older callers expect.
 
     Returns:
-        Entries with id, role, stage and office.
+        Entries with ``id``, ``role`` (NHAI title), ``stage_id``, ``stage_idx`` (0-based level, ``None`` outside the
+        chain), ``stage_name`` (level label), ``office``, ``final`` (the role that moves the review on) and ``level``.
     """
     out = []
-    for i, s in enumerate(approval.STAGES):
-        for r in s["roles"]:
-            out.append(
-                {
-                    "id": f"{s['id']}-{_slug(r)}",
-                    "role": r,
-                    "stage_id": s["id"],
-                    "stage_idx": i,
-                    "stage_name": s["name"],
-                    "office": s["office"],
-                    "final": r == s["final_role"],
-                }
-            )
+    for r in roles.ROLES:
+        lv = r["level"]
+        L = roles.LEVELS.get(lv) if lv else None
+        out.append(
+            {
+                "id": r["id"],
+                "role": r["title"],
+                "designation": r["designation"],
+                "stage_id": L["id"] if L else r["kind"],
+                "stage_idx": (lv - 1) if lv else None,
+                "stage_name": L["label"] if L else ("Matters reserved to the Authority" if r["kind"] == "reserved" else r["title"]),
+                "office": r["office"],
+                "final": r["id"] == roles.LEVEL_HOLDER.get(lv or 0),
+                "level": lv,
+                "kind": r["kind"],
+            }
+        )
     return out
 
 
-def get(oid: str) -> Optional[Dict[str, Any]]:
-    """Look up a role by id.
+def get(oid: str, act: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    """Look up a role by id; for the evaluator, return the role chosen in "Act as" marked ``evaluator``.
 
     Args:
-        oid: Officer (role) id such as 'piu-manager'.
+        oid: Role id (``piu-pd``, ``evaluator`` ...).
+        act: For ``oid == "evaluator"``: the role being acted as (default :data:`server.roles.EVALUATOR_DEFAULT_ROLE`).
 
     Returns:
-        Entry or None.
+        Directory entry, or None for an unknown id.
     """
+    if oid == "evaluator":
+        as_id = act if act in roles.ACTABLE else roles.EVALUATOR_DEFAULT_ROLE
+        base = next((o for o in directory() if o["id"] == as_id), None)
+        return {**base, "evaluator": True, "act_as": as_id, "login_role": "evaluator"} if base else None
     return next((o for o in directory() if o["id"] == oid), None)
 
 
@@ -79,24 +89,29 @@ def _save(d):
     os.replace(tmp, _file())
 
 
-def login(oid: str, name: str) -> Dict[str, Any]:
-    """Demo sign-in with a role and a name (no password).
+def login(oid: str, name: str, act: Optional[str] = None) -> Dict[str, Any]:
+    """Demonstration sign-in with a role and a name (no password; COPY_DECK SGN-08).
 
     Args:
-        oid: Role id.
-        name: Officer's name.
+        oid: Role id. ``evaluator`` signs in without a name and acts as ``act``.
+        name: Officer's name (required for every role except the evaluator).
+        act: Evaluator only: the role to act as.
 
     Returns:
         Role entry plus the name.
 
     Raises:
-        ValueError: For an unknown role or an empty name.
+        ValueError: For an unknown role or an empty name (COPY_DECK ERR-01 / ERR-02).
     """
-    o = get(oid)
+    if not oid:
+        raise ValueError("Select your role.")
+    o = get(oid, act)
     if not o:
-        raise ValueError("Unknown role")
+        raise ValueError("Select your role.")
+    if oid == "evaluator":
+        name = "Evaluator"
     if not name.strip():
-        raise ValueError("Enter your name")
+        raise ValueError("Enter your name. It is recorded with every decision.")
     with _PRES_LOCK:
         _PRESENCE[oid] = {
             "name": name.strip(),
@@ -106,7 +121,7 @@ def login(oid: str, name: str) -> Dict[str, Any]:
             "view": None,
             "login_at": time.strftime("%H:%M"),
         }
-    return {**o, "name": name.strip()}
+    return {**o, "id": oid if oid != "evaluator" else "evaluator", "name": name.strip()}
 
 
 def logout(oid: str) -> None:

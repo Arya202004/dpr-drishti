@@ -50,7 +50,9 @@ Each skip says why (`-rs`) and each proof runs with one command. The accessibili
 `AXE_JS=<path to any axe.min.js>` (for instance `node_modules/axe-core/axe.min.js`) works too. `tests/smoke_desks_chrome.py` and `tests/smoke_corridor_chrome.py`
 take the path as an argument and fall back to the same discovery; none of them runs without axe.
 
-The other tests, including the guided-route, access, retention and Gemini failure-path tests, run without any of this.
+The other tests, including the guided-route, access, retention and Gemini failure-path tests, run without any of this. For the
+reasoning behind the numbers see `docs/ACCURACY_AND_LIMITATIONS.md` (verification method, standards coverage, what is not done) and
+`docs/VALIDATION_LOGIC.md` (rules, severity, chainage).
 
 ## Public routes and why they are safe
 

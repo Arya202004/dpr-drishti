@@ -6,7 +6,8 @@
  * The Line Diagram (COPY_DECK B7.1, VIZ_SPEC 5): one ruler of the whole corridor with every data type at its
  * chainage - whole-corridor strip with realignment and bypass hatched, chainage ruler, cross-section (TCS) bands,
  * structures on three lanes with their agreement symbol, right of way (land lens), detected signs, observations by
- * grade and drawing-sheet coverage. It is the navigation spine: its selection and cursor drive the map, the 3D view
+ * grade at the one placement the server computed (`o.chainage`, with the SourceRef that states it; the count of
+ * observations not placed is shown, the same number as the Overview) and drawing-sheet coverage. It is the navigation spine: its selection and cursor drive the map, the 3D view
  * and the Sheet view through the URL.
  *
  * Props: {data, ix, observations, rid, sel, ch, axis, lens, compact, onSelect(s), onCursor(m), onOpen(view, m)}
@@ -14,35 +15,38 @@
  *   compact  map / sheet views: no sheets, signs or land tracks
  *
  * Interaction: drag pans, Ctrl + wheel zooms, buttons zoom; keyboard on the plot: arrows pan, + and - zoom,
- * [ and ] previous / next structure, Home / End. Hover or focus on a symbol shows the structure card; click selects.
+ * [ and ] previous / next structure, Home / End. The structure symbols are one tab stop (roving tabindex): arrow keys
+ * move between them, Enter selects. Hover or focus on a symbol shows the structure card; click selects.
+ * The track state follows the role lens and is reset when the lens changes (Act as, B3).
  * A selection outside the window scrolls the strip to it (app/motion.js tween; instant under reduced motion).
  * Budget: at most about 400 symbols (grouped per 14 px when more than 12 km are shown).
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Link } from "../../app/components";
-import { chainage, chainageRange, plural } from "../../app/format";
+import { Ch, GradeMark, Link } from "../../app/components";
+import { chainage, chainageRange, chainageShort, metres } from "../../app/format";
+import { GRADES, gradeOf } from "../../app/grades";
+import { t } from "../../app/i18n";
 import { tween } from "../../app/motion";
 import StructureCard from "./StructureCard";
-import { Ch, GradeGlyph, RefLink, Sym } from "./parts";
-import {
-  CLASS_SHORT, CLASS_TITLE, LANES, SYMBOL, bandAt, clampWindow, gradeOf, kind, step, toDesign, toExisting, worst,
-} from "./model";
+import { PlacedRef, RefLink, Sym } from "./parts";
+import { SYMBOL, bandAt, clampWindow, kind, placedSpan, step, toDesign, toExisting, worst } from "./model";
+import { classShort, classTitle, stateShort } from "./strings";
 
 const LBL = 200;           // label column (px)
 const RPAD = 18;
 const H = { over: 62, ruler: 40, band: 36, lane: 34, land: 38, signs: 26, obs: 54, sheets: 30, cursor: 26 };
-const TRACKS = [
-  { id: "cross", label: "Cross-section" },
-  { id: "structures", label: "Structures" },
-  { id: "observations", label: "Observations" },
-  { id: "sheets", label: "Drawing sheets" },
-  { id: "signs", label: "Signs" },
-  { id: "land", label: "Right of way" },
-];
+const TRACKS = [["cross", "LND-03"], ["structures", "LND-05"], ["observations", "LND-09"], ["sheets", "LND-10"], ["signs", "LND-08"], ["land", "LND-23"]];
+const LANE_IDS = ["LND-30", "LND-30g", "LND-30c"];
 
 const niceStep = span => [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].find(s => span / s <= 8) || 10000;
-const km = m => `${Math.floor(m / 1000)}+${String(Math.round(m) % 1000).padStart(3, "0")}`;
+const initialTracks = (lens, compact) => ({ ...(lens?.tracks || {}), ...(compact ? { sheets: false, signs: false, land: false } : {}) });
 
+/**
+ * The Line Diagram of a review's corridor.
+ * @param {{data: object, ix: object, observations: object[], rid: string, sel?: string, ch?: number, axis: string,
+ *          lens?: object, all?: boolean, compact?: boolean, onSelect: Function, onCursor: Function, onOpen: Function}} props
+ * @returns {JSX.Element}
+ */
 export default function LineDiagram({ data, ix, observations, rid, sel, ch, axis, lens, all, compact = false, onSelect, onCursor, onOpen }) {
   const wrap = useRef(null);
   const [width, setWidth] = useState(1200);
@@ -57,10 +61,13 @@ export default function LineDiagram({ data, ix, observations, rid, sel, ch, axis
   const selS = sel ? ix.byId.get(sel) : null;
   const focusM = P(selS?.m ?? ch) ?? null;
   const [win, setWin] = useState(() => initialWindow(focusM, ext));
-  const [tracks, setTracks] = useState(() => ({ ...(lens?.tracks || {}), ...(compact ? { sheets: false, signs: false, land: false } : {}) }));
+  const [tracks, setTracks] = useState(() => initialTracks(lens, compact));
   const [hover, setHover] = useState(null); // {s, x, y}
   const [panel, setPanel] = useState(null); // "table" | "unplaced"
+  const [rove, setRove] = useState(null); // key of the structure symbol holding the tab stop
   const keep = all || !lens ? null : { s: lens.structures && new Set(lens.structures), o: lens.observations && new Set(lens.observations) };
+  const lensId = lens ? lens.id : "";
+  useEffect(() => { setTracks(initialTracks(lens, compact)); }, [lensId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useLayoutEffect(() => {
     const el = wrap.current;
@@ -115,9 +122,11 @@ export default function LineDiagram({ data, ix, observations, rid, sel, ch, axis
     return pm == null ? null : { s, pm, dashed };
   }).filter(Boolean).filter(x => !keep?.s || keep.s.has(x.s.id)).sort((p, q) => p.pm - q.pm), [data, existing, keep?.s]); // eslint-disable-line react-hooks/exhaustive-deps
   const visS = placedS.filter(x => x.pm >= a && x.pm <= b);
-  const obsList = useMemo(() => Object.entries(data.obs_ch || {})
-    .map(([id, m]) => ({ o: ix.obs.get(id), pm: P(m), m }))
-    .filter(x => x.o && x.pm != null && (!keep?.o || keep.o.has(x.o.id))), [data, ix, existing, keep?.o]); // eslint-disable-line react-hooks/exhaustive-deps
+  const obsList = useMemo(() => observations.map(o => ({ o, span: placedSpan(o) }))
+    .filter(x => x.span && (!keep?.o || keep.o.has(x.o.id)))
+    .map(x => ({ ...x, pm: P(x.span[0]), pe: P(x.span[1]) }))
+    .filter(x => x.pm != null), [observations, existing, keep?.o]); // eslint-disable-line react-hooks/exhaustive-deps
+  const obsNotPlaced = observations.filter(o => !o.chainage).length;
   const bands = (data.bands || []).map(r => ({ ...r, pa: P(r.from_m), pb: P(r.to_m) })).filter(r => r.pa != null && r.pb != null);
   const pnp = (data.sheets?.PnP || []).map(r => ({ ...r, pa: P(r.from_m), pb: P(r.to_m) })).filter(r => r.pa != null && r.pb != null);
   const stretches = (data.stretches || []).map(r => ({ ...r, pa: existing ? r.existing_from_m : r.from_m, pb: existing ? r.existing_to_m : r.to_m }));
@@ -196,23 +205,46 @@ export default function LineDiagram({ data, ix, observations, rid, sel, ch, axis
 
   const showCard = (s, ev) => {
     const r = wrap.current.getBoundingClientRect();
-    const t = ev.currentTarget.getBoundingClientRect();
-    setHover({ s, x: t.left - r.left + t.width / 2, y: t.bottom - r.top + 6 });
+    const box = ev.currentTarget.getBoundingClientRect();
+    setHover({ s, x: box.left - r.left + box.width / 2, y: box.bottom - r.top + 6 });
   };
 
-  // ---- structure symbols (grouped when zoomed out)
+  // ---- structure symbols (grouped when zoomed out); one tab stop among them (roving tabindex)
   const laneY = l => rows.structures + 14 + l * H.lane;
   const symbols = [];
+  const roveOrder = [];
+  const bins = new Map();
   if (tracks.structures) {
     if (grouped) {
-      const bins = new Map();
       visS.forEach(x => {
         const key = `${x.s.lane}:${Math.floor(X(x.pm) / 14)}`;
         if (!bins.has(key)) bins.set(key, []);
         bins.get(key).push(x);
       });
       bins.forEach(list => {
-        const x0 = X(list.reduce((t, x) => t + x.pm, 0) / list.length);
+        const x0 = X(list.reduce((tt, x) => tt + x.pm, 0) / list.length);
+        if (list.length === 1) roveOrder.push({ key: list[0].s.id, x: x0 });
+        else roveOrder.push({ key: `g${list[0].s.id}`, x: x0 });
+      });
+    } else visS.forEach(x => roveOrder.push({ key: x.s.id, x: X(x.pm) }));
+  }
+  roveOrder.sort((p, q) => p.x - q.x);
+  const roveKeys = roveOrder.map(r => r.key);
+  const tabKey = roveKeys.includes(rove) ? rove : roveKeys.includes(sel) ? sel : roveKeys[0];
+  const onRove = (e, key) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return false;
+    e.preventDefault();
+    e.stopPropagation();
+    const i = roveKeys.indexOf(key) + (e.key === "ArrowRight" ? 1 : -1);
+    const next = roveKeys[Math.max(0, Math.min(roveKeys.length - 1, i))];
+    setRove(next);
+    requestAnimationFrame(() => plotRef.current?.querySelector(`[data-rove="${CSS.escape(next)}"]`)?.focus());
+    return true;
+  };
+  if (tracks.structures) {
+    if (grouped) {
+      bins.forEach(list => {
+        const x0 = X(list.reduce((tt, x) => tt + x.pm, 0) / list.length);
         const lane = list[0].s.lane;
         if (list.length === 1) symbols.push(glyph(list[0], x0, laneY(lane)));
         else symbols.push(group(list, x0, laneY(lane)));
@@ -223,13 +255,14 @@ export default function LineDiagram({ data, ix, observations, rid, sel, ch, axis
   function glyph({ s, dashed }, x, yy) {
     const k = kind(s.st);
     const selected = s.id === sel;
-    const name = `${s.label}, ${s.m != null ? chainage(s.m) : chainage(s.ex, true)}, ${s.al}${CLASS_TITLE[s.cls] ? `. ${CLASS_TITLE[s.cls]}` : ""}`;
+    const name = `${s.label}, ${s.m != null ? chainage(s.m) : chainage(s.ex, true)}, ${s.al}${classTitle(s.cls) ? `. ${classTitle(s.cls)}` : ""}`;
     const showLabel = !grouped && span <= 8000 && (s.lane < 2 || k !== "ok");
     return (
       <g key={s.id} transform={`translate(${x.toFixed(1)},${yy})`}>
         <g data-hit="1" className={`ld-glyph ld-glyph--${k}${dashed ? " ld-glyph--dashed" : ""}${selected ? " is-selected" : ""}`}
-          tabIndex={0} role="button" aria-label={name} aria-pressed={selected} data-structure={s.id}
-          onClick={() => onSelect(s)} onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(s); } }}
+          tabIndex={s.id === tabKey ? 0 : -1} role="button" aria-label={name} aria-pressed={selected} data-structure={s.id} data-rove={s.id}
+          onClick={() => { setRove(s.id); onSelect(s); }}
+          onKeyDown={e => { if (onRove(e, s.id)) return; if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); setRove(s.id); onSelect(s); } }}
           onMouseEnter={e => showCard(s, e)} onMouseLeave={() => setHover(null)} onFocus={e => showCard(s, e)} onBlur={() => setHover(null)}>
           <rect className="ld-hit" x="-12" y="-12" width="24" height="24" />
           {selected ? <circle className="ld-ring" r="13" /> : null}
@@ -244,7 +277,7 @@ export default function LineDiagram({ data, ix, observations, rid, sel, ch, axis
               <text y="4" textAnchor="middle">{SYMBOL[s.st]}</text>
             </g>
           ) : null}
-          {showLabel ? <text className="ld-cls" y="19" textAnchor="middle">{CLASS_SHORT[s.cls] || s.cls}</text> : null}
+          {showLabel ? <text className="ld-cls" y="19" textAnchor="middle">{classShort(s.cls)}</text> : null}
         </g>
       </g>
     );
@@ -254,11 +287,12 @@ export default function LineDiagram({ data, ix, observations, rid, sel, ch, axis
     const w = worst(list.map(x2 => x2.s));
     const m0 = list[0].pm, m1 = list[list.length - 1].pm;
     const nd = list.filter(x2 => kind(x2.s.st) === "diff").length;
-    const label = `${list.length} structures in ${chainageRange(m0, m1)}; ${nd} with differences. Zoom in to see each.`;
+    const label = t("LND-14", { n: list.length, a: chainage(m0), b: chainage(m1), k: nd });
+    const key = `g${list[0].s.id}`;
     return (
-      <g key={`g${list[0].s.id}`} data-hit="1" className={`ld-group ld-group--${w}`} transform={`translate(${x.toFixed(1)},${yy})`} tabIndex={0} role="button"
+      <g key={key} data-hit="1" data-rove={key} className={`ld-group ld-group--${w}`} transform={`translate(${x.toFixed(1)},${yy})`} tabIndex={key === tabKey ? 0 : -1} role="button"
         aria-label={label} onClick={() => setWin(clampWindow(m0 - 300, m1 + 300, ext))}
-        onKeyDown={e => { if (e.key === "Enter") setWin(clampWindow(m0 - 300, m1 + 300, ext)); }}>
+        onKeyDown={e => { if (onRove(e, key)) return; if (e.key === "Enter") { e.stopPropagation(); setWin(clampWindow(m0 - 300, m1 + 300, ext)); } }}>
         <title>{label}</title>
         <rect className="ld-hit" x="-12" y="-12" width="24" height="24" />
         <rect className="ld-group__box" x="-9" y="-8" width="18" height="16" rx="2" />
@@ -274,57 +308,60 @@ export default function LineDiagram({ data, ix, observations, rid, sel, ch, axis
   const cursorX = cursorM != null && cursorM >= a && cursorM <= b ? X(cursorM) : null;
   const curBand = cursorM != null ? bandAt(bands.map(r => ({ ...r, from_m: r.pa, to_m: r.pb })), cursorM) : null;
   const signs = (data.signs?.located || []).map(([m, label, ref, err]) => ({ m, pm: P(m), label, ref, err })).filter(x => x.pm != null && x.pm >= a && x.pm <= b);
-  const obsPlaced = placeLabels(obsList.filter(x => x.pm >= a && x.pm <= b), X);
-  const legendTitle = existing ? "Existing chainage, km" : "Design, km";
+  const obsPlaced = placeLabels(obsList.filter(x => (x.pe ?? x.pm) >= a && x.pm <= b), X);
+  const legendTitle = existing ? t("LND-21") : t("LND-21d");
 
   return (
     <section className="cor-panel ld" aria-labelledby="ld-h">
       <div className="ld-head">
-        <h2 id="ld-h" className="cor-h2">Line Diagram</h2>
+        <h2 id="ld-h" className="cor-h2">{t("LND-01")}</h2>
         <span className="cor-meta">
-          {plural(data.structures.length, "structure")} &middot; {nDiff} differ between documents &middot; built from {plural(data.documents_used.length, "document")}
-          {data.withheld ? <> &middot; {data.withheld} not shown because they have no source</> : null}
+          {t("COR-02", { s: data.structures.length, k: nDiff, d: data.documents_used.length })}
+          {data.withheld ? <> &middot; {t("COR-02w", { j: data.withheld })}</> : null}
         </span>
         {!compact ? (
           <fieldset className="ld-tracks">
-            <legend className="visually-hidden">Show tracks</legend>
-            {TRACKS.filter(t => t.id !== "land" || lens?.tracks?.land).map(t => (
-              <label key={t.id} className="cor-check">
-                <input type="checkbox" checked={Boolean(tracks[t.id])} onChange={() => setTracks(v => ({ ...v, [t.id]: !v[t.id] }))} />{t.label}
+            <legend className="visually-hidden">{t("LND-11")}</legend>
+            {TRACKS.filter(([id]) => id !== "land" || lens?.tracks?.land).map(([id, k]) => (
+              <label key={id} className="cor-check">
+                <input type="checkbox" checked={Boolean(tracks[id])} onChange={() => setTracks(v => ({ ...v, [id]: !v[id] }))} />{t(k)}
               </label>
             ))}
           </fieldset>
         ) : <span className="ld-tracks" />}
         <div className="ld-zoom">
-          <button type="button" className="btn btn-secondary btn-sm" aria-label="Zoom in" onClick={() => zoom(0.5)}>+</button>
-          <button type="button" className="btn btn-secondary btn-sm" aria-label="Zoom out" onClick={() => zoom(2)}>&minus;</button>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={whole}>Whole</button>
+          <button type="button" className="btn btn-secondary btn-sm" aria-label={t("LND-13i")} onClick={() => zoom(0.5)}>+</button>
+          <button type="button" className="btn btn-secondary btn-sm" aria-label={t("LND-13o")} onClick={() => zoom(2)}>&minus;</button>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={whole}>{t("LND-13w")}</button>
         </div>
       </div>
 
       <div className="ld-plot" ref={wrap} style={{ height: total }}>
         {/* track labels (HTML: they carry SourceRefs) */}
         <div className="ld-label" style={{ top: 2 }}>
-          <strong>Whole corridor</strong><span>{chainageRange(ext.from_m, ext.to_m)}</span>
+          <strong>{t("LND-20")}</strong><span>{chainageRange(ext.from_m, ext.to_m)}</span>
         </div>
-        <div className="ld-label" style={{ top: rows.ruler + 4 }}><strong>Chainage</strong><span>{legendTitle}</span></div>
+        <div className="ld-label" style={{ top: rows.ruler + 4 }}><strong>{t("LND-02")}</strong><span>{legendTitle}</span></div>
         {rows.cross != null ? (
-          <div className="ld-label" style={{ top: rows.cross + 2 }}><strong>Cross-section (TCS)</strong><RefLink refs={data.refs} id={(curBand || bands[0])?.ref} /></div>
+          <div className="ld-label" style={{ top: rows.cross + 2 }}><strong>{t("LND-03")}</strong><RefLink refs={data.refs} id={(curBand || bands[0])?.ref} /></div>
         ) : null}
         {rows.structures != null ? (
-          <div className="ld-label" style={{ top: rows.structures }}><strong>Structures</strong><span>Register; symbol = agreement</span></div>
+          <div className="ld-label" style={{ top: rows.structures }}><strong>{t("LND-05")}</strong><span>{t("LND-22")}</span></div>
         ) : null}
-        {rows.land != null ? <div className="ld-label" style={{ top: rows.land + 2 }}><strong>Right of way</strong><span>PROW from the TCS sheets</span></div> : null}
-        {rows.signs != null ? <div className="ld-label" style={{ top: rows.signs }}><strong>Signs</strong><span>Detected from drawing - check</span></div> : null}
-        {rows.observations != null ? <div className="ld-label" style={{ top: rows.observations + 2 }}><strong>Observations</strong><span>citing a design chainage</span></div> : null}
-        {rows.sheets != null ? <div className="ld-label" style={{ top: rows.sheets + 2 }}><strong>Drawing sheets</strong><span>PnP; overlaps hatched</span></div> : null}
+        {rows.land != null ? <div className="ld-label" style={{ top: rows.land + 2 }}><strong>{t("LND-23")}</strong><span>{t("LND-23s")}</span></div> : null}
+        {rows.signs != null ? <div className="ld-label" style={{ top: rows.signs }}><strong>{t("LND-08")}</strong><span>{t("LND-24")}</span></div> : null}
+        {rows.observations != null ? (
+          <div className="ld-label" style={{ top: rows.observations + 2 }}><strong>{t("LND-09")}</strong>
+            <span>{t("LND-25")}</span><span className="ld-notplaced">{t("LND-32", { n: obsNotPlaced, total: observations.length })}</span></div>
+        ) : null}
+        {rows.sheets != null ? <div className="ld-label" style={{ top: rows.sheets + 2 }}><strong>{t("LND-10")}</strong><span>{t("LND-26")}</span></div> : null}
         {stretches.filter(r => r.pa != null).map(r => (
           <div key={r.ref} className="ld-stretch-label" style={{ left: (XO(r.pa) + XO(r.pb)) / 2, top: -16 }}>
-            {r.kind === "bypass" ? `Bypass${r.name ? ` (${r.name})` : ""}` : "Realignment"}, <RefLink refs={data.refs} id={r.ref} />
+            {r.kind === "bypass" ? `${t("LND-27")}${r.name ? ` (${r.name})` : ""}` : t("LND-27r")}, <RefLink refs={data.refs} id={r.ref} />
           </div>
         ))}
 
-        <svg ref={plotRef} className="ld-svg" width={width} height={total} role="group" aria-label={`Line Diagram, ${chainageRange(a, b)} shown. Arrow keys pan, plus and minus zoom, brackets step between structures.`}
+        <svg ref={plotRef} className="ld-svg" width={width} height={total} role="group" aria-label={t("LND-28", { a: chainage(a), b: chainage(b) })}
           tabIndex={0} onKeyDown={onKey} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp}>
           <defs>
             <pattern id="ld-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" /></pattern>
@@ -352,7 +389,7 @@ export default function LineDiagram({ data, ix, observations, rid, sel, ch, axis
               return (
                 <g key={m}>
                   <line className="ld-tick" x1={X(m)} x2={X(m)} y1={rows.ruler + 28 - (big ? 10 : 5)} y2={rows.ruler + 28} />
-                  {big ? <text className="ld-km" x={X(m)} y={rows.ruler + 13} textAnchor={X(m) > Rx - 34 ? "end" : X(m) < Lx + 34 ? "start" : "middle"}>{km(m)}</text> : null}
+                  {big ? <text className="ld-km" x={X(m)} y={rows.ruler + 13} textAnchor={X(m) > Rx - 34 ? "end" : X(m) < Lx + 34 ? "start" : "middle"}>{chainageShort(m)}</text> : null}
                 </g>
               );
             })}
@@ -365,7 +402,7 @@ export default function LineDiagram({ data, ix, observations, rid, sel, ch, axis
                 const on = curBand && curBand.ref === r.ref;
                 return (
                   <g key={r.ref} data-hit="1" className={`ld-band${on ? " is-on" : ""}`} role="button" tabIndex={-1}
-                    aria-label={`${r.tcs}, ${chainageRange(r.from_m, r.to_m)}: ${r.description}. Opens the 3D view here.`}
+                    aria-label={t("LND-36", { tcs: r.tcs, range: chainageRange(r.from_m, r.to_m), description: r.description })}
                     onClick={() => onOpen("3d", (r.from_m + r.to_m) / 2)}>
                     <title>{`${r.tcs}: ${r.description} (${chainageRange(r.from_m, r.to_m)})`}</title>
                     <rect x={x0} y={rows.cross + 2} width={Math.max(0.5, x1 - x0)} height={24} />
@@ -377,10 +414,10 @@ export default function LineDiagram({ data, ix, observations, rid, sel, ch, axis
           ) : null}
           {rows.structures != null ? (
             <g>
-              {LANES.map((ln, i) => (
+              {LANE_IDS.map((ln, i) => (
                 <g key={ln}>
                   <line className="ld-lane" x1={Lx} x2={Rx} y1={laneY(i)} y2={laneY(i)} />
-                  <text className="ld-lane-t" x={Lx - 6} y={laneY(i) + 4} textAnchor="end">{ln}</text>
+                  <text className="ld-lane-t" x={Lx - 6} y={laneY(i) + 4} textAnchor="end">{t(ln)}</text>
                 </g>
               ))}
               {symbols}
@@ -394,7 +431,7 @@ export default function LineDiagram({ data, ix, observations, rid, sel, ch, axis
                 return (
                   <g key={r.ref}>
                     <rect className={prow ? "" : "is-missing"} x={x0} y={rows.land + 4} width={Math.max(0.5, x1 - x0)} height={20} />
-                    {x1 - x0 > 54 ? <text x={(x0 + x1) / 2} y={rows.land + 18} textAnchor="middle">{prow ? `${(prow.mm / 1000).toFixed(0)} m` : "not stated"}</text> : null}
+                    {x1 - x0 > 54 ? <text x={(x0 + x1) / 2} y={rows.land + 18} textAnchor="middle">{prow ? metres(Math.round(prow.mm / 1000)) : t("LND-35")}</text> : null}
                   </g>
                 );
               })}
@@ -403,13 +440,18 @@ export default function LineDiagram({ data, ix, observations, rid, sel, ch, axis
           {rows.signs != null ? (
             <g className="ld-signs">
               {span > 1500
-                ? densityBins(signs, X, 8).map(([x, n]) => <rect key={x} x={x} y={rows.signs + 22 - Math.min(18, n * 3)} width={7} height={Math.min(18, n * 3)}><title>{`${n} signs detected near here`}</title></rect>)
-                : signs.map((x, i) => <circle key={i} cx={X(x.pm)} cy={rows.signs + 12} r={3}><title>{`${x.label}, about ${chainage(x.m)} (detected, about ${x.err || 50} m)`}</title></circle>)}
+                ? densityBins(signs, X, 8).map(([x, n]) => <rect key={x} x={x} y={rows.signs + 22 - Math.min(18, n * 3)} width={7} height={Math.min(18, n * 3)}><title>{t("LND-33", { n })}</title></rect>)
+                : signs.map((x, i) => <circle key={i} cx={X(x.pm)} cy={rows.signs + 12} r={3}><title>{t("LND-34", { label: x.label, ch: chainage(x.m), err: x.err || 50 })}</title></circle>)}
             </g>
           ) : null}
           {rows.observations != null ? (
             <g className="ld-obs">
-              {obsPlaced.map(x => <GradeAt key={x.o.id} g={gradeOf(x.o)} x={X(x.pm)} y={rows.observations + 10 + x.row * 16} s={11} />)}
+              {obsPlaced.map(x => (
+                <g key={x.o.id}>
+                  {x.pe != null && x.pe !== x.pm ? <line className="ld-obs-span" x1={X(Math.max(a, x.pm))} x2={X(Math.min(b, x.pe))} y1={rows.observations + 10 + x.row * 16} y2={rows.observations + 10 + x.row * 16} /> : null}
+                  <GradeAt g={gradeOf(x.o)} x={X(Math.max(a, x.pm))} y={rows.observations + 10 + x.row * 16} s={11} />
+                </g>
+              ))}
             </g>
           ) : null}
           {rows.sheets != null ? (
@@ -419,7 +461,7 @@ export default function LineDiagram({ data, ix, observations, rid, sel, ch, axis
                 const prev = arr[i - 1];
                 const ov = prev && prev.pb > r.pa ? [X(Math.max(r.pa, a)), X(Math.min(prev.pb, b))] : null;
                 return (
-                  <g key={r.ref} data-hit="1" className="ld-sheet" role="button" tabIndex={-1} aria-label={`p. ${r.page}: plan and profile sheet, ${chainageRange(r.from_m, r.to_m)}. Opens the Sheet view.`}
+                  <g key={r.ref} data-hit="1" className="ld-sheet" role="button" tabIndex={-1} aria-label={t("LND-37", { page: r.page, range: chainageRange(r.from_m, r.to_m) })}
                     onClick={() => onOpen("sheet", Math.max(r.from_m, Math.min(r.to_m, ch ?? (r.from_m + r.to_m) / 2)))}>
                     <rect x={x0} y={rows.sheets + 2} width={Math.max(0.5, x1 - x0)} height={22} />
                     {ov && ov[1] > ov[0] ? <rect className="ld-hatch" x={ov[0]} y={rows.sheets + 2} width={ov[1] - ov[0]} height={22} /> : null}
@@ -433,13 +475,15 @@ export default function LineDiagram({ data, ix, observations, rid, sel, ch, axis
             <g className="ld-cursor" aria-hidden="true">
               <line x1={cursorX} x2={cursorX} y1={rows.ruler + 28} y2={bottom + 2} />
               <rect x={cursorX - 70} y={bottom + 2} width={140} height={19} rx={2} />
-              <text x={cursorX} y={bottom + 16} textAnchor="middle">{`${chainage(existing ? cursorM : cursorM)} (${existing ? "existing" : "design"})`}</text>
+              <text x={cursorX} y={bottom + 16} textAnchor="middle">{t("COR-07", { ch: chainage(cursorM), axis: existing ? t("COR-07e") : t("COR-07d") })}</text>
             </g>
           ) : null}
         </svg>
-        {/* observation id links (HTML so they are real links) */}
+        {/* observation id links and the SourceRef that places each (HTML so they are real links) */}
         {rows.observations != null ? obsPlaced.map(x => (
-          <Link key={x.o.id} to={`/reviews/${rid}/observations/${x.o.id}`} className="ld-obs-link" style={{ left: X(x.pm) + 8, top: rows.observations + 1 + x.row * 16 }} title={`${x.o.id}: ${x.o.title}`}>{x.o.id}</Link>
+          <span key={x.o.id} className="ld-obs-link" style={{ left: X(Math.max(a, x.pm)) + 8, top: rows.observations + 1 + x.row * 16 }}>
+            <Link to={`/reviews/${rid}/observations/${x.o.id}`} title={`${x.o.id}: ${x.o.title} - ${x.o.chainage.label}`}>{x.o.id}</Link> <PlacedRef o={x.o} />
+          </span>
         )) : null}
         {hover ? (
           <div className="ld-tip" role="tooltip" style={{ left: Math.min(Math.max(8, hover.x - 160), width - 340), top: hover.y }}>
@@ -449,20 +493,21 @@ export default function LineDiagram({ data, ix, observations, rid, sel, ch, axis
       </div>
 
       <div className="ld-legend">
-        <span><svg width="16" height="10" aria-hidden="true"><rect className="ld-shape-legend" x="1" y="2" width="14" height="6" /></svg>Bridge</span>
-        <span><svg width="16" height="12" aria-hidden="true"><path className="ld-arch-legend" d="M1 11V5A7 6 0 0 1 15 5V11" /></svg>Grade separator</span>
-        <span><svg width="10" height="10" aria-hidden="true"><rect className="ld-shape-legend" x="1" y="1" width="8" height="8" /></svg>Culvert</span>
-        <span className="cor-meta">Grey: sources agree</span>
-        <span><Sym state="CH_DIFFERS" />Chainage</span><span><Sym state="TYPE_DIFFERS" />Type</span><span><Sym state="ONE_SOURCE" />One source</span>
-        <span><Sym state="EXISTING_ONLY" />Existing only</span>
+        <span><svg width="16" height="10" aria-hidden="true"><rect className="ld-shape-legend" x="1" y="2" width="14" height="6" /></svg>{t("LND-31")}</span>
+        <span><svg width="16" height="12" aria-hidden="true"><path className="ld-arch-legend" d="M1 11V5A7 6 0 0 1 15 5V11" /></svg>{t("LND-31g")}</span>
+        <span><svg width="10" height="10" aria-hidden="true"><rect className="ld-shape-legend" x="1" y="1" width="8" height="8" /></svg>{t("LND-31c")}</span>
+        <span className="cor-meta">{t("LND-31a")}</span>
+        {["CH_DIFFERS", "TYPE_DIFFERS", "ONE_SOURCE", "EXISTING_ONLY"].map(st => <span key={st}><Sym state={st} />{stateShort(st)}</span>)}
         <span className="ld-legend__sep" aria-hidden="true">|</span>
-        {["Critical", "Major", "Minor", "Advisory"].map(g => <span key={g}><GradeGlyph grade={g} />{g}</span>)}
+        {GRADES.map(g => <span key={g}><GradeMark grade={g} /></span>)}
         <span className="ld-legend__links">
-          <button type="button" className="btn btn-link" aria-expanded={panel === "table"} onClick={() => setPanel(p => (p === "table" ? null : "table"))}>Table</button>
-          <button type="button" className="btn btn-link" aria-expanded={panel === "unplaced"} onClick={() => setPanel(p => (p === "unplaced" ? null : "unplaced"))}>Not placed ({unplaced.length})</button>
+          <button type="button" className="btn btn-link" aria-expanded={panel === "table"} onClick={() => setPanel(p => (p === "table" ? null : "table"))}>{t("LND-16")}</button>
+          <button type="button" className="btn btn-link" aria-expanded={panel === "obs"} onClick={() => setPanel(p => (p === "obs" ? null : "obs"))}>{t("LND-17", { n: obsNotPlaced })}</button>
+          <button type="button" className="btn btn-link" aria-expanded={panel === "unplaced"} onClick={() => setPanel(p => (p === "unplaced" ? null : "unplaced"))}>{t("LND-17s", { n: unplaced.length })}</button>
         </span>
       </div>
       {panel === "table" ? <WindowTable rows={visS.map(x => x.s)} a={a} b={b} onSelect={onSelect} data={data} /> : null}
+      {panel === "obs" ? <ObsPlacement observations={observations} rid={rid} /> : null}
       {panel === "unplaced" ? <Unplaced rows={unplaced} data={data} onSelect={onSelect} /> : null}
     </section>
   );
@@ -495,7 +540,7 @@ function densityBins(items, X, px) {
   return [...bins.entries()];
 }
 
-/** A grade shape at (x, y) inside the SVG. */
+/** A grade shape at (x, y) inside the SVG: the same shapes as app/components/Icon (diamond, triangle, circle, dash). */
 function GradeAt({ g, x, y, s }) {
   const h = s / 2;
   const cls = `ld-grade ld-grade--${(g || "Advisory").toLowerCase()}`;
@@ -510,8 +555,8 @@ function WindowTable({ rows, a, b, onSelect, data }) {
   return (
     <div className="table-wrap ld-table">
       <table className="table compact">
-        <caption>{`Structures shown, ${chainageRange(a, b)}: ${rows.length}`}</caption>
-        <thead><tr><th scope="col">Design chainage</th><th scope="col">Type</th><th scope="col">State</th><th scope="col">First source</th></tr></thead>
+        <caption>{t("LND-16c", { a: chainage(a), b: chainage(b), n: rows.length })}</caption>
+        <thead><tr><th scope="col">{t("LND-38")}</th><th scope="col">{t("LND-38t")}</th><th scope="col">{t("LND-38s")}</th><th scope="col">{t("LND-38f")}</th></tr></thead>
         <tbody>
           {rows.map(s => (
             <tr key={s.id}>
@@ -527,13 +572,35 @@ function WindowTable({ rows, a, b, onSelect, data }) {
   );
 }
 
+/** LND-17: observations placed on the corridor (with the SourceRef that states the chainage) and the count not placed. */
+function ObsPlacement({ observations, rid }) {
+  const placed = observations.filter(o => o.chainage);
+  return (
+    <div className="table-wrap ld-table">
+      <table className="table compact">
+        <caption>{`${t("LND-40", { n: placed.length })} · ${t("LND-17", { n: observations.length - placed.length })}`}</caption>
+        <thead><tr><th scope="col">{t("LND-39")}</th><th scope="col">{t("LND-39p")}</th><th scope="col">{t("LND-39s")}</th></tr></thead>
+        <tbody>
+          {placed.map(o => (
+            <tr key={o.id}>
+              <td><Link to={`/reviews/${rid}/observations/${o.id}`} title={o.title}>{o.id}</Link> <GradeMark grade={gradeOf(o)} bare /></td>
+              <td>{o.chainage.label}</td>
+              <td><PlacedRef o={o} short={false} /></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /** LND-17: structures with no design chainage, with the reason and the source. */
 function Unplaced({ rows, data, onSelect }) {
   return (
     <div className="table-wrap ld-table">
       <table className="table compact">
-        <caption>{`Not placed on the Line Diagram (${rows.length})`}</caption>
-        <thead><tr><th scope="col">Existing chainage</th><th scope="col">Type</th><th scope="col">Reason</th><th scope="col">Source</th></tr></thead>
+        <caption>{t("LND-17s", { n: rows.length })}</caption>
+        <thead><tr><th scope="col">{t("LND-38e")}</th><th scope="col">{t("LND-38t")}</th><th scope="col">{t("LND-38r")}</th><th scope="col">{t("LND-38o")}</th></tr></thead>
         <tbody>
           {rows.map(s => (
             <tr key={s.id}>

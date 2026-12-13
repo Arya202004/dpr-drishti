@@ -16,7 +16,7 @@
  *   with a dimension line (the "position in another source" of mockup 08).
  * - Anchors: world points for the HTML callouts (structures, ghosts, section change, PROW, formation, observations).
  */
-import { chainage } from "../../app/format";
+import { chainageShort } from "../../app/format";
 import { inWindow } from "./model";
 
 const PART_KEYS = [
@@ -44,6 +44,11 @@ export function sectionParts(sec) {
 
 const heightOf = desc => (/cutting/i.test(desc || "") ? 0.3 : />\s*3\s*m/i.test(desc || "") ? 3.5 : 1.5);
 
+/**
+ * Build the 3D scene of the window [centre - half, centre + half] from the corridor payload.
+ * @param {{data: object, ix: object, centre: number, half: number, sel?: string, palette: object}} args
+ * @returns {{scene: object, anchors: object[], sections: string[], inWindow: object[], current: object|null, notes: string[]}}
+ */
 export function buildScene({ data, ix, centre, half, sel, palette }) {
   const z0 = -half, z1 = half;
   const a = centre - half, b = centre + half;
@@ -108,7 +113,7 @@ export function buildScene({ data, ix, centre, half, sel, palette }) {
     anchors.push({ id: "formation", type: "formation", seg: cs, at: [cs.total / 2, cs.h, Math.max(cs.z0, -60)] });
   }
   const ticks = [];
-  for (let m = Math.ceil(a / 100) * 100; m <= b; m += 100) ticks.push({ at: [-halfAt(m - centre) - 1, hAt(m - centre) + 0.1, m - centre], t: chainage(m).replace("Km ", "") });
+  for (let m = Math.ceil(a / 100) * 100; m <= b; m += 100) ticks.push({ at: [-halfAt(m - centre) - 1, hAt(m - centre) + 0.1, m - centre], t: chainageShort(m) });
   const H = cs ? cs.h : 1.5;
   const views = {
     oblique: { pos: [half * 0.3, half * 0.3, -half * 0.72], target: [0, 0, half * 0.02], fov: 38 },

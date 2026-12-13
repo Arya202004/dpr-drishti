@@ -6,13 +6,20 @@
 
 Starts the Flask app on a free local port with a temporary store, then, signed in as the Project Director:
 
-1. selects the FOB at Km 119+700 on the Line Diagram -> the card, the Corridor Map marker, the 3D view and the
-   Register all show that same structure (one selection in the URL);
-2. goes to Km 119+700 with "Go to" -> the cursor readout and the URL follow;
-3. opens a source reference from the card -> the source pane shows the cited page image;
-4. checks that the 3D view draws (pixel variety on its canvas, not a blank fill);
-5. runs axe-core on the Line Diagram, the 3D view and the Register: no serious or critical violation;
-6. saves 1440 x 900 screenshots next to the approved mockups.
+1. opens the Corridor (default Line Diagram view): time to the drawn Line Diagram (budget 1.0 s) and no request for
+   the map chunk or the vendored Leaflet (budget "Leaflet only when the Map opens");
+2. selects the FOB at Km 119+700 on the Line Diagram -> the card, the Corridor Map marker (after opening the Map),
+   the 3D view and the Register all show that same structure (one selection in the URL);
+3. goes to Km 119+700 with "Go to" -> the cursor readout and the URL follow;
+4. opens a source reference from the card -> the source pane shows the cited page image;
+5. checks that the 3D view draws (pixel variety on its canvas, not a blank fill) and that the observation track
+   states how many observations are not placed;
+6. runs axe-core on the Line Diagram, the map, the 3D view and the Register: no serious or critical violation. The
+   page's real Content-Security-Policy stays on: axe is served from the page's own origin through a Playwright
+   route, and every ``securitypolicyviolation`` event is collected and must be zero; no console error;
+7. at 390 x 844 the Corridor and the Register do not scroll sideways: their content (main) and the whole page
+   (documentElement, navbar and evaluator bar included) are at most 400 px wide;
+8. saves 1440 x 900 screenshots next to the approved mockups.
 
 Needs ui/dist built (ui/build.sh), the NH-753B dataset and axe-core's axe.min.js::
 
@@ -46,9 +53,13 @@ def free_port() -> int:
     return port
 
 
+#: Collects Content-Security-Policy violations in the page (read back as window.__csp).
+CSP_HOOK = "window.__csp = []; document.addEventListener('securitypolicyviolation', e => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI));"
+
+
 def axe(page, label: str, results: dict) -> None:
-    """Run axe-core on the page and keep serious and critical violations under ``label``."""
-    page.add_script_tag(path=AXE)
+    """Run axe-core (served same-origin, so the page CSP allows it) and keep serious and critical violations."""
+    page.add_script_tag(url="/__axe.js")
     found = page.evaluate("async () => (await axe.run(document, {resultTypes: ['violations']})).violations.map(v => ({id: v.id, impact: v.impact, n: v.nodes.length, t: v.nodes.map(n => n.target.join(' '))}))")
     results[label] = [v for v in found if v["impact"] in ("serious", "critical")]
 
@@ -62,6 +73,7 @@ def main() -> int:
     errors: list = []
     checks: dict = {}
     violations: dict = {}
+    first_ms, widths, csp = None, {}, []
     try:
         for _ in range(60):
             try:
@@ -73,26 +85,46 @@ def main() -> int:
         token = json.loads(urllib.request.urlopen(req).read())["token"]
         with sync_playwright() as p:
             b = p.chromium.launch(channel="chrome", headless=True)
-            pg = b.new_page(viewport={"width": 1440, "height": 900}, bypass_csp=True)  # only so axe-core can be injected
+            ctx = b.new_context(viewport={"width": 1440, "height": 900})
+            ctx.route("**/__axe.js", lambda route: route.fulfill(path=AXE, content_type="application/javascript"))
+            ctx.add_init_script(CSP_HOOK)
+            pg = ctx.new_page()
+            requests: list = []
+            pg.on("request", lambda r: requests.append(r.url))
             pg.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
             pg.on("pageerror", lambda e: errors.append(str(e)))
             pg.goto(base + "/")
             pg.evaluate("t => { localStorage.setItem('drishti.token', t); localStorage.setItem('drishti.visitor', 'c0'.repeat(16)); }", token)
+            pg.goto(base + "/reviews")
+            pg.wait_for_load_state("networkidle")
 
-            # 1. select the FOB on the Line Diagram
+            # 1. default view: first render time and no map library
+            requests.clear()
+            t0 = time.perf_counter()
             pg.goto(f"{base}/reviews/{RID}/corridor?ch=119000")
             glyph = pg.locator(f'svg [data-structure="{FOB}"]')
             glyph.wait_for()
+            first_ms = round((time.perf_counter() - t0) * 1000)
+            pg.wait_for_load_state("networkidle")
+            checks["first render <= 1000 ms"] = first_ms <= 1000
+            checks["no map library on the Line Diagram"] = not [u for u in requests if "leaflet" in u or "CorridorMap" in u or "tile." in u]
+            note = pg.locator(".ld-notplaced").inner_text()
+            checks["observations not placed stated"] = "Not placed:" in note and "of" in note
+
+            # 2. select the FOB on the Line Diagram
             glyph.click()
             pg.wait_for_function("id => location.search.includes(encodeURIComponent(id)) || location.search.includes(id)", arg=FOB)
             card = pg.locator(".cor-side .cor-card__title")
             checks["card shows FOB"] = "FOB" in card.inner_text() and "119+700" in card.inner_text()
+            pg.screenshot(path=os.path.join(OUT, "07_corridor_line_diagram_build.png"))
+            axe(pg, "line diagram", violations)
+            pg.get_by_role("radio", name="Map").click()
             pg.locator(f'.cm-map [data-structure="{FOB}"] .cm-m.is-selected').wait_for(timeout=20000)
             checks["map marker selected"] = True
             pg.wait_for_timeout(1500)
             pg.screenshot(path=os.path.join(OUT, "07_corridor_line_diagram_map_build.png"))
             pg.screenshot(path=os.path.join(OUT, "07_corridor_line_diagram_map_build_full.png"), full_page=True)
-            axe(pg, "line diagram", violations)
+            axe(pg, "map", violations)
 
             # 3. a source reference opens the source pane with the page
             pg.locator(".cor-side .source-ref").first.click()
@@ -128,10 +160,24 @@ def main() -> int:
             pg.wait_for_function("() => location.search.includes('ch=119700')")
             pg.locator(".ld-cursor text").wait_for()
             checks["go to 119+700"] = "119+700" in pg.locator(".ld-cursor text").text_content()
+            csp = pg.evaluate("window.__csp")
+
+            # 7. narrow screen: no sideways scroll
+            pg.set_viewport_size({"width": 390, "height": 844})
+            for name, path in (("corridor", "corridor"), ("register", "register")):
+                pg.goto(f"{base}/reviews/{RID}/{path}")
+                pg.locator(".ld-svg, .reg-table").first.wait_for()
+                pg.wait_for_timeout(500)
+                widths[name] = pg.evaluate("[document.documentElement.scrollWidth, document.querySelector('main').scrollWidth]")
+                checks[f"390 px {name}: content fits"] = widths[name][1] <= 400
+                checks[f"390 px {name}: page does not scroll sideways"] = widths[name][0] <= 400
+                csp += pg.evaluate("window.__csp")
+            checks["no CSP violation"] = not csp
             b.close()
     finally:
         srv.terminate()
-    print(json.dumps({"checks": checks, "axe_serious_or_critical": violations, "console_errors": errors}, indent=1))
+    print(json.dumps({"checks": checks, "first_render_ms": first_ms, "scroll_width_390": widths, "csp_violations": csp,
+                      "axe_serious_or_critical": violations, "console_errors": errors}, indent=1))
     ok = all(checks.values()) and not any(violations.values()) and not errors
     return 0 if ok else 1
 

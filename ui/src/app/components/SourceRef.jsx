@@ -31,8 +31,17 @@ import Icon from "./Icon";
 import { Skeleton } from "./basic";
 
 const Ctx = createContext({ openSource: () => {}, close: () => {}, current: null, setInlinePane: () => {} });
+/**
+ * The shared source pane controls: `{openSource(refs, index), close(), current, setInlinePane(handler)}`.
+ * @returns {object}
+ */
 export const useSource = () => useContext(Ctx);
 
+/**
+ * Provides the one source pane of the application and renders it beside the page when a source is open.
+ * @param {{children: any}} props
+ * @returns {JSX.Element}
+ */
 export function SourceProvider({ children }) {
   const route = useRoute();
   const [open, setOpen] = useState(null); // {refs, index}
@@ -77,6 +86,12 @@ export function SourceProvider({ children }) {
   );
 }
 
+/**
+ * "Document - page N" button that opens the source pane at that ref (R-SRC); "Not sourced" when there is no ref.
+ * @param {{ref_: object, refs?: object[], index?: number, short?: boolean}} props  `refs` the list the pane steps
+ *   through (default: this ref alone); `short` truncates the label for tight places
+ * @returns {JSX.Element}
+ */
 export function SourceRef({ ref_, refs, index, short = false }) {
   const { openSource } = useSource();
   if (!ref_) return <NotSourced />;
@@ -107,6 +122,7 @@ export function SourceRefs({ refs, max = 1, short = false }) {
   );
 }
 
+/** "Not sourced - not shown as fact" (REF-10). */
 export const NotSourced = () => <span className="source-ref not-sourced">{t("REF-10")}</span>;
 
 // ------------------------------------------------------------------------------------------------ the pane

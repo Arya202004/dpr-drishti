@@ -15,13 +15,17 @@
  * Moving the centre animates the camera along the road (app/motion.js tween; instant under reduced motion).
  * Everything drawn says where it comes from: widths from the TCS sheets, positions from the register; heights and
  * the FOB form are schematic and labelled so; ground outside the formation has no terrain data (RPV-09).
+ * Observations are called out at the placement the server computed (`o.chainage`) with the SourceRef that states it.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Link } from "../../app/components";
-import { chainage, metres } from "../../app/format";
+import { Ch, GradeMark, Link, ObsLink } from "../../app/components";
+import { chainage, chainageShort, metres } from "../../app/format";
+import { gradeOf } from "../../app/grades";
+import { t } from "../../app/i18n";
 import { tween } from "../../app/motion";
-import { GradeGlyph, ObsLink, RefLink, StateWords, Sym } from "./parts";
-import { STATE_SHORT, gradeOf, kind, obsHere } from "./model";
+import { PlacedRef, RefLink, StateWords, Sym } from "./parts";
+import { kind, obsHere, placedSpan } from "./model";
+import { stateShort } from "./strings";
 import { buildScene, sectionParts } from "./scene3d";
 import { project, render } from "./renderer3d";
 
@@ -79,6 +83,12 @@ function layout(items, W, H, boxW) {
   return [...place(left, 12), ...place(right, W - boxW - 12)];
 }
 
+/**
+ * The 3D view (see module header).
+ * @param {{data: object, ix: object, observations: object[], rid: string, sel?: string, centre: number, half: number,
+ *          vp: string, onSelect: Function, onOpen: Function}} props
+ * @returns {JSX.Element}
+ */
 export default function Road3DView({ data, ix, observations, rid, sel, centre, half, vp, onSelect, onOpen }) {
   const stage = useRef(null);
   const canvas = useRef(null);
@@ -90,7 +100,9 @@ export default function Road3DView({ data, ix, observations, rid, sel, centre, h
   const selS = sel ? ix.byId.get(sel) : null;
   const a = centre - half, b = centre + half;
   const here = obsHere(observations, data, a, b, built.sections);
-  const located = Object.entries(data.obs_ch || {}).filter(([, m]) => m >= a && m <= b).map(([id, m]) => ({ o: ix.obs.get(id), m })).filter(x => x.o);
+  const located = observations.map(o => ({ o, span: placedSpan(o) }))
+    .filter(x => x.span && x.span[1] >= a && x.span[0] <= b)
+    .map(x => ({ o: x.o, m: Math.max(a, Math.min(b, x.span[0])) }));
 
   // callouts: selection, ghosts, section change, PROW, formation, located observations, nearest structures
   const BOX = 250;
@@ -109,26 +121,26 @@ export default function Road3DView({ data, ix, observations, rid, sel, centre, h
   const diffs = selS ? selS.src.filter(x => x.facet === "proposed" && x.m != null && Math.abs(x.m - selS.m) > 2) : [];
   const cur = built.current;
   const curSec = cur ? sectionParts(data.sections?.[cur.tcs]) : null;
-  const usedSecs = built.sections.map(t => ({ t, ref: data.sections?.[t]?.ref })).filter(x => x.ref);
+  const usedSecs = built.sections.map(tcs => ({ t: tcs, ref: data.sections?.[tcs]?.ref })).filter(x => x.ref);
 
   return (
     <>
       <section className="cor-panel r3" aria-labelledby="r3-h">
         <div className="r3-head">
           <div>
-            <h2 id="r3-h" className="cor-h2 r3-title">What the proposed road looks like at {chainage(centre)}, and what sits within &plusmn;{half} m</h2>
+            <h2 id="r3-h" className="cor-h2 r3-title">{t("RPV-01", { ch: chainage(centre), half })}</h2>
             {selS && diffs.length ? (
-              <p className="r3-sub"><Sym state={selS.st} /> {selS.label} placed {metres(Math.abs(diffs[0].m - selS.m))} apart: {selS.src[0].doc} <b className="cor-ch">{chainage(selS.m).replace("Km ", "")}</b> {diffs[0].doc} <b className="cor-ch cor-ch--diff">{chainage(diffs[0].m).replace("Km ", "")}</b></p>
-            ) : <p className="r3-sub cor-meta">Proposed design, from the documents.</p>}
+              <p className="r3-sub"><Sym state={selS.st} /> {t("RPV-31", { label: selS.label, d: metres(Math.abs(diffs[0].m - selS.m)) })} {selS.src[0].doc} <Ch m={selS.m} strong /> {diffs[0].doc} <Ch m={diffs[0].m} strong className="ch--diff" /></p>
+            ) : <p className="r3-sub cor-meta">{t("RPV-02")}</p>}
           </div>
           <div className="r3-links">
-            <button type="button" className="btn btn-link" onClick={() => onOpen("line", centre)}>Line Diagram here</button>
-            <button type="button" className="btn btn-link" onClick={() => onOpen("map", centre)}>Map here</button>
+            <button type="button" className="btn btn-link" onClick={() => onOpen("line", centre)}>{t("RPV-20")}</button>
+            <button type="button" className="btn btn-link" onClick={() => onOpen("map", centre)}>{t("RPV-21")}</button>
           </div>
         </div>
         <div className="r3-stage" ref={stage}>
           <canvas ref={canvas} className="r3-canvas" role="img"
-            aria-label={`3D view of the proposed road from ${chainage(a)} to ${chainage(b)}: ${built.inWindow.length} structures, cross-section ${cur ? cur.tcs : "not stated"}. The callouts list the same items.`} />
+            aria-label={t("RPV-32", { a: chainage(a), b: chainage(b), n: built.inWindow.length, tcs: cur ? cur.tcs : t("LND-35") })} />
           <svg className="r3-leaders" width={w} height={h} aria-hidden="true">
             {callouts.map(x => {
               const ex = x.x < w / 2 ? x.x + BOX : x.x;
@@ -139,75 +151,76 @@ export default function Road3DView({ data, ix, observations, rid, sel, centre, h
           {callouts.map(x => <Callout key={x.id} x={x} box={BOX} data={data} rid={rid} onSelect={onSelect} />)}
         </div>
         <div className="r3-legend">
-          <span><i className="r3-sw r3-sw--cw" />Carriageway</span><span><i className="r3-sw r3-sw--ps" />Paved shoulder</span>
-          <span><i className="r3-sw r3-sw--es" />Earthen shoulder</span><span><i className="r3-sw r3-sw--fp" />Footpath-cum-drain</span>
-          <span><i className="r3-dash" />PROW line</span><span><i className="r3-ghost" />Position in another source</span>
+          <span><i className="r3-sw r3-sw--cw" />{t("RPV-06c")}</span><span><i className="r3-sw r3-sw--ps" />{t("RPV-06p")}</span>
+          <span><i className="r3-sw r3-sw--es" />{t("RPV-06e")}</span><span><i className="r3-sw r3-sw--fp" />{t("RPV-06f")}</span>
+          <span><i className="r3-dash" />{t("RPV-06w")}</span><span><i className="r3-ghost" />{t("RPV-06g")}</span>
           <span className="r3-legend__src">
-            Widths: {usedSecs.map((x, i) => <span key={x.t}>{i ? " " : ""}{x.t} <RefLink refs={data.refs} id={x.ref} /></span>)}
-            {" "}&middot; heights and FOB form schematic &middot; no terrain data
+            {t("RPV-22")} {usedSecs.map((x, i) => <span key={x.t}>{i ? " " : ""}{x.t} <RefLink refs={data.refs} id={x.ref} /></span>)}
+            {" "}&middot; {t("RPV-09")}
           </span>
         </div>
-        {built.notes.length ? <p className="cor-meta r3-notes">Not stated on the sheets, so not drawn: {built.notes.join("; ")}.</p> : null}
+        {built.notes.length ? <p className="cor-meta r3-notes">{t("RPV-23", { list: built.notes.join("; ") })}</p> : null}
       </section>
 
       <div className="r3-cards">
         <section className="cor-panel r3-card" aria-labelledby="r3-cu">
-          <h3 id="r3-cu" className="cor-h3">Close-up: {selS ? selS.label : "no structure selected"}{selS && kind(selS.st) === "diff" ? <span className="r3-cu-state"><Sym state={selS.st} /> {selS.d ? `${metres(selS.d)} between sources` : selS.al}</span> : null}</h3>
-          {selS && selS.m != null ? <CloseUp data={data} ix={ix} s={selS} height={250} /> : <p className="cor-meta">Select a structure on the Line Diagram, the map or in the list to see it close up.</p>}
+          <h3 id="r3-cu" className="cor-h3">{t("RPV-24", { label: selS ? selS.label : t("RPV-24n") })}{selS && kind(selS.st) === "diff" ? <span className="r3-cu-state"><Sym state={selS.st} /> {selS.d ? t("RPV-24b", { d: metres(selS.d) }) : selS.al}</span> : null}</h3>
+          {selS && selS.m != null ? <CloseUp data={data} ix={ix} s={selS} height={250} /> : <p className="cor-meta">{t("RPV-24s")}</p>}
         </section>
         <section className="cor-panel r3-card" aria-labelledby="r3-cs">
-          <h3 id="r3-cs" className="cor-h3">Cross-section {cur ? cur.tcs : ""} <span className="cor-meta">m</span>{cur && data.sections?.[cur.tcs] ? <span className="r3-card__ref"><RefLink refs={data.refs} id={data.sections[cur.tcs].ref} /></span> : null}</h3>
-          {cur ? <CrossSection band={cur} p={curSec} refs={data.refs} /> : <p className="cor-meta">No cross-section is stated at {chainage(centre)}.</p>}
+          <h3 id="r3-cs" className="cor-h3">{t("RPV-25", { tcs: cur ? cur.tcs : "" })} <span className="cor-meta">m</span>{cur && data.sections?.[cur.tcs] ? <span className="r3-card__ref"><RefLink refs={data.refs} id={data.sections[cur.tcs].ref} /></span> : null}</h3>
+          {cur ? <CrossSection band={cur} p={curSec} refs={data.refs} /> : <p className="cor-meta">{t("RPV-25n", { ch: chainage(centre) })}</p>}
         </section>
         <section className="cor-panel r3-card" aria-labelledby="r3-wi">
-          <h3 id="r3-wi" className="cor-h3">Within &plusmn;{half} m</h3>
+          <h3 id="r3-wi" className="cor-h3">{t("RPV-26", { half })}</h3>
           <table className="r3-list">
-            <caption className="visually-hidden">Structures and section changes within the window</caption>
+            <caption className="visually-hidden">{t("RPV-26c")}</caption>
             <tbody>
               {built.inWindow.map(s => (
                 <tr key={s.id} className={s.id === sel ? "is-sel" : ""}>
-                  <td className="cor-ch">{chainage(s.m).replace("Km ", "")}</td>
+                  <td><Ch m={s.m} /></td>
                   <td><button type="button" className="btn btn-link" onClick={() => onSelect(s)}>{s.label}</button></td>
                   <td><StateWords state={s.st} label={s.al} /></td>
                 </tr>
               ))}
               {built.anchors.filter(x => x.type === "change").map(x => (
                 <tr key={x.id}>
-                  <td className="cor-ch">{chainage(x.to.from_m).replace("Km ", "")}</td>
-                  <td>{x.from.tcs} to {x.to.tcs}</td>
+                  <td><Ch m={x.to.from_m} /></td>
+                  <td>{t("RPV-27", { a: x.from.tcs, b: x.to.tcs })}</td>
                   <td><RefLink refs={data.refs} id={x.to.ref} /></td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <h3 className="cor-h3 r3-obs-h">Observations here <span className="cor-meta">{here.length}</span></h3>
+          <h3 className="cor-h3 r3-obs-h">{t("RPV-28")} <span className="cor-meta">{here.length}</span></h3>
           {here.length ? (
             <ul className="r3-obs">
-              {here.map(o => <li key={o.id}><ObsLink rid={rid} o={o} glyph={false} /><GradeGlyph grade={gradeOf(o)} /><span className="r3-obs__t" title={o.title}>{o.title}</span></li>)}
+              {here.map(o => <li key={o.id}><ObsLink rid={rid} id={o.id} title={o.title} /><GradeMark grade={gradeOf(o)} bare /><span className="r3-obs__t" title={o.title}>{o.title}</span>{o.chainage ? <> <PlacedRef o={o} /></> : null}</li>)}
             </ul>
-          ) : <p className="cor-meta">No observation cites this stretch, its structures or its cross-section sheet.</p>}
+          ) : <p className="cor-meta">{t("RPV-28n")}</p>}
         </section>
       </div>
     </>
   );
 }
 
+/** One HTML callout of the 3D stage (structure, ghost position, section change, PROW / formation or observation). */
 function Callout({ x, box, data, rid, onSelect }) {
   const style = { left: x.x, top: x.y, width: box };
   if (x.type === "structure") {
     const s = x.s;
     return (
       <div className={`r3-call${x.selected ? " is-sel" : ""}`} style={style}>
-        <button type="button" className="r3-call__t" onClick={() => onSelect(s)}>{s.label} <span className="cor-ch">Km {chainage(s.m).replace("Km ", "")}</span></button>
-        <div className="r3-call__s">{kind(s.st) === "ok" ? "Sources agree" : <><Sym state={s.st} /> {s.d ? metres(s.d) : STATE_SHORT[s.st]}</>} &middot; <RefLink refs={data.refs} id={s.src[0]?.ref} short /></div>
+        <button type="button" className="r3-call__t" onClick={() => onSelect(s)}>{s.label} <Ch m={s.m} /></button>
+        <div className="r3-call__s">{kind(s.st) === "ok" ? t("RPV-29") : <><Sym state={s.st} /> {s.d ? metres(s.d) : stateShort(s.st)}</>} &middot; <RefLink refs={data.refs} id={s.src[0]?.ref} short /></div>
       </div>
     );
   }
   if (x.type === "ghost") {
     return (
       <div className="r3-call r3-call--ghost" style={style}>
-        <div className="r3-call__t">{x.src.doc}: Km <span className="cor-ch">{chainage(x.src.m).replace("Km ", "")}</span></div>
-        <div className="r3-call__s">{metres(Math.abs(x.src.m - x.s.m))} from {x.s.src[0].doc}</div>
+        <div className="r3-call__t">{x.src.doc}: <Ch m={x.src.m} /></div>
+        <div className="r3-call__s">{t("RPV-30", { d: metres(Math.abs(x.src.m - x.s.m)), doc: x.s.src[0].doc })}</div>
         <div className="r3-call__s"><RefLink refs={data.refs} id={x.src.ref} short /></div>
       </div>
     );
@@ -215,7 +228,7 @@ function Callout({ x, box, data, rid, onSelect }) {
   if (x.type === "change") {
     return (
       <div className="r3-call" style={style}>
-        <div className="r3-call__t">{x.from.tcs} | {x.to.tcs} <span className="cor-ch">Km {chainage(x.to.from_m).replace("Km ", "")}</span></div>
+        <div className="r3-call__t">{x.from.tcs} | {x.to.tcs} <Ch m={x.to.from_m} /></div>
         <div className="r3-call__s"><RefLink refs={data.refs} id={x.to.ref} short /></div>
       </div>
     );
@@ -227,7 +240,7 @@ function Callout({ x, box, data, rid, onSelect }) {
     if (!val) return null;
     return (
       <div className="r3-call" style={style}>
-        <div className="r3-call__t">{x.type === "prow" ? "PROW" : "Formation"} {val.toFixed(2)} m</div>
+        <div className="r3-call__t">{x.type === "prow" ? "PROW" : t("RPV-34")} {val.toFixed(2)} m</div>
         <div className="r3-call__s">{x.seg.band.tcs} &middot; <RefLink refs={data.refs} id={ref} short /></div>
       </div>
     );
@@ -235,14 +248,18 @@ function Callout({ x, box, data, rid, onSelect }) {
   if (x.type === "obs") {
     return (
       <div className="r3-call r3-call--obs" style={style}>
-        <GradeGlyph grade={gradeOf(x.o)} /> <Link to={`/reviews/${rid}/observations/${x.o.id}`}>{x.o.id}</Link> <span className="r3-call__ot" title={x.o.title}>{x.o.title}</span>
+        <GradeMark grade={gradeOf(x.o)} bare /> <Link to={`/reviews/${rid}/observations/${x.o.id}`}>{x.o.id}</Link> <PlacedRef o={x.o} /> <span className="r3-call__ot" title={x.o.title}>{x.o.title}</span>
       </div>
     );
   }
   return null;
 }
 
-/** The small oblique close-up of one structure (+/- 60 m), with its other-source ghost when there is one. */
+/**
+ * The small oblique close-up of one structure (+/- 60 m), with its other-source ghost when there is one.
+ * @param {{data: object, ix: object, s: object, height?: number}} props
+ * @returns {JSX.Element}
+ */
 export function CloseUp({ data, ix, s, height = 220 }) {
   const box = useRef(null);
   const canvas = useRef(null);
@@ -254,10 +271,10 @@ export function CloseUp({ data, ix, s, height = 220 }) {
   const tags = built.anchors.filter(x => (x.type === "structure" && x.selected) || x.type === "ghost").map(x => ({ ...x, p: project(built.scene, "oblique", w || 1, height, x.at) }));
   return (
     <div className="r3-closeup" ref={box} style={{ height }}>
-      <canvas ref={canvas} className="r3-canvas" role="img" aria-label={`Close-up of ${s.label} at ${chainage(s.m)}${tags.length > 1 ? ", with its position in another source dashed" : ""}.`} />
-      {tags.filter(t => t.p[2] > 0).map(t => (
-        <span key={t.id} className={`r3-tag${t.type === "ghost" ? " r3-tag--ghost" : ""}`} style={{ left: Math.min(Math.max(4, t.p[0] - 50), (w || 200) - 130), top: Math.max(4, t.p[1] - 46) }}>
-          {t.type === "ghost" ? `${t.src.doc} ${chainage(t.src.m).replace("Km ", "")}` : `${s.src[0]?.doc || ""} ${chainage(s.m).replace("Km ", "")}`}
+      <canvas ref={canvas} className="r3-canvas" role="img" aria-label={t(tags.length > 1 ? "RPV-33g" : "RPV-33", { label: s.label, ch: chainage(s.m) })} />
+      {tags.filter(tg => tg.p[2] > 0).map(tg => (
+        <span key={tg.id} className={`r3-tag${tg.type === "ghost" ? " r3-tag--ghost" : ""}`} style={{ left: Math.min(Math.max(4, tg.p[0] - 50), (w || 200) - 130), top: Math.max(4, tg.p[1] - 46) }}>
+          {tg.type === "ghost" ? `${tg.src.doc} ${chainageShort(tg.src.m)}` : `${s.src[0]?.doc || ""} ${chainageShort(s.m)}`}
         </span>
       ))}
     </div>
@@ -267,8 +284,8 @@ export function CloseUp({ data, ix, s, height = 220 }) {
 /** Cross-section at the centre, to scale across, with each width and its source (RPV-05..08). */
 function CrossSection({ band, p, refs }) {
   const W = 380, H = 150;
-  const parts = [...p.half, ...(p.median ? [{ key: "median", w: p.median, label: "Median", kind: "median", ref: p.medianRef }] : []), ...p.half.slice().reverse()];
-  const drawn = parts.reduce((t, x) => t + x.w, 0);
+  const parts = [...p.half, ...(p.median ? [{ key: "median", w: p.median, label: t("RPV-06m"), kind: "median", ref: p.medianRef }] : []), ...p.half.slice().reverse()];
+  const drawn = parts.reduce((sum, x) => sum + x.w, 0);
   const span = Math.max(p.prow || drawn, drawn) + 4;
   const k = (W - 20) / span;
   const x0 = W / 2 - (drawn * k) / 2;
@@ -294,13 +311,13 @@ function CrossSection({ band, p, refs }) {
           x += e.w * k;
           return [r, label];
         })}
-        {p.formation ? <text className="r3-xs__f" x={W / 2} y={H - 10} textAnchor="middle">Formation {p.formation.toFixed(2)}</text> : null}
+        {p.formation ? <text className="r3-xs__f" x={W / 2} y={H - 10} textAnchor="middle">{t("RPV-34")} {p.formation.toFixed(2)}</text> : null}
       </svg>
       <p className="cor-meta r3-xs__note">
         {band.tcs}: {band.description}. <RefLink refs={refs} id={band.ref} />
-        {p.formation && Math.abs(drawn - outside - p.formation) > 0.01 ? <> Widths drawn add to {(drawn - outside).toFixed(2)} m; the sheet states formation {p.formation.toFixed(2)} m.</> : null}
-        {outside ? <> Plus {(outside / 2).toFixed(2)} m footpath-cum-drain each side, {(drawn).toFixed(2)} m in all.</> : null}
-        {p.missing.length ? <> Not stated: {p.missing.join(", ").toLowerCase()}.</> : null}
+        {p.formation && Math.abs(drawn - outside - p.formation) > 0.01 ? <> {t("RPV-07", { a: (drawn - outside).toFixed(2), b: p.formation.toFixed(2) })}</> : null}
+        {outside ? <> {t("RPV-07f", { w: (outside / 2).toFixed(2), all: drawn.toFixed(2) })}</> : null}
+        {p.missing.length ? <> {t("RPV-08", { list: p.missing.join(", ").toLowerCase() })}</> : null}
       </p>
     </div>
   );

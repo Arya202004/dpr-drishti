@@ -13,13 +13,19 @@
  */
 import { useEffect, useState } from "react";
 import { api } from "../../app/api";
-import { Link, Skeleton } from "../../app/components";
+import { Link, Segmented, Skeleton } from "../../app/components";
 import { chainage, chainageRange } from "../../app/format";
-import { RefLink, Segmented } from "./parts";
+import { t } from "../../app/i18n";
+import { RefLink } from "./parts";
 import { sheetsAt } from "./model";
 
-const SET_WORDS = { PnP: "Plan and profile (PnP)", RFD: "Road furniture (RFD)" };
+const SET_IDS = { PnP: "SHT-02p", RFD: "SHT-02r" };
 
+/**
+ * Sheet view of the corridor.
+ * @param {{data: object, ch?: number, rid: string, onCursor: (m: number, opts?: object) => void}} props
+ * @returns {JSX.Element}
+ */
 export default function SheetView({ data, ch, rid, onCursor }) {
   const sets = Object.keys(data.sheets || {}).filter(k => (data.sheets[k] || []).length);
   const [set, setSet] = useState(sets[0] || null);
@@ -40,7 +46,7 @@ export default function SheetView({ data, ch, rid, onCursor }) {
     return () => { live = false; if (url) URL.revokeObjectURL(url); };
   }, [sheet?.doc_id, sheet?.page]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!sets.length) return <div className="cor-empty">No drawing sheets with a chainage range in their title block were read for this review.</div>;
+  if (!sets.length) return <div className="cor-empty">{t("SHT-20")}</div>;
   const idx = sheet ? sheets.indexOf(sheet) : -1;
   const before = sheets.filter(s => s.to_m < m).slice(-1)[0];
   const after = sheets.find(s => s.from_m > m);
@@ -51,23 +57,23 @@ export default function SheetView({ data, ch, rid, onCursor }) {
     <div className="sv">
       <div className="sv-bar">
         <h3 className="cor-h3">
-          {sheet ? <>Sheet covering {chainage(m)}: {set} sheet {sheet.sheet_no || "-"} (page {sheet.page})</> : <>No sheet of {set} covers {chainage(m)}</>}
+          {sheet ? t("SHT-01", { ch: chainage(m), set, no: sheet.sheet_no || "-", page: sheet.page }) : t("SHT-03", { set, ch: chainage(m) })}
         </h3>
-        {sets.length > 1 ? <Segmented label="Drawing set" size="sm" value={set} onChange={setSet} items={sets.map(k => ({ id: k, label: SET_WORDS[k] || k }))} /> : null}
+        {sets.length > 1 ? <Segmented label={t("SHT-02")} size="sm" value={set} onChange={setSet} items={sets.map(k => ({ id: k, label: SET_IDS[k] ? t(SET_IDS[k]) : k }))} /> : null}
       </div>
       {sheet ? (
         <>
           <div className="sv-meta cor-meta">
-            Title block: {chainageRange(sheet.from_m, sheet.to_m)} <RefLink refs={data.refs} id={sheet.ref} />
-            {covering.length > 1 ? <> &middot; {covering.length - 1} more sheet{covering.length > 2 ? "s" : ""} also cover this chainage</> : null}
-            {x == null ? <> &middot; position on sheet not calibrated, so no line is drawn</> : <> &middot; the vertical line is placed on the sheet's chainage axis</>}
+            {t("SHT-21", { range: chainageRange(sheet.from_m, sheet.to_m) })} <RefLink refs={data.refs} id={sheet.ref} />
+            {covering.length > 1 ? <> &middot; {t("SHT-22", { n: covering.length - 1 })}</> : null}
+            {x == null ? <> &middot; {t("SHT-23")}</> : <> &middot; {t("SHT-23c")}</>}
           </div>
           <div className="sv-page">
             {img.loading ? <Skeleton h={480} /> : null}
             {img.error ? <div className="cor-empty">{img.error}</div> : null}
             {img.src ? (
               <div className="sv-img">
-                <img src={img.src} alt={`${set} page ${sheet.page}, ${chainageRange(sheet.from_m, sheet.to_m)}${x != null ? `, with a vertical line at ${chainage(m)}` : ""}.`} />
+                <img src={img.src} alt={t(x != null ? "SHT-26l" : "SHT-26", { set, page: sheet.page, range: chainageRange(sheet.from_m, sheet.to_m), ch: chainage(m) })} />
                 {x != null && x > 0 && x < 1 ? (
                   <div className="sv-line" style={{ left: `${x * 100}%` }}><span>{chainage(m)}</span></div>
                 ) : null}
@@ -75,16 +81,16 @@ export default function SheetView({ data, ch, rid, onCursor }) {
             ) : null}
           </div>
           <div className="sv-nav">
-            {idx > 0 ? <button type="button" className="btn btn-link" onClick={() => go(sheets[idx - 1])}>Previous sheet (page {sheets[idx - 1].page})</button> : <span />}
-            <Link to={`/reviews/${rid}/documents/${sheet.doc_id}/p/${sheet.page}`}>Open in Documents</Link>
-            {idx < sheets.length - 1 ? <button type="button" className="btn btn-link" onClick={() => go(sheets[idx + 1])}>Next sheet (page {sheets[idx + 1].page})</button> : <span />}
+            {idx > 0 ? <button type="button" className="btn btn-link" onClick={() => go(sheets[idx - 1])}>{t("SHT-24", { page: sheets[idx - 1].page })}</button> : <span />}
+            <Link to={`/reviews/${rid}/documents/${sheet.doc_id}/p/${sheet.page}`}>{t("SHT-25")}</Link>
+            {idx < sheets.length - 1 ? <button type="button" className="btn btn-link" onClick={() => go(sheets[idx + 1])}>{t("SHT-24n", { page: sheets[idx + 1].page })}</button> : <span />}
           </div>
         </>
       ) : (
         <p className="cor-meta">
-          Nearest sheets: {before ? <button type="button" className="btn btn-link" onClick={() => go(before)}>page {before.page} ({chainageRange(before.from_m, before.to_m)})</button> : "none before"}
-          {" and "}
-          {after ? <button type="button" className="btn btn-link" onClick={() => go(after)}>page {after.page} ({chainageRange(after.from_m, after.to_m)})</button> : "none after"}.
+          {t("SHT-03n")} {before ? <button type="button" className="btn btn-link" onClick={() => go(before)}>{t("SHT-03x", { page: before.page, range: chainageRange(before.from_m, before.to_m) })}</button> : t("SHT-03b")}
+          {` ${t("REG-47")} `}
+          {after ? <button type="button" className="btn btn-link" onClick={() => go(after)}>{t("SHT-03x", { page: after.page, range: chainageRange(after.from_m, after.to_m) })}</button> : t("SHT-03a")}.
         </p>
       )}
     </div>

@@ -1,1 +1,0 @@
-import{b as t,i as e,z as i}from"./chunk-7AK6CY2W.js";var o=t(e());function s({review:r}){return(0,o.jsxs)(i,{title:"Register",children:["This section of ",r.short_title," is being built."]})}export{s as default};

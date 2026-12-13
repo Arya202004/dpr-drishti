@@ -1,1 +1,0 @@
-import{b as t,i as o,z as i}from"./chunk-7AK6CY2W.js";var r=t(o());function f({review:e}){return(0,r.jsxs)(i,{title:"Corridor",children:["This section of ",e.short_title," is being built."]})}export{f as default};

@@ -30,10 +30,11 @@ Public functions used by :mod:`server.api.reviews`:
 from __future__ import annotations
 
 import datetime as _dt
+import re
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import dataset, fmt, grading, roles, severity, sourceref, trail
+from . import dataset, fmt, grading, provenance, roles, severity, sourceref, trail
 from .roles import PermissionDenied
 
 #: Engine checks that report coverage (pages that could not be read), not defects (SEVERITY_FRAMEWORK 2.7).
@@ -174,6 +175,8 @@ def adapt(run: Dict[str, Any]) -> Dict[str, Any]:
                 "chainage": None,
                 "source": "engine",
                 "check": f.get("check"),
+                "needs_officer_check": "needs-officer-check" in (f.get("tags") or []),
+                "officer_check_reason": _check_reason(f),
                 "language_model": bool(f.get("ai_observation")),
                 "ai_wording": {"observation": f.get("ai_observation"), "action": f.get("ai_action")} if f.get("ai_observation") else None,
             }
@@ -461,12 +464,23 @@ def _status(s: Dict[str, Any], level: int) -> Dict[str, Any]:
     return out
 
 
+def _check_reason(f: Dict[str, Any]) -> str:
+    """Why an engine finding needs an officer's check: the stored reason, or (older runs) the sentence after "Needs officer check:"."""
+    if "needs-officer-check" not in (f.get("tags") or []):
+        return ""
+    if f.get("weak_reason"):
+        return str(f["weak_reason"])
+    m = re.search(r"Needs officer check: (.*)$", str(f.get("description", "")), re.S)
+    return m.group(1).strip() if m else ""
+
+
 def observation_view(run: Dict[str, Any], o: Dict[str, Any], s: Optional[Dict[str, Any]], level: int) -> Dict[str, Any]:
     """Observation as served to the interface (list row and detail share this shape)."""
     s = s or _blank()
     return {
         **{k: v for k, v in o.items() if k not in ("grade",)},
         "number": o["id"],
+        "provenance": provenance.view(o),
         "grade": severity.grade_view(o, s.get("officer_grade")),
         "status": _status(s, level),
         "decisions": {str(k): {"what": v["what"], "by": v.get("who"), "at": trail.fmt_ist(v["at_utc"]), "why": v.get("why")} for k, v in s["decisions"].items() if k},

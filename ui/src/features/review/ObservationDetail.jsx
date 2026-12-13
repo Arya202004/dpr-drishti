@@ -31,7 +31,7 @@ import { navigate, setQuery } from "../../app/router";
 import { distinctRefs, filterLabel, firstSentence, reasonLabel } from "./model";
 import { ObservationForm } from "./ObservationForms";
 import { useRoles } from "../../app/useRoles";
-import { Disclosure, Evidence } from "./parts";
+import { Disclosure, Evidence, ProvenanceChips } from "./parts";
 import { SourceCrop, SourcePane } from "./SourcePane";
 import { prefetchObservation, useObservationDetail } from "./useReviewData";
 import { useWindowed } from "../../app/useWindowed";
@@ -178,7 +178,7 @@ export default function ObservationDetail({ review, list, filter, obs, route, re
   const decisions = history ? history.filter(e => e.decision || e.what === "proposed" || e.what === "comment") : [];
   const lastDecision = decisions[decisions.length - 1];
   const og = obs.grade.officer;
-  const label = filterLabel(filter, review.documents);
+  const label = filterLabel(filter, review.documents, k => t({ reference: "PRV-07", machine: "PRV-08", officer: "PRV-09", check: "PRV-03" }[k] || "PRV-07"));
   const ref = obs.refs[srcIndex];
 
   return (
@@ -203,7 +203,7 @@ export default function ObservationDetail({ review, list, filter, obs, route, re
           <span>{pos >= 0 ? t("OBD-03", { i: pos + 1, n: list.length }) : ""}</span>
         </div>
         <div className="od__idline">
-          <strong>{obs.id}</strong><span className="rv-sep">·</span><GradeMark grade={obs.grade.display} /><span className="rv-sep">·</span><span>{obs.category}</span>
+          <strong>{obs.id}</strong><span className="rv-sep">·</span><GradeMark grade={obs.grade.display} /><span className="rv-sep">·</span><span>{obs.category}</span><span className="rv-sep">·</span><ProvenanceChips obs={obs} />
           <span className="od__step">
             {pos >= 0 ? <em>{t("OBD-03", { i: pos + 1, n: list.length })}</em> : null}
             <span aria-hidden="true">‹</span><button type="button" onClick={() => go(prev)} disabled={!prev} aria-label={t("OBD-28p")}>K</button>
@@ -211,6 +211,7 @@ export default function ObservationDetail({ review, list, filter, obs, route, re
           </span>
         </div>
         <h2 id="od-title" className="od__title">{obs.title.split(": ")[0]}</h2>
+        {obs.provenance && obs.provenance.needs_check && obs.provenance.reason ? <p className="prv__why"><strong>{t("PRV-06")}:</strong> {obs.provenance.reason}</p> : null}
         <p className="od__merged">
           <span>{t("OBD-03q", { k: verified, n: obs.refs.length })}</span>
         </p>

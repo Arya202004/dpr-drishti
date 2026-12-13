@@ -24,7 +24,7 @@ from server.showcase import build_summary, links
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ALLOWED_KEYS = {
-    "schema", "generated_from", "data_build",
+    "schema", "generated_from", "data_build", "provenance",
     "product", "product.name", "product.version", "product.purpose",
     "sample", "sample.id", "sample.title", "sample.extent", "sample.length_km", "sample.total_project_cost_cr",
     "counts", "counts.observations", "counts.by_grade", "counts.by_grade.Critical", "counts.by_grade.Major", "counts.by_grade.Minor",
@@ -229,7 +229,7 @@ def test_guide_has_the_structured_headings_in_order(anon_client):
     heads = [(t, h.strip()) for t, h in p.heads]
     assert [h for t, h in heads if t == "h1"] == ["DPR Drishti: evaluator guide (plain text)"]
     h2 = [h for t, h in heads if t == "h2"]
-    assert h2 == ["What it is", "Start here", "The four levels", "NH-753B Sagbara-Netrang - Draft DPR R1: results", "Go to a screen",
+    assert h2 == ["What it is", "Start here", "The four levels", "NH-753B Sagbara-Netrang - Draft DPR R1: results", "Where the results come from", "Go to a screen",
                   "How to verify", "Limits", "Also submitted", "For machines"]
 
 

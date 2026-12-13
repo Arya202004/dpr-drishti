@@ -29,7 +29,7 @@ import { navigate, setQuery } from "../../app/router";
 import { chainageShort } from "../../app/format";
 import { GRADES } from "../../app/grades";
 import ObservationDetail from "./ObservationDetail";
-import { STATUS_KEYS, filterLabel, filterObservations, filterQuery, readFilter, sortObservations } from "./model";
+import { ORIGIN_IDS, STATUS_KEYS, filterLabel, filterObservations, filterQuery, originKeys, readFilter, sortObservations } from "./model";
 import { useWindowed } from "../../app/useWindowed";
 
 const ROW_H = 32;
@@ -68,7 +68,8 @@ function ObservationList({ review, list, filter, route, reload, lens }) {
   const total = review.counts.observations;
 
   const apply = patch => reorder(body.current, () => setQuery(filterQuery({ ...filter, ...patch })));
-  const add = (key, v) => { if (v && !filter[key].includes(v)) apply({ [key]: [...filter[key], v] }); };
+  const add = (key, v) => { if (v && !(filter[key] || []).includes(v)) apply({ [key]: [...(filter[key] || []), v] }); };
+  const originWord = k => t(ORIGIN_IDS[k] || "PRV-07");
   const open = (o, e) => {
     if (e && e.target.closest("button, input, a")) return;
     navigate(`/reviews/${review.id}/observations/${encodeURIComponent(o.id)}${window.location.search}`);
@@ -102,7 +103,8 @@ function ObservationList({ review, list, filter, route, reload, lens }) {
   };
 
   const chips = [["grade", filter.grade.join(", ")], ["status", filter.status.map(s => STATUS_WORDS[s] || s).join(", ")], ["category", filter.category.join(", ")],
-    ["doc", filter.doc.map(d => (review.documents.find(x => x.id === d) || {}).label || d).join(", ")], ["volume", filter.volume ? `${filter.volume} volume` : ""]].filter(([, v]) => v);
+    ["doc", filter.doc.map(d => (review.documents.find(x => x.id === d) || {}).label || d).join(", ")], ["origin", (filter.origin || []).map(originWord).join(", ")], ["volume", filter.volume ? `${filter.volume} volume` : ""]].filter(([, v]) => v);
+  const originOptions = [...new Set(review.observations.flatMap(originKeys))].map(k => [k, originWord(k)]);
   const cats = Object.keys(review.counts.by_category || {}).sort();
 
   return (
@@ -112,10 +114,11 @@ function ObservationList({ review, list, filter, route, reload, lens }) {
         <FilterSelect label={t("OBL-04")} options={STATUS_KEYS.map(s => [s, STATUS_WORDS[s]])} onPick={v => add("status", v)} />
         <FilterSelect label={t("OBL-05")} options={cats.map(c => [c, c])} onPick={v => add("category", v)} />
         <FilterSelect label={t("OBL-06")} options={review.documents.map(d => [d.id, d.label])} onPick={v => add("doc", v)} />
+        {originOptions.length ? <FilterSelect label={t("PRV-05")} options={originOptions} onPick={v => add("origin", v)} /> : null}
         {chips.map(([k, v]) => (
           <span key={k} className="rv-chip">{v}<button type="button" aria-label={t("OBL-08", { f: v })} onClick={() => apply(k === "volume" ? { volume: "" } : { [k]: [] })}>×</button></span>
         ))}
-        {chips.length > 1 ? <button type="button" className="rv-link" style={{ fontSize: "var(--fs-13)" }} onClick={() => apply({ grade: [], status: [], category: [], doc: [], volume: "" })}>{t("OBL-09")}</button> : null}
+        {chips.length > 1 ? <button type="button" className="rv-link" style={{ fontSize: "var(--fs-13)" }} onClick={() => apply({ grade: [], status: [], category: [], doc: [], origin: [], volume: "" })}>{t("OBL-09")}</button> : null}
         <span className="ol__count" aria-live="polite"><em>{list.length}</em> of {total}<span className="rv-sep">·</span>{t("OBL-02s")}</span>
       </div>
 
@@ -133,7 +136,7 @@ function ObservationList({ review, list, filter, route, reload, lens }) {
 
       <div className="ol__frame">
         <table className="ol__table" ref={table} aria-rowcount={list.length}>
-          <caption className="visually-hidden">{total} observations on this review (all documents, all grades). Showing {list.length}{filter && filterLabel(filter, review.documents) ? `: ${filterLabel(filter, review.documents)}` : ""}.</caption>
+          <caption className="visually-hidden">{total} observations on this review (all documents, all grades). Showing {list.length}{filter && filterLabel(filter, review.documents, originWord) ? `: ${filterLabel(filter, review.documents, originWord)}` : ""}.</caption>
           <colgroup>
             {selectable ? <col style={{ width: 40 }} /> : null}
             <col style={{ width: 60 }} /><col style={{ width: 104 }} /><col /><col style={{ width: 80 }} /><col style={{ width: 200 }} /><col style={{ width: 150 }} /><col style={{ width: 100 }} />
@@ -172,8 +175,8 @@ function ObservationList({ review, list, filter, route, reload, lens }) {
           </tbody>
         </table>
         {!list.length ? (
-          <EmptyState title={filter.status.includes("to_decide") && !filter.grade.length && review.counts.to_decide === 0 ? t("EMP-12") : t("EMP-10", { filters: filterLabel(filter, review.documents) })}
-            action={<button type="button" className="rv-link" onClick={() => apply({ grade: [], status: [], category: [], doc: [], volume: "" })}>{t("OBL-09")}</button>} />
+          <EmptyState title={filter.status.includes("to_decide") && !filter.grade.length && review.counts.to_decide === 0 ? t("EMP-12") : t("EMP-10", { filters: filterLabel(filter, review.documents, originWord) })}
+            action={<button type="button" className="rv-link" onClick={() => apply({ grade: [], status: [], category: [], doc: [], origin: [], volume: "" })}>{t("OBL-09")}</button>} />
         ) : null}
       </div>
       {lens.mode !== "read" ? <p className="ol__keys">{t("OBL-24")}</p> : null}

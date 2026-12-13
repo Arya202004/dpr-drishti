@@ -365,3 +365,9 @@
 }
 .rh__basis { color: var(--muted); font-size: var(--fs-12); margin-left: 6px; }
 @media (max-width: 767px), (pointer: coarse) { .ol__table input[type="checkbox"] { width: 24px; height: 24px; } }
+
+/* provenance chips (observation detail header): text chips, one line, no icon-only meaning */
+.prv { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.prv__chip { display: inline-block; border: 1px solid var(--line); border-radius: 3px; padding: 0 8px; font-size: var(--fs-13); line-height: 22px; background: var(--surface); color: var(--ink-2); }
+.prv__chip--check { border-color: var(--ink-2); font-weight: 600; }
+.prv__why { margin: 4px 0 0; font-size: var(--fs-13); color: var(--ink-2); }

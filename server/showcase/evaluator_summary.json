@@ -169,6 +169,7 @@
     "text_guide": "/guide",
     "llms_txt": "/llms.txt"
   },
+  "provenance": "Reference analysis, prepared offline with AI assistance and checked against the source pages; for officer review.",
   "how_to_verify": [
     "Open an observation.",
     "Select a reference that reads \"Document, page N\".",
@@ -178,7 +179,7 @@
     "24 checks were not run; the list is on the Overview, under Coverage of the checks.",
     "Grades are indicative; the officer decides.",
     "Sign-in is a demonstration; it checks no password.",
-    "The NH-753B analysis is analyst-verified and saved; AI is used live only for uploaded files.",
+    "The NH-753B result is a saved reference analysis; the rule engine runs live only on uploaded files, and its findings are marked as machine findings.",
     "Sanction is not decided in Drishti; it is recorded as an external outcome."
   ]
 }

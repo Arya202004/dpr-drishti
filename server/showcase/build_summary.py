@@ -27,7 +27,7 @@ import re
 import sys
 from typing import Any, Dict, Iterable, List
 
-from .. import roles
+from .. import provenance, roles
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
@@ -49,7 +49,7 @@ LIMITS = [
     "{nc} checks were not run; the list is on the Overview, under Coverage of the checks.",
     "Grades are indicative; the officer decides.",
     "Sign-in is a demonstration; it checks no password.",
-    "The NH-753B analysis is analyst-verified and saved; AI is used live only for uploaded files.",
+    "The NH-753B result is a saved reference analysis; the rule engine runs live only on uploaded files, and its findings are marked as machine findings.",
     "Sanction is not decided in Drishti; it is recorded as an external outcome.",
 ]
 
@@ -136,6 +136,7 @@ def build(src: Dict[str, Any] | None = None) -> Dict[str, Any]:
             "text_guide": "/guide",
             "llms_txt": "/llms.txt",
         },
+        "provenance": provenance.FULL,
         "how_to_verify": VERIFY,
         "limits": [s.format(nc=nc) for s in LIMITS],
     }

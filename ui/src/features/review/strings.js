@@ -58,6 +58,16 @@ const S = {
   // ---- B4 list
   "OBL-02s": { en: "by grade, then chainage", hi: "श्रेणी, फिर चेनेज अनुसार" },
   "OBL-03": { en: "Grade", hi: "श्रेणी" },
+  // ---- provenance chips (owner wording; the full sentence is in Help, /guide and the export notes, not on screens)
+  "PRV-01": { en: "Reference analysis, for officer review", hi: "संदर्भ विश्लेषण, अधिकारी की समीक्षा हेतु" },
+  "PRV-02": { en: "Machine finding, for officer review", hi: "मशीन निष्कर्ष, अधिकारी की समीक्षा हेतु" },
+  "PRV-03": { en: "Needs officer check", hi: "अधिकारी की जाँच आवश्यक" },
+  "PRV-04": { en: "Officer observation", hi: "अधिकारी की टिप्पणी" },
+  "PRV-05": { en: "Origin", hi: "स्रोत प्रकार" },
+  "PRV-06": { en: "Why an officer should check", hi: "अधिकारी को क्यों जाँचना चाहिए" },
+  "PRV-07": { en: "Reference analysis", hi: "संदर्भ विश्लेषण" },
+  "PRV-08": { en: "Machine finding", hi: "मशीन निष्कर्ष" },
+  "PRV-09": { en: "Officer observation", hi: "अधिकारी की टिप्पणी" },
   "OBL-04": { en: "Status", hi: "स्थिति" },
   "OBL-05": { en: "Category", hi: "वर्ग" },
   "OBL-06": { en: "Document", hi: "दस्तावेज़" },

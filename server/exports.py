@@ -20,7 +20,7 @@ import openpyxl
 from openpyxl.styles import Font
 from openpyxl.utils import get_column_letter
 
-from . import fmt, reviews, trail
+from . import fmt, provenance, reviews, trail
 from .corridor import geo
 from .printing import _chainage, _decisions, sourceref_label
 
@@ -50,6 +50,7 @@ def _about(wb: Any, run: Dict[str, Any], what: str, rows: int, actor_name: str) 
     _sheet(ws, ["Item", "Value"], [
         ["File", what], ["Review", v.get("title", run["id"])], ["Stage", f"{v.get('stage_label', '')} {v.get('revision', '')}".strip()],
         ["Rows", rows], ["Exported by", actor_name], ["Exported at", trail.fmt_ist(trail.iso_utc(trail.now_utc()))],
+        ["Provenance", provenance.note(v)],
         ["Grades", "Computed by Drishti's draft grading rules, not NHAI policy. The basis of every grade is provisional."],
         ["Page numbers", "PDF pages."],
     ], (18, 90))
@@ -59,6 +60,11 @@ def _bytes(wb: Any) -> bytes:
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()
+
+
+def _origin(o: Dict[str, Any]) -> str:
+    """Origin column text: the short chip, and the officer-check mark when the engine asks for it."""
+    return provenance.label(o) + ("; " + provenance.CHECK_CHIP if o.get("needs_officer_check") else "")
 
 
 def observations_xlsx(run: Dict[str, Any], actor_name: str) -> bytes:
@@ -74,9 +80,10 @@ def observations_xlsx(run: Dict[str, Any], actor_name: str) -> bytes:
         rows.append([o["number"], o["grade"]["display"], "Provisional" if o["grade"]["provisional"] else "", o["title"], o.get("category", ""), _chainage(o),
                      first.get("doc_title") or first.get("doc_label") or "No source", first.get("page") or "",
                      "; ".join(dict.fromkeys(r.get("label") or sourceref_label(r) for r in refs)) or "No source",
-                     o["status"]["label"], _decisions(o), (o.get("requirement") or {}).get("text", ""), o.get("action", "")])
+                     o["status"]["label"], _decisions(o), (o.get("requirement") or {}).get("text", ""), o.get("action", ""),
+                     _origin(o), first.get("value") or "", first.get("quote") or ""])
     _sheet(ws, ["No.", "Grade", "Grade note", "Observation", "Check", "Design chainage", "Document", "Page", "All sources", "Status", "Decision by level",
-                "Requirement", "Action"], rows, (8, 10, 12, 70, 18, 22, 34, 7, 40, 18, 40, 40, 40))
+                "Requirement", "Action", "Origin", "Value extracted", "Quote"], rows, (8, 10, 12, 70, 18, 22, 34, 7, 40, 18, 40, 40, 40, 36, 24, 50))
     _about(wb, run, "Observation list", len(rows), actor_name)
     return _bytes(wb)
 
@@ -135,7 +142,7 @@ def corridor_items(run: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], int]:
         pos = geo.locate(ax, c.get("design_m")) if c else None
         srcs = list(dict.fromkeys(r.get("label") or sourceref_label(r) for r in o.get("refs") or []))
         if pos and srcs:
-            items.append({"name": f"{o['number']} ({o['grade']['display']})", "desc": f"{o['title']} Source: " + "; ".join(srcs), "pos": pos})
+            items.append({"name": f"{o['number']} ({o['grade']['display']})", "desc": f"{o['title']} Source: " + "; ".join(srcs) + f". {provenance.label(o)}.", "pos": pos})
         elif c:
             left += 1
     return items, left
@@ -145,7 +152,8 @@ def corridor_kmz(run: Dict[str, Any]) -> bytes:
     """Corridor KMZ (``doc.kml`` inside a zip) with the sourced and positioned items only."""
     items, left = corridor_items(run)
     v = reviews.adapt(run)
-    desc = f"{len(items)} items with a source and a position on the alignment. {left} left out for lack of a source or a position."
+    desc = (f"{len(items)} items with a source and a position on the alignment. {left} left out for lack of a source or a position. "
+            + provenance.note(v))
     kml = ('<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>'
            f"<name>{escape(str(v.get('title', run['id'])))}</name><description>{escape(desc)}</description>"
            + "".join(_placemark(i["name"], i["desc"], i["pos"]["lat"], i["pos"]["lon"]) for i in items) + "</Document></kml>")

@@ -13,6 +13,7 @@
  *   useFocusOnMount(ref)                           moves focus into an inline form when it opens
  */
 import { useEffect } from "react";
+import { t } from "../../app/i18n";
 import { evidenceParts } from "./model";
 
 /** A document value with its figures set in bold (mockup: "only the key values are in bold tabular figures"). */
@@ -62,4 +63,20 @@ export function ReasonSelect({ codes, value, onChange, id, placeholder = "Select
 /** Focus the first control inside `ref` once (an inline form that just opened). */
 export function useFocusOnMount(ref) {
   useEffect(() => { ref.current?.querySelector("select, textarea, input, button")?.focus(); }, [ref]);
+}
+
+/**
+ * The origin chip of an observation: "Reference analysis, for officer review", "Machine finding, for officer review" or "Officer
+ * observation" (PRV-01, PRV-02, PRV-04); a finding the engine is unsure of gets a second chip, "Needs officer check" (PRV-03).
+ * Chips only; the explanation is in Help, /guide and the export notes.
+ */
+export function ProvenanceChips({ obs }) {
+  const p = obs.provenance || { kind: "reference" };
+  const id = { reference: "PRV-01", machine: "PRV-02", officer: "PRV-04" }[p.kind] || "PRV-01";
+  return (
+    <span className="prv" data-origin={p.kind}>
+      <span className="prv__chip">{t(id)}</span>
+      {p.needs_check ? <span className="prv__chip prv__chip--check">{t("PRV-03")}</span> : null}
+    </span>
+  );
 }

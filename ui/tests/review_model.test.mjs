@@ -20,17 +20,17 @@ const obs = (id, grade, code = "to_decide", extra = {}) => ({
 test("readFilter applies the lens default only when the URL names no filter", () => {
   assert.deepEqual(readFilter({}, { status: "to_decide" }).status, ["to_decide"]);
   assert.deepEqual(readFilter({ all: "1" }, { status: "to_decide" }).status, []);
-  assert.deepEqual(readFilter({ g: "Critical,Major" }, { status: "to_decide" }), { grade: ["Critical", "Major"], status: [], category: [], doc: [], volume: "" });
+  assert.deepEqual(readFilter({ g: "Critical,Major" }, { status: "to_decide" }), { grade: ["Critical", "Major"], status: [], category: [], doc: [], origin: [], volume: "" });
   assert.equal(readFilter({}, { volume: "environment" }).volume, "environment");
 });
 
 test("filterQuery round-trips and marks an empty filter with all=1", () => {
-  const f = { grade: ["Minor"], status: [], category: [], doc: ["d_boq"], volume: "" };
+  const f = { grade: ["Minor"], status: [], category: [], doc: ["d_boq"], origin: [], volume: "" };
   const q = filterQuery(f);
   assert.equal(q.g, "Minor");
   assert.equal(q.all, null);
   assert.deepEqual(readFilter(Object.fromEntries(Object.entries(q).filter(([, v]) => v != null))), f);
-  assert.equal(filterQuery({ grade: [], status: [], category: [], doc: [], volume: "" }).all, "1");
+  assert.equal(filterQuery({ grade: [], status: [], category: [], doc: [], origin: [], volume: "" }).all, "1");
 });
 
 test("filters combine fields with AND and values with OR; proposed and regraded are extra keys", () => {
@@ -40,11 +40,11 @@ test("filters combine fields with AND and values with OR; proposed and regraded 
     obs("F-03", "Minor", "to_decide", { status: { code: "to_decide", proposal: { label: "Proposed" } }, volumes: ["environment"] }),
   ];
   assert.deepEqual(statusKeys(list[1]), ["accepted", "regraded"]);
-  const f = { grade: [], status: ["proposed", "regraded"], category: [], doc: [], volume: "" };
+  const f = { grade: [], status: ["proposed", "regraded"], category: [], doc: [], origin: [], volume: "" };
   assert.deepEqual(filterObservations(list, f).map(o => o.id), ["F-02", "F-03"]);
   assert.deepEqual(filterObservations(list, { ...f, status: [], volume: "environment" }).map(o => o.id), ["F-03"]);
   assert.deepEqual(filterObservations(list, { ...f, status: [], doc: ["d_boq"] }), []);
-  assert.equal(filterLabel({ grade: ["Critical"], status: ["to_decide"], category: [], doc: ["d_dpr"], volume: "" }, [{ id: "d_dpr", label: "DPR" }]), "Critical; To decide; DPR");
+  assert.equal(filterLabel({ grade: ["Critical"], status: ["to_decide"], category: [], doc: ["d_dpr"], origin: [], volume: "" }, [{ id: "d_dpr", label: "DPR" }]), "Critical; To decide; DPR");
 });
 
 test("sort: grade, then located before unlocated, then number", () => {
@@ -137,4 +137,23 @@ test("readiness is one function: a role that cannot take the act through the Dec
   assert.equal(cons.ready, false);
   assert.match(cons.blocker.reason, /certificate/);
   assert.equal(readiness({ permissions: { actions: [] } }, { action: "forward", checklist: [] }).ready, false);
+});
+
+test("origin filter: reference, machine and needs-check observations are told apart and round-trip through the URL", async () => {
+  const { originKeys, ORIGIN_IDS } = await import("../src/features/review/model.js");
+  const obs = [
+    { id: "F-01", grade: { display: "Minor" }, status: { code: "to_decide" }, category: "c", refs: [], provenance: { kind: "reference" } },
+    { id: "F0002", grade: { display: "Minor" }, status: { code: "to_decide" }, category: "c", refs: [], provenance: { kind: "machine", needs_check: true, reason: "r" } },
+    { id: "F0003", grade: { display: "Minor" }, status: { code: "to_decide" }, category: "c", refs: [], provenance: { kind: "machine" } },
+  ];
+  assert.deepEqual(originKeys(obs[1]), ["machine", "check"]);
+  const base = { grade: [], status: [], category: [], doc: [], volume: "" };
+  assert.deepEqual(filterObservations(obs, { ...base, origin: ["check"] }).map(o => o.id), ["F0002"]);
+  assert.deepEqual(filterObservations(obs, { ...base, origin: ["machine"] }).map(o => o.id), ["F0002", "F0003"]);
+  assert.equal(filterObservations(obs, base).length, 3);
+  const q = filterQuery({ ...base, origin: ["machine", "check"] });
+  assert.equal(q.src, "machine,check");
+  assert.deepEqual(readFilter({ src: "check" }).origin, ["check"]);
+  assert.deepEqual(Object.values(ORIGIN_IDS).sort(), ["PRV-03", "PRV-07", "PRV-08", "PRV-09"]);
+  assert.equal(filterLabel({ ...base, origin: ["check"] }, [], k => ({ check: "Needs officer check" }[k])), "Needs officer check");
 });

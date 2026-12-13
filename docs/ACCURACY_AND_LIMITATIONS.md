@@ -11,6 +11,7 @@ NH-753B sample review (NH-753B Sagbara-Netrang - Draft DPR R1): **87 observation
 
 **Read this first.** There are two different bodies of evidence, and they must not be mixed.
 
+0. **How results are labelled.** The reference analysis carries one statement wherever it is exported or described: "Reference analysis, prepared offline with AI assistance and checked against the source pages; for officer review." Screens show only the short chip ("Reference analysis, for officer review"). Findings the rule engine raises on uploaded files carry the chip "Machine finding, for officer review"; those it is unsure of also carry "Needs officer check" with the reason in the detail pane. None of these labels is an approval.
 1. The **87 observations and 215 structures** of the NH-753B review are an **analyst-verified import**, not live engine output.
    Their reliability rests on the verification described in section 1.
 2. The **rule engine** (`server/verify`), which processes documents a user uploads, has been measured only on **constructed**

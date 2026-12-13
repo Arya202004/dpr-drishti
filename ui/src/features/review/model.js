@@ -54,7 +54,7 @@ export function briefStates(observations) {
 /** Status filter values in COPY_DECK A2.4 order. */
 export const STATUS_KEYS = ["to_decide", "proposed", "accepted", "dismissed", "referred", "regraded", "issued"];
 
-const LIST_KEYS = { grade: "g", status: "st", category: "cat", doc: "doc" };
+const LIST_KEYS = { grade: "g", status: "st", category: "cat", doc: "doc", origin: "src" };
 
 /**
  * Filter state from the URL query. When the query names no filter and does not say `all=1`, the role lens default
@@ -67,9 +67,9 @@ export function readFilter(query, lensFilter = {}) {
   const split = v => (v ? String(v).split(",").filter(Boolean) : []);
   const named = Object.values(LIST_KEYS).some(k => query[k]) || query.vol;
   if (!named && query.all !== "1") {
-    return { grade: [], status: lensFilter.status ? [lensFilter.status] : [], category: [], doc: [], volume: lensFilter.volume || "" };
+    return { grade: [], status: lensFilter.status ? [lensFilter.status] : [], category: [], doc: [], origin: [], volume: lensFilter.volume || "" };
   }
-  return { grade: split(query.g), status: split(query.st), category: split(query.cat), doc: split(query.doc), volume: query.vol || "" };
+  return { grade: split(query.g), status: split(query.st), category: split(query.cat), doc: split(query.doc), origin: split(query.src), volume: query.vol || "" };
 }
 
 /**
@@ -93,6 +93,12 @@ export function statusKeys(o) {
   return keys;
 }
 
+/** Origin keys one observation matches: its origin (reference, machine, officer) and "check" when an officer check is asked for. */
+export function originKeys(o) {
+  const k = (o.provenance && o.provenance.kind) || "reference";
+  return o.provenance && o.provenance.needs_check ? [k, "check"] : [k];
+}
+
 /** Apply a filter (OR within a field, AND across fields). */
 export function filterObservations(obs, f) {
   return obs.filter(o =>
@@ -100,6 +106,7 @@ export function filterObservations(obs, f) {
     (!f.status.length || statusKeys(o).some(k => f.status.includes(k))) &&
     (!f.category.length || f.category.includes(o.category)) &&
     (!f.doc.length || (o.refs || []).some(r => f.doc.includes(r.doc_id))) &&
+    (!(f.origin || []).length || originKeys(o).some(k => f.origin.includes(k))) &&
     (!f.volume || (o.volumes || []).includes(f.volume)));
 }
 
@@ -119,13 +126,15 @@ export function sortObservations(obs) {
     numOf(a.id) - numOf(b.id) || String(a.id).localeCompare(String(b.id)));
 }
 
+/** Copy id of the short origin label by origin key (the words live in app/i18n.js). */
+export const ORIGIN_IDS = { reference: "PRV-07", machine: "PRV-08", officer: "PRV-09", check: "PRV-03" };
 const STATUS_WORDS = { to_decide: "To decide", proposed: "Proposed", accepted: "Accepted", dismissed: "Dismissed", referred: "Referred", regraded: "Re-graded", issued: "Issued" };
 
 /** Plain-words summary of a filter, e.g. "Critical, Major; To decide; DPR" (chips and captions). */
-export function filterLabel(f, docs = []) {
+export function filterLabel(f, docs = [], originWord = k => k) {
   const docLabel = id => (docs.find(d => d.id === id) || {}).label || id;
   return [f.grade.join(", "), f.status.map(s => STATUS_WORDS[s] || s).join(", "), f.category.join(", "),
-    f.doc.map(docLabel).join(", "), f.volume ? `${f.volume} volume` : ""].filter(Boolean).join("; ");
+    f.doc.map(docLabel).join(", "), (f.origin || []).map(originWord).join(", "), f.volume ? `${f.volume} volume` : ""].filter(Boolean).join("; ");
 }
 
 /** Counts per displayed grade and status code, plus a total row (Overview B3.2, Decision DEC-06). */

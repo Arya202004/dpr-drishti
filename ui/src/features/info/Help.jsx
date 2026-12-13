@@ -90,7 +90,7 @@ export default function Help({ route }) {
               <p><Link to="/reviews">{t("INB-01")}</Link></p>
             </>
           ) : (
-            <p>{t("HLP-13", { v: help ? help.version : "" })}</p>
+            <><p>{t("HLP-13", { v: help ? help.version : "" })}</p><p>{t("HLP-13p")}</p></>
           )}
         </section>
       </div>

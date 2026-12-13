@@ -19,7 +19,7 @@ from typing import Any, Dict, List, Optional
 
 import jinja2
 
-from . import fmt, reviews, roles, severity, trail
+from . import fmt, provenance, reviews, roles, severity, trail
 
 ARTEFACTS = {
     "observation-list": {"name": "Observation list", "orientation": "landscape"},
@@ -143,7 +143,7 @@ def build(run: Dict[str, Any], actor: reviews.Actor, artefact: str, args: Option
         "line3": f"Printed by {_who_line(actor)} on {trail.fmt_ist(now)}. "
                  f"e-Office file: {sub.get('efile_no') or 'not entered'}.",
         "line4": f"Filters: {_filters(args)}. Rows: {len(obs)} of {total}." if artefact == "observation-list" else "",
-        "footer": FOOTER + " " + PROVISIONAL + (" " + DEMO_NOTE if any((e.get("extra") or {}).get("demonstration") for e in trail.events(run)) else ""), "check": _check(rc), "watermark": "DRAFT - NOT SENT" if artefact == "decision-note" and note["draft"] else "",
+        "footer": FOOTER + " " + PROVISIONAL + " " + provenance.short(v) + (" " + DEMO_NOTE if any((e.get("extra") or {}).get("demonstration") for e in trail.events(run)) else ""), "check": _check(rc), "watermark": "DRAFT - NOT SENT" if artefact == "decision-note" and note["draft"] else "",
         "rows": [{"no": o["number"], "grade": o["grade"]["display"] + (" (provisional)" if o["grade"]["provisional"] else ""), "title": o["title"],
                   "chainage": _chainage(o), "sources": _sources(o), "decisions": _decisions(o), "remark": f"{o['remarks']} remark(s) in the record" if o["remarks"] else "-"}
                  for o in obs] if artefact == "observation-list" else [],

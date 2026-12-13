@@ -205,6 +205,8 @@ def add(
         "status": STATUS,
         "tags": tags or [],
     }
+    if weak:
+        f["weak_reason"] = weak
     c = _ceil(check)
     if c and _RANK[f["severity"]] < _RANK[c]:
         f["severity"] = c

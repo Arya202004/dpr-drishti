@@ -110,7 +110,7 @@ function UserMenu({ me }) {
   const who = me.evaluator ? `Evaluator - acting as ${me.role.title} - ${me.role.level_short || "reserved"}` : `${me.name}, ${me.role.title} - ${me.role.level_short || me.role.office}`;
   return (
     <details style={{ position: "relative" }}>
-      <summary style={{ cursor: "pointer", listStyle: "none" }} aria-label={`Signed in as ${who}`}>{who} <span aria-hidden="true">v</span></summary>
+      <summary style={{ cursor: "pointer", listStyle: "none" }}><span className="visually-hidden">Signed in as </span>{who} <span aria-hidden="true">v</span></summary>
       <div className="section" style={{ position: "absolute", right: 0, top: 28, minWidth: 220, padding: "var(--s-2)", boxShadow: "var(--shadow-float)", zIndex: 50 }}>
         <button type="button" className="btn btn-link" onClick={() => signOut().then(() => navigate("/", { replace: true }))}>{t("NAV-12")}</button>
       </div>

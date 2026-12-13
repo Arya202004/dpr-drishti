@@ -4,7 +4,9 @@
 @layer    api
 @stability stable
 
-Every route lives under ``/api/v2``. Access to ``/api/v2/reviews/<id>/...`` is checked by the run gate in
+Every route lives under ``/api/v2``. JSON responses of this blueprint carry an ETag (``304`` on a repeat request)
+and are gzip-compressed when the client accepts it; the review bundle carries the caller's role ``lens``
+(:mod:`server.lens`). Access to ``/api/v2/reviews/<id>/...`` is checked by the run gate in
 :mod:`server.access` (owner, routed officer or showcase reader). Every mutating route then asks the permission matrix
 (:mod:`server.roles`) through :mod:`server.reviews`, appends one event per change to the review record
 (:mod:`server.trail`) and saves the run under its lock. Errors are JSON ``{error, code}`` (plus ``blockers`` for a
@@ -36,6 +38,7 @@ GET      /api/v2/reviews/<rid>/history                         review record wit
 GET      /api/v2/reviews/<rid>/register                        structures, counts, signs, crosswalk
 GET      /api/v2/reviews/<rid>/alignment                       corridor GeoJSON
 GET      /api/v2/reviews/<rid>/refs/<ref_id>                   one SourceRef
+GET      /api/v2/reviews/<rid>/pages/<doc_id>/<n>?w=&hl=       page image (PNG), quoted refs boxed; ETag + LRU
 POST     /api/v2/reviews/<rid>/exports                         record an export event (print / download)
 POST     /api/v2/sample                                        evaluator: my copy of the sample (create once)
 POST     /api/v2/sample/reset                                  evaluator: archive my copy, start a fresh one
@@ -44,19 +47,52 @@ POST     /api/v2/sample/reset                                  evaluator: archiv
 
 from __future__ import annotations
 
+import functools
+import gzip
 import json
 import threading
 from typing import Any, Dict, List, Optional
 
-from flask import Blueprint, abort, jsonify, request
+from flask import Blueprint, Response, abort, jsonify, make_response, request
 from flask.typing import ResponseReturnValue
 
-from .. import access, clone, config, reviews, roles, severity, trail
+from .. import access, clone, config, lens, pagecache, reviews, roles, severity, trail
 from ..roles import PermissionDenied
 from .state import current_actor, current_officer, load_run, run_lock, save_run
 
 bp = Blueprint("reviews_v2", __name__)
 _SAMPLE_LOCK = threading.Lock()
+#: Smallest JSON body worth compressing (bytes); smaller bodies gain nothing from gzip.
+GZIP_MIN = 1024
+#: Width bounds of the page image route (pixels), the same as ``POST /api/page``.
+PAGE_W_MIN, PAGE_W_MAX = 300, 1800
+#: Most refs boxed on one page image.
+PAGE_MAX_HL = 20
+
+
+@bp.after_request
+def _compress(r: Response) -> Response:
+    """Add an ETag to JSON GET responses (304 when unchanged) and gzip JSON bodies the client accepts.
+
+    The review bundle is about 0.5 MB of JSON; compressed it is about a tenth of that, and an unchanged bundle is
+    not sent again. ``Cache-Control: no-cache`` makes the browser revalidate every time, so a decision is never
+    hidden behind a stale copy.
+    """
+    if r.mimetype != "application/json" or r.direct_passthrough or r.status_code != 200:
+        return r
+    if request.method == "GET":
+        r.add_etag()
+        r.headers["Cache-Control"] = "private, no-cache"
+        r.make_conditional(request)
+        if r.status_code == 304:
+            return r
+    if "gzip" in (request.headers.get("Accept-Encoding") or "") and not r.headers.get("Content-Encoding"):
+        body = r.get_data()
+        if len(body) >= GZIP_MIN:
+            r.set_data(gzip.compress(body, compresslevel=5))
+            r.headers["Content-Encoding"] = "gzip"
+            r.headers["Vary"] = "Accept-Encoding"
+    return r
 
 
 def _body() -> Dict[str, Any]:
@@ -166,7 +202,9 @@ def v2_review(rid: str) -> ResponseReturnValue:
                 reviews.init_workflow(run)
                 if changed:
                     save_run(rid, run)
-    return jsonify(reviews.view(run, actor))
+    out = reviews.view(run, actor)
+    out["lens"] = lens.for_actor(out, actor.role if actor else None)
+    return jsonify(out)
 
 
 @bp.get("/api/v2/reviews/<rid>/observations")
@@ -403,6 +441,73 @@ def v2_ref(rid: str, ref_id: str) -> ResponseReturnValue:
     if not ref:
         return {"error": "That source reference was not found.", "code": "not_found"}, 404
     return jsonify(ref)
+
+
+def _page_boxes(run: Dict[str, Any], doc_id: str, page: int, hl: List[str]) -> List[Dict[str, Any]]:
+    """Boxes for the requested refs that lie on this document page, numbered in request order."""
+    refs = dict(reviews.adapt(run).get("refs") or {})
+    for o in run.get("officer_observations") or []:
+        refs.update({r["ref_id"]: r for r in o.get("refs") or []})
+    boxes = []
+    for i, rid_ in enumerate(hl):
+        r = refs.get(rid_)
+        if r and r.get("doc_id") == doc_id and r.get("page") == page and r.get("bbox"):
+            boxes.append({"box": list(r["bbox"]), "role": "quote" if i == 0 else "reference"})
+    return boxes
+
+
+@bp.get("/api/v2/reviews/<rid>/pages/<doc_id>/<int:page>")
+def v2_page(rid: str, doc_id: str, page: int) -> ResponseReturnValue:
+    """One page of a review document as PNG with the quoted text of the given refs boxed.
+
+    Query: ``w`` width in pixels (300-1800, default 900); ``hl`` comma list of ref ids (the first is the quote, the
+    rest are drawn as references; refs on other pages are ignored). The document must belong to this review (the run
+    gate has already checked the caller may read it). Renders run under the process-wide pdfium lock and are kept in
+    :data:`server.pagecache.CACHE`; the response has a strong ETag and ``Cache-Control: private, max-age=86400``, so a
+    repeat request is answered from the browser cache or with ``304``.
+
+    Returns:
+        ``image/png``; 404 ``not_found`` (document not in this review), 404 ``dataset_missing``, 400 bad page.
+    """
+    from .. import dataset
+    from ..report import render
+    from .state import doc_for
+
+    run = load_run(rid)
+    docs = {d["id"]: d for d in reviews.adapt(run).get("documents") or []}
+    if doc_id not in docs:
+        return {"error": "That document is not part of this review.", "code": "not_found"}, 404
+    width = max(PAGE_W_MIN, min(PAGE_W_MAX, request.args.get("w", 900, type=int) or 900))
+    hl = [x for x in (request.args.get("hl") or "").split(",") if x][:PAGE_MAX_HL]
+    boxes = _page_boxes(run, doc_id, page, hl)
+    if dataset.known(doc_id):
+        path = dataset.path_of(doc_id)
+        if path is None:
+            return {"error": "The source document is not available on this server. The quoted text is shown beside the "
+                    "page; ask the Administrator to set DRISHTI_DATASET_DIR.", "code": "dataset_missing"}, 404
+        if dataset.doc(doc_id).get("kind") != "pdf":
+            return {"error": "This document is not a PDF; open it in the cell, slide or point viewer.", "code": "bad_request"}, 400
+        version = (doc_id, path.stat().st_mtime)
+        draw = functools.partial(dataset.render_pdf, path, page, width, boxes)
+    else:
+        d = doc_for(doc_id)
+        if page < 1 or page > int(d.get("npages", 0) or 0):
+            return {"error": f"This document has {d.get('npages', 0)} page(s); page {page} does not exist.", "code": "bad_request"}, 400
+        version = (doc_id, d.get("sha") or d.get("path"))
+        draw = functools.partial(render.render_page, d, page, width, boxes=boxes)
+    etag = pagecache.page_key(version, page, width, boxes)
+    if etag in request.if_none_match:
+        r = make_response("", 304)
+    else:
+        try:
+            etag, png = pagecache.CACHE.get_or_render(version, page, width, boxes, draw)
+        except ValueError as e:
+            return {"error": str(e), "code": "bad_request"}, 400
+        r = make_response(png)
+        r.mimetype = "image/png"
+    r.set_etag(etag)
+    r.headers["Cache-Control"] = "private, max-age=86400"
+    return r
 
 
 # --------------------------------------------------------------------------------------------------- evaluator sample

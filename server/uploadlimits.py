@@ -94,7 +94,14 @@ def _pdf_check(name: str, stream: IO[bytes]) -> None:
 
     try:
         with PDFIUM_LOCK:
-            doc = pdfium.PdfDocument(stream)
+            try:
+                doc = pdfium.PdfDocument(stream)
+            except (AttributeError, TypeError, ValueError, OSError) as e:
+                if "password" in str(e).lower():
+                    raise
+                # Python 3.10's SpooledTemporaryFile (an upload held in memory) has no seekable()/readable(): give pdfium the bytes instead
+                stream.seek(0)
+                doc = pdfium.PdfDocument(stream.read())
             try:
                 pages = len(doc)
             finally:

@@ -118,6 +118,7 @@ def test_every_python_file_follows_the_3_10_grammar_and_library():
     assert not problems, "not valid on Python 3.10:\n" + "\n".join(problems)
 
 
+@pytest.mark.skipif(sys.version_info < (3, 12), reason="the checker reads f-string tokens, which only 3.12 produces; 3.10 proves it by compiling")
 def test_the_checker_catches_the_old_blocker():
     """The exact construct that stopped server.app importing on 3.10/3.11."""
     src = 'x = 1\ns = f"{x}{str(x).replace(\'<\', \'\\\\u003c\')}"\n'

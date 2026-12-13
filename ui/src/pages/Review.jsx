@@ -3,116 +3,99 @@
  * @layer    ui
  * @stability stable
  *
- * Review page, route `/review/:runId/:tab?`. Loads the run and shows a breadcrumb, the compact verdict hero, a
- * slim flow stepper and a sticky strip (summary bar that appears once the hero scrolls away + the scrollable
- * tab bar), so the tabs sit above the fold at 1280x800. The tab is kept in the URL (links and the back button
- * work). Mounts the active tab and the evidence drawer. Decisions are optimistic (see useRunData); dismissing a
- * Critical or Major observation asks for a reason first. Saved (showcase) analyses are read only: a banner offers
- * "Make my copy" and no decision controls are shown. The document title follows the run and tab.
+ * The review frame (NAVIGATION_IA 6.2; COPY_DECK B0.3-B0.5): breadcrumb, sticky header (title, design chainage with
+ * its source, position and window, the one primary action, Print / export) and six tabs in one row. Each tab is a
+ * lazily loaded feature module that receives `{review, route, me, reload}`; see ui/src/README_V2.md.
  *
- * Props: route = {params:{runId, tab?}}. Feature tabs by other modules are lazy (see features/review/tabs.js).
+ * URLs: /reviews/<rid> redirects (replace) to the role's default tab; /reviews/<rid>/<tab>[/<item>[/p/<n>]];
+ * /reviews/<rid>/decision is the Decision page behind the primary button.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api } from "../app/api";
-import { navigate } from "../app/router";
-import { Button, Callout, EmptyState, Icon, Skeleton, Tabs } from "../app/ui";
-import HindiNote from "../app/HindiNote";
-import ReadOnlyBanner, { isReadOnly } from "../app/ReadOnlyBanner";
-import DismissNote, { needsNote } from "../features/review/DismissNote";
-import EvidenceDrawer from "../features/review/EvidenceDrawer";
-import FlowStepper from "../features/review/FlowStepper";
-import SummaryBar from "../features/review/SummaryBar";
-import TabPanels from "../features/review/TabPanels";
-import VerdictHero from "../features/review/VerdictHero";
-import { dprTitle } from "../features/review/shared";
-import { resolveTab, tabsForRun } from "../features/review/tabs";
-import useRunData from "../features/review/useRunData";
-import "../features/review/review.css";
-import "../features/review/review-compact.css";
+import { Suspense, lazy, useEffect } from "react";
+import { Alert, Breadcrumb, Button, EmptyState, Link, Skeleton, SourceRefs, Tabs } from "../app/components";
+import { t, useLang } from "../app/i18n";
+import { TABS, navigate } from "../app/router";
+import { useReview } from "../app/useReview";
 
-/** Loading skeleton shaped like the page. */
-const ReviewSkeleton = () => <div className="page" aria-busy="true"><Skeleton h={30} w="45%" /><div style={{ height: 16 }} /><Skeleton h={150} /><div style={{ height: 16 }} /><Skeleton h={64} /></div>;
+const MODULES = {
+  overview: lazy(() => import("../features/review/Overview")),
+  observations: lazy(() => import("../features/review/Observations")),
+  documents: lazy(() => import("../features/review/Documents")),
+  corridor: lazy(() => import("../features/corridor/Corridor")),
+  register: lazy(() => import("../features/register/Register")),
+  history: lazy(() => import("../features/review/History")),
+  decision: lazy(() => import("../features/review/Decision")),
+};
+const TAB_IDS = { overview: "TAB-01", observations: "TAB-02", documents: "TAB-03", corridor: "TAB-04", register: "TAB-05", history: "TAB-06" };
 
-/** True while `ref` is on screen (hero visibility drives the sticky summary bar). */
-function useOnScreen(ref, active) {
-  const [on, setOn] = useState(true);
+/** Default tab per level (NAVIGATION_IA 5): L1/L2 observations, L3/L4 overview. */
+export const defaultTab = me => ((me && me.level && me.level >= 3) || !me ? "overview" : "observations");
+
+export default function Review({ route, me }) {
+  useLang();
+  const rid = route.params.rid;
+  const tab = route.params.tab;
+  const { review, error, reload } = useReview(rid);
+
+  useEffect(() => { if (!tab) navigate(`/reviews/${rid}/${defaultTab(me)}${window.location.search}`, { replace: true }); }, [rid, tab, me]);
   useEffect(() => {
-    if (!active || !ref.current || !window.IntersectionObserver) return undefined;
-    const io = new IntersectionObserver(([e]) => setOn(e.isIntersecting), { rootMargin: "-70px 0px 0px 0px" });
-    io.observe(ref.current); return () => io.disconnect();
-  }, [ref, active]);
-  return on;
-}
+    if (review) document.title = `${tab === "decision" ? "Decision" : t(TAB_IDS[tab] || "TAB-01")} - ${review.short_title}`;
+  }, [review, tab]);
 
-/** @param {{route:{params:{runId:string, tab?:string}}}} props */
-export default function ReviewPage({ route }) {
-  const { runId } = route.params;
-  const tab = resolveTab(route.params.tab);
-  const { run, loading, error, decide, bulk, replaceFinding } = useRunData(runId);
-  const [selection, setSelection] = useState(null); // {id, ids}
-  const [noteFor, setNoteFor] = useState(null);     // finding awaiting a dismissal reason
-  const heroRef = useRef(null);
-  const heroOn = useOnScreen(heroRef, !!run);
-
-  useEffect(() => {
-    try { localStorage.setItem("activeRun", runId); } catch { /* storage blocked */ }
-    setSelection(null);
-  }, [runId]);
-  useEffect(() => { if (run) api.post("/api/visit", { run: runId, tab }).catch(() => {}); }, [run?.id, tab]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const goTab = useCallback(id => navigate(`/review/${runId}/${id}`), [runId]);
-  const goLibrary = useCallback(() => navigate(`/library/${runId}`), [runId]);
-  const closeDrawer = useCallback(() => setSelection(null), []);
-  const goFromDrawer = useCallback(id => { setSelection(null); goTab(id); }, [goTab]);
-  const openFinding = useCallback((f, list) => { if (f) setSelection({ id: f.id, ids: (list || []).map(x => x.id) }); }, []);
-  const selectFinding = useCallback(f => setSelection(s => ({ id: f.id, ids: s?.ids || [] })), []);
-  /** Decide, asking for a written reason first when dismissing a Critical / Major observation. */
-  const decideAsk = useCallback((f, d) => (d === "dismiss" && needsNote(f) ? setNoteFor(f) : decide(f, d)), [decide]);
-
-  const tabs = useMemo(() => (run ? tabsForRun(run) : []), [run]);
-  const title = run ? dprTitle(run) : "";
-  const tabLabel = tabs.find(t => t.id === tab)?.label || "";
-  useEffect(() => { if (run) document.title = `${tabLabel} - ${title} - DPR Drishti`; }, [run, tabLabel, title]);
-  const selected = run && selection ? run.findings.find(f => f.id === selection.id) : null;
-  const navList = useMemo(() => {
-    if (!run || !selection) return [];
-    const byId = new Map(run.findings.map(f => [f.id, f]));
-    const ordered = selection.ids.map(id => byId.get(id)).filter(Boolean);
-    return ordered.length ? ordered : run.findings;
-  }, [run, selection]);
-
-  if (loading && !run) return <ReviewSkeleton />;
-  if (error || !run) {
-    return <div className="page"><EmptyState icon="search" title="This analysis could not be opened" action={<Button href="#/history">Open saved analyses</Button>}>
-      {error || "It may have been removed."}</EmptyState></div>;
+  if (error) {
+    const msg = error.status === 404 ? "This review is not shared with your office, or it does not exist. Ask the officer who sent you the link." : error.message;
+    return <main id="main" className="container"><EmptyState title="This review cannot be opened" action={<Link to="/reviews">Open Reviews</Link>}>{msg}</EmptyState></main>;
   }
-  const readOnly = isReadOnly(run);   // saved analyses cannot be decided: no buttons are offered, the banner offers a copy
-  const ctx = { openFinding, decide: readOnly ? undefined : decideAsk, bulk: readOnly ? undefined : bulk, selectedId: selected?.id, goLibrary };
-  return <div className="page review">
-    <header className="rv-head">
-      <nav aria-label="Breadcrumb" className="crumbs small"><a href="#/">Home</a><Icon name="right" size={14} /><a href="#/history">Analyses</a><Icon name="right" size={14} /><span aria-current="page">{tabLabel}</span></nav>
-      <div className="rv-titlerow">
-        <h1 className="rv-title" lang="en">{title}</h1>
-        <Button variant="ghost" size="sm" icon="upload" href="#/">Upload another DPR</Button>
+  if (!review || !tab) return <main id="main" className="container" aria-busy="true"><Skeleton h={28} w="50%" /><div style={{ height: 12 }} /><Skeleton h={240} /></main>;
+
+  const Mod = MODULES[tab];
+  const pos = review.position;
+  const prim = review.permissions.primary;
+  const crumbs = [{ label: t("NAV-02"), to: "/reviews" }, { label: review.short_title, to: `/reviews/${rid}/${defaultTab(me)}` }];
+  crumbs.push({ label: tab === "decision" ? "Decision" : t(TAB_IDS[tab]), to: route.params.item ? `/reviews/${rid}/${tab}` : undefined });
+  if (route.params.item) crumbs.push({ label: route.params.item });
+
+  return (
+    <>
+      <div className="review-header">
+        <Breadcrumb items={crumbs} />
+        <div className="cluster" style={{ justifyContent: "space-between", alignItems: "flex-start" }}>
+          <div>
+            <h1 style={{ marginBottom: 4 }}>{review.title}</h1>
+            <div className="line2">
+              {review.extent ? <>{review.extent.value} (design) - <SourceRefs refs={review.extent.refs} /> | </> : null}
+              {pos.text}
+              {pos.with_you && pos.window_days ? <> - <span title={`${review.stage_label}: ${pos.window_days} days (${pos.window_basis})`}>Day {pos.day} of {pos.window_days}</span> - due {pos.due}</> : null}
+              {" | "}Graded for: {review.graded_for}
+            </div>
+          </div>
+          <div className="cluster">
+            {prim && tab !== "decision" ? <Button variant="primary" onClick={() => navigate(`/reviews/${rid}/decision`)}>{prim.label}</Button> : null}
+          </div>
+        </div>
+        {!prim && !review.showcase && review.permissions.reason ? <p className="small muted" style={{ margin: "0 0 var(--s-2)" }}>{review.permissions.reason}</p> : null}
+        {review.showcase ? <p className="small muted" style={{ margin: "0 0 var(--s-2)" }}>Read only: this is the pinned sample review. You can read and print it.</p> : null}
+        <Tabs
+          label="Review sections"
+          current={tab}
+          items={TABS.map(id => ({
+            id,
+            label: t(TAB_IDS[id]),
+            count: id === "observations" ? review.counts.observations : id === "documents" ? review.counts.documents : 0,
+            title: id === "observations" ? `${review.counts.observations} observations on this review (all documents, all grades)` : undefined,
+            to: `/reviews/${rid}/${id}`,
+          }))}
+        />
       </div>
-      <p className="small muted rv-meta">{`${run.created} · compared with ${run.profile_name}`}
-        {run.llm?.used ? <span className="chip accent" style={{ marginLeft: 8 }}><Icon name="sparkles" size={14} /> AI used</span> : <span className="chip" style={{ marginLeft: 8 }}><Icon name="cpu" size={14} /> Rules only</span>}
-        {run.showcase && <span className="chip accent" style={{ marginLeft: 8 }}><Icon name="pin" size={14} /> Saved analysis</span>}</p>
-    </header>
-    <ReadOnlyBanner run={run} />
-    <HindiNote />
-    <div ref={heroRef}><VerdictHero run={run} /></div>
-    <FlowStepper run={run} tab={tab} onGoTab={goTab} onGoLibrary={goLibrary} />
-    {run.cross_stale && <Callout tone="warn">Documents changed since the last cross-validation run. Re-run it in the Library.</Callout>}
-    <div className="rv-sticky">
-      <SummaryBar run={run} show={!heroOn} />
-      <Tabs tabs={tabs} value={tab} onChange={goTab} label="Review sections" controls />
-    </div>
-    <div className="rv-panel" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-      <TabPanels key={tab} tab={tab} run={run} ctx={ctx} />
-    </div>
-    {selected && <EvidenceDrawer finding={selected} list={navList} runId={run.id} run={run} onSelect={selectFinding} onClose={closeDrawer} onGoTab={goFromDrawer} onDecide={readOnly ? undefined : decideAsk} onUpdated={replaceFinding} />}
-    <DismissNote open={!!noteFor} subject={noteFor ? `${noteFor.id} is ${noteFor.severity}.` : ""} onClose={() => setNoteFor(null)}
-      onConfirm={note => { const f = noteFor; setNoteFor(null); decide(f, "dismiss", note); }} />
-  </div>;
+      <main id="main" className="container view-enter" key={tab} tabIndex={-1}>
+        {!review.record_check.ok ? (
+          <Alert kind="danger" title="Record check failed.">
+            Record check failed at entry {review.record_check.broken_at}: the entry does not match its stored fingerprint. Do not forward this review until the Administrator confirms the record.
+          </Alert>
+        ) : null}
+        <Suspense fallback={<Skeleton h={240} />}>
+          {Mod ? <Mod review={review} route={route} me={me} reload={reload} /> : <EmptyState title="Page not found" action={<Link to={`/reviews/${rid}`}>Open the review</Link>}>This address does not match a section of the review.</EmptyState>}
+        </Suspense>
+      </main>
+    </>
+  );
 }

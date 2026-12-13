@@ -23,11 +23,45 @@ disk access, and the browser sends it every 20 s and not from a hidden tab. In C
 `deploy/oracle-setup.sh` installs the same as a systemd service on an Ubuntu VM (keep the key in the service's
 environment file, never in the repository). Health check: `GET /api/health`; status page data: `GET /api/system/status`.
 
+## NH-753B source documents (`DRISHTI_DATASET_DIR`)
+
+The sample review is the analyst-verified NH-753B analysis (`data/nh753b/FINAL_ANALYSIS.json`, imported to
+`server/showcase/nh753b.json`). Its observations point at pages, cells and slides of the NHAI documents. **Those
+documents are never committed to git**; the server reads them from a folder:
+
+| Where | Path |
+|---|---|
+| Server (deployment) | `~/nh753b` (for the service user), or set `DRISHTI_DATASET_DIR=/home/<user>/nh753b` in the service environment file |
+| Laptop (development) | `~/Downloads/NH753B Sagbara Netrang-20261130T173359Z-1-001` (the extracted hackathon folder) is found automatically |
+
+Copy the extracted folders as they are (`Reports-.../Reports/*.pdf`, `Technical Schedules (PDF Files)-.../...`,
+`Typical Cross Sections-.../...`, `PATSC Documents-.../...`, `Plan & Profile & Alignment Data-.../...`). If the copy is
+flattened, files are found by name anywhere below the folder. Check with `GET /api/system/status` -> `dataset`
+(`available`, `found` of `documents`); Administration shows the same. Without the folder the review still opens and
+every quote is shown as text; only the page images, cell views and slide text are unavailable.
+
+```sh
+rsync -a "NH753B Sagbara Netrang-20261130T173359Z-1-001/" server:~/nh753b/   # once, from the laptop
+```
+
+Page images are rendered by pdfium under the process-wide lock (`server/pdfium_lock.py`), one at a time.
+
+Regenerate the showcase after a new analysis (no network, no language model):
+
+```sh
+python -m server.showcase.import_analysis data/nh753b/FINAL_ANALYSIS.json   # writes server/showcase/nh753b.json
+```
+
+On start-up the server installs it as a pinned, read-only review and signs its review record with this server's
+secret; a stored copy whose record check fails is re-installed from the shipped file. Evaluators each receive their
+own copy on sign-in ("Reset the sample" archives it and makes a new one).
+
 ## Settings (environment)
 
 | Variable | Default | Effect |
 |---|---|---|
 | `DRISHTI_STORE` | `./store` | data directory |
+| `DRISHTI_DATASET_DIR` | see above | folder holding the NHAI documents of the sample review |
 | `GEMINI_API_KEY` | none | enables AI wording / summaries; read from the environment only |
 | `GEMINI_DAILY_CALLS` | 200 | daily cap; after it the AI state is `exhausted`, rules-only continues |
 | `GEMINI_RPM` | 10 | token-bucket calls per minute |

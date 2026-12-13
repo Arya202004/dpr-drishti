@@ -59,7 +59,7 @@ the repository so the full output can be inspected even with no network or quota
 - **Exports.** JSON, CSV, XLSX, DOCX, a full report and a summary (DOCX), extraction workbook, KMZ, print view.
 - **Limits-aware.** Works without an AI key. Quota counter, rate limit, circuit breaker, response cache, job queue,
   upload caps and retention are built in. See [docs/OPERATIONS.md](docs/OPERATIONS.md).
-- **Accessible.** Keyboard operable, visible focus, reduced-motion support, light and dark themes, responsive down to
+- **Accessible.** Keyboard operable, visible focus, reduced-motion support, one light theme, responsive down to
   375 px.
 
 ## Honest limits

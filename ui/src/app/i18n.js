@@ -3,117 +3,106 @@
  * @layer    ui
  * @stability stable
  *
- * Runtime Hindi / English switch for the whole portal. Strings are keyed by their English text in hi.json.
- * Text nodes and placeholder / title attributes are translated through an exact-match dictionary plus
- * regex patterns for strings carrying numbers; the English original of each node is remembered so switching
- * back restores it exactly. Text taken from documents (observation wording, quotes, file names) is never
- * translated. Works through a MutationObserver, so components just render English.
+ * Interface language (GIGW 5.4.10: the switch is always visible). `t(id, vars)` returns the string for a COPY_DECK row
+ * id in the current language; `{name}` placeholders are filled from `vars`. Hindi strings are drafts that need
+ * official-language review (COPY_DECK Q-03); data (project names, document titles, quotes) is never translated
+ * (TON-18), and system text from the documents stays English in Hindi mode this release (Q-05).
  *
- * Exports: t(text) translate once, getLang(), setLang(lang), useLang() React hook -> [lang, setLang].
+ * Add a string: add the COPY_DECK row id to COPY with `en` and `hi`. Screens owned by other modules may pass their own
+ * table to `t` via `register(table)`.
+ *
+ *   useLang() -> "en" | "hi"      setLang("hi")      t("NAV-02") -> "Reviews" | "समीक्षाएँ"
  */
 import { useSyncExternalStore } from "react";
-import HI from "./hi.json";
 
-const r = (re, f) => [re, f];
-const n = x => x;
-const SEVHI = { Critical: "अति गंभीर", Major: "प्रमुख", Minor: "मामूली", Advisory: "सलाहात्मक" };
-const PAT = [
-  r(/^(\d+) awaiting (officer )?decision$/, a => `${a} निर्णय लंबित`), r(/^(\d+) DPR \+ (\d+) cross-document = (\d+) observations$/, (a, b, c) => `${a} DPR + ${b} अंतर-दस्तावेज़ = ${c} अवलोकन`),
-  r(/^(\d+) analyses$/, a => `${a} विश्लेषण`),
-  r(/^(.+) — drag & drop or click$/, a => `${a} — खींचकर छोड़ें या क्लिक करें`),
-  r(/^(.+): this file type \((.+)\) is not accepted here\. Accepted: (.+)\.$/, (f, e, l) => `${f}: इस प्रकार की फ़ाइल (${e}) यहाँ स्वीकार्य नहीं है। स्वीकार्य: ${l}।`),
-  r(/^(.+) is empty\. Please check the file and choose it again\.$/, f => `${f} खाली है। कृपया फ़ाइल जाँचें और फिर चुनें।`),
-  r(/^(.+) is larger than the (\d+) MB limit\. Split it or upload fewer files at once\.$/, (f, m) => `${f} ${m} MB सीमा से बड़ी है। इसे बाँटें या एक बार में कम फ़ाइलें अपलोड करें।`),
-  r(/^(\d+) of (\d+) AI calls left today for you\.$/, (a, b) => `आज आपके लिए ${b} में से ${a} AI कॉल शेष हैं।`), r(/^Section missing: (.+)$/, a => `अनुभाग अनुपस्थित: ${a}`), r(/^Chapter missing: (.+)$/, a => `अध्याय अनुपस्थित: ${a}`),
-  r(/^Explore Level (\d)$/, a => `स्तर ${a} देखें`), r(/^(\d+) Critical awaiting decision$/, a => `${a} अति गंभीर, निर्णय लंबित`),
-  r(/^(\d+) pages? · (\d+) tables · (\d+) parameters · (\d+) structure rows$/, (a, b, c, d) => `${a} पृष्ठ · ${b} तालिकाएँ · ${c} पैरामीटर · ${d} संरचना पंक्तियाँ`),
-  r(/^· (\d+) tables · (\d+) parameters · (\d+) structure rows$/, (a, b, c) => `· ${a} तालिकाएँ · ${b} पैरामीटर · ${c} संरचना पंक्तियाँ`),
-  r(/^(\d+) pages?$/, a => `${a} पृष्ठ`), r(/^(\d+) obs$/, a => `${a} अवलोकन`), r(/^(\d+) observations?$/, a => `${a} अवलोकन`),
-  r(/^· (\d+) observations?$/, a => `· ${a} अवलोकन`), r(/^(\d+) uploaded$/, a => `${a} अपलोड किए`), r(/^Stage (\d+) of 4$/, a => `चरण ${a} / 4`),
-  r(/^p\.(\d+)( · (\d+) obs)?$/, (a, _b, c) => `पृ.${a}${c ? ` · ${c} अवलोकन` : ""}`),
-  r(/^(\d+) (s|min) ago$/, (a, u) => `${a} ${u === "s" ? "सेकंड" : "मिनट"} पहले`),
-  r(/^At (.+)$/, (a, t) => `${t(a)} पर`), r(/^in progress at (.+)$/, (a, t) => `${t(a)} पर प्रगति में`),
-  r(/^Level (\d) · (.+)$/, (a, b, t) => `स्तर ${a} · ${t(b)}`), r(/^Approver: (.+)$/, (a, t) => `अनुमोदक: ${t(a)}`),
-  r(/^Anchor: (.+)$/, a => `आधार: ${a}`), r(/^(\d+) document\(s\) compared\.?$/, a => `${a} दस्तावेज़ों की तुलना की गई।`),
-  r(/^of (\d+) parameter comparisons differ$/, a => `${a} पैरामीटर तुलनाओं में से भिन्न`),
-  r(/^(\d+) (Critical|Major|Minor|Advisory)$/, (a, k) => `${a} ${SEVHI[k]}`),
-  r(/^(\d+) observations in total\.$/, a => `कुल ${a} अवलोकन।`),
-  r(/^No Critical deviations, but (\d+) Major deviation\(s\) need correction before acceptance\.$/, a => `कोई अति गंभीर विचलन नहीं, किंतु स्वीकृति से पहले ${a} प्रमुख विचलनों में सुधार आवश्यक है।`),
-  r(/^(\d+) Critical deviation\(s\) affect the sanctioned basis and must be resolved first\.$/, a => `${a} अति गंभीर विचलन स्वीकृत आधार को प्रभावित करते हैं और पहले सुलझाए जाने चाहिए।`),
-  r(/^No Critical observations, but (\d+) Major observation\(s\) need resolution before acceptance\.$/, a => `कोई अति गंभीर अवलोकन नहीं, किंतु स्वीकृति से पहले ${a} प्रमुख अवलोकनों का समाधान आवश्यक है।`),
-  r(/^(\d+) Critical observation\(s\) affect the sanctioned basis; the DPR should not proceed until they are resolved\.$/, a => `${a} अति गंभीर अवलोकन स्वीकृत आधार को प्रभावित करते हैं; इनके समाधान तक DPR आगे नहीं बढ़ना चाहिए।`),
-  r(/^No Critical or Major observations were found\.$/, () => "कोई अति गंभीर या प्रमुख अवलोकन नहीं मिला।"),
-  r(/^Including the supporting documents and cross-validation: (\d+) Critical and (\d+) Major observation\(s\) across (\d+); (\d+) of the Critical and (\d+) of the Major arise outside the DPR itself\.$/,
-    (a, b, c, d, e) => `सहायक दस्तावेज़ों और क्रॉस-सत्यापन सहित: कुल ${c} में से ${a} अति गंभीर और ${b} प्रमुख अवलोकन; इनमें ${d} अति गंभीर और ${e} प्रमुख DPR से बाहर के हैं।`),
-  r(/^Cross-validation against the technical schedules is complete: (\d+) anomalies \/ discrepancies reported\.$/, a => `तकनीकी अनुसूचियों के विरुद्ध क्रॉस-सत्यापन पूर्ण: ${a} विसंगतियाँ / अंतर दर्ज।`),
-  r(/^(.+): (Valid|Valid with revisions required|Not valid as submitted) — (\d+) Critical, (\d+) Major\.$/, (nm, lab, c, m, t) => `${nm}: ${t(lab)} — ${c} अति गंभीर, ${m} प्रमुख।`),
-  r(/^(.+) \((.+)\) (commented|approved|returned|rejected) on “(.+)”\.(?: Comment: (.*))?$/, (who, role, act, nm, cm, t) => `${who} (${t(role)}) ने “${nm}” पर ${({ commented: "टिप्पणी की", approved: "अनुमोदन दिया", returned: "पुनः कार्य हेतु लौटाया", rejected: "अस्वीकृत किया" })[act]}।${cm ? " टिप्पणी: " + cm : ""}`),
-  r(/^IRC \/ MoRTH verification: (\d+) Critical\/Major still undecided \((\d+) decided by this officer\)$/, (a, b) => `IRC / MoRTH सत्यापन: ${a} अति गंभीर/प्रमुख पर निर्णय शेष (${b} इस अधिकारी द्वारा तय)`),
-  r(/^Cross-validation: (\d+) Critical\/Major still undecided \((\d+) decided by this officer\)$/, (a, b) => `क्रॉस-सत्यापन: ${a} अति गंभीर/प्रमुख पर निर्णय शेष (${b} इस अधिकारी द्वारा तय)`),
-  r(/^Only (.+) can approve this stage; you can comment, return or reject\.$/, (a, t) => `इस चरण को केवल ${t(a)} अनुमोदित कर सकते हैं; आप टिप्पणी, वापसी या अस्वीकृति कर सकते हैं।`),
-  r(/^verified — (\d+) hash-chained entr(?:y|ies)$/, a => `सत्यापित — ${a} हैश-शृंखलाबद्ध प्रविष्टियाँ`), r(/^BROKEN at entry (\d+)$/, a => `प्रविष्टि ${a} पर भंग`),
-  r(/^Showing (\d+) of (\d+) observations$/, (a, b) => `${b} में से ${a} अवलोकन दिखाए जा रहे हैं`), r(/^Page (\d+)$/, a => `पृष्ठ ${a}`), r(/^(\d+) observations on this page$/, a => `इस पृष्ठ पर ${a} अवलोकन`),
-  r(/^All \((\d+)\)$/, a => `सभी (${a})`), r(/^(\d+) document\(s\) compared · (\d+) structures listed in the schedule\. Findings are listed below\.$/, (a, b) => `${a} दस्तावेज़ों की तुलना · अनुसूची में ${b} संरचनाएँ सूचीबद्ध। निष्कर्ष नीचे सूचीबद्ध हैं।`),
-  r(/^Technical schedules: (.+)$/, a => `तकनीकी अनुसूचियाँ: ${a}`), r(/^(\d+) pages? · (\d+) tables · (\d+) parameters · (\d+) structure rows · (\d+) observations?$/, (a, b, c, d, e) => `${a} पृष्ठ · ${b} तालिकाएँ · ${c} पैरामीटर · ${d} संरचना पंक्तियाँ · ${e} अवलोकन`),
-  r(/^(\d+) more listed in section 1 \/ 3 above\.$/, a => `${a} और ऊपर अनुभाग 1 / 3 में सूचीबद्ध हैं।`),
-  r(/^\((\d+) to prioritise\)$/, a => `(${a} प्राथमिकता हेतु)`),
-  r(/^(.*) · compared with (.+)$/, (a, b, t) => `${a} · तुलना: ${t(b)}`),
-  r(/^(.*) · generated (.*) · verified against (.*)$/, (a, b, c, t) => `${a} · तैयार: ${b} · सत्यापन आधार: ${t(c)}`),
-  r(/^Officer decisions recorded on (\d+); (\d+) Critical\/Major still undecided\. Approval workflow: (.+)\.$/, (a, b, c, t) => `अधिकारी निर्णय ${a} पर दर्ज; ${b} अति गंभीर/प्रमुख पर निर्णय शेष। अनुमोदन कार्यप्रवाह: ${t(c.replace(/^in progress at /, "")) } पर प्रगति में।`),
-  r(/^\(daily quota resets (.+)\)$/, a => `(दैनिक कोटा ${a} पर रीसेट होगा)`),
-  // Approval hand-off strings with counts / levels (whole-sentence forms; the tail alone is also in hi.json).
-  r(/^(\d+) Critical observation\(s\) still need a decision before forwarding\.$/, a => `अग्रेषित करने से पहले ${a} अति गंभीर अवलोकनों पर निर्णय आवश्यक है।`),
-  r(/^(\d+) Critical observations will be marked accepted under your name\.$/, a => `${a} अति गंभीर अवलोकन आपके नाम से स्वीकृत चिह्नित किए जाएँगे।`),
-  r(/^(\d+) observations will be marked dismissed under your name\. You can reopen any of them later\.$/, a => `${a} अवलोकन आपके नाम से खारिज चिह्नित किए जाएँगे। आप बाद में किसी को भी फिर से खोल सकते हैं।`),
-  r(/^(.*?)\s*(?:Level|स्तर) (\d+) - (.+)$/, (v, a, b, t) => `${v ? t(v) + " " : ""}स्तर ${a} - ${t(b)}`),
-  r(/^You are signed in at Level (\d); this is a read-only preview of the Level (\d) view\.$/, (a, b) => `आप स्तर ${a} पर साइन इन हैं; यह स्तर ${b} दृश्य का केवल-पढ़ने योग्य पूर्वावलोकन है।`),
-  r(/^(\d+) structure\(s\) in the Technical Schedule are not found in (.+)$/, (a, b) => `तकनीकी अनुसूची की ${a} संरचनाएँ ${b} में नहीं मिलीं`),
-];
+const KEY = "drishti.lang";
+const subs = new Set();
+let lang = localStorage.getItem(KEY) === "hi" ? "hi" : "en";
+document.documentElement.lang = lang;
 
-let lang = "en"; try { lang = localStorage.getItem("lang") || "en" } catch { }
-const orig = new WeakMap(); const origAttr = new WeakMap();
-function tr(s) {
-  if (!s) return s; const t = s.trim(); if (!t) return s;
-  let out = HI[t];
-  if (out == null) { const lead = s.match(/^\s*/)[0]; const tail = s.match(/\s*$/)[0]; if (HI[s] != null) return HI[s];                       // keys with meaningful spaces
-    for (const [re, f] of PAT) { const m = t.match(re); if (m) { out = f(...m.slice(1), x => tr(x)); break } }
-    if (out == null) return s; return lead + out + tail }
-  return s.replace(t, out);
+/** Shell strings by COPY_DECK row id. */
+const COPY = {
+  "NAV-01": { en: "DPR Drishti", hi: "डीपीआर दृष्टि" },
+  "NAV-02": { en: "Reviews", hi: "समीक्षाएँ" },
+  "NAV-03": { en: "Reviews with you: {n}", hi: "आपके पास समीक्षाएँ: {n}" },
+  "NAV-04": { en: "Standards", hi: "मानक" },
+  "NAV-05": { en: "Help", hi: "सहायता" },
+  "NAV-06": { en: "Administration", hi: "प्रशासन" },
+  "NAV-07": { en: "Search reviews", hi: "समीक्षाएँ खोजें" },
+  "NAV-07p": { en: "NH number, section, stage or e-Office file number", hi: "एनएच संख्या, खंड, चरण या ई-ऑफिस फ़ाइल संख्या" },
+  "NAV-08": { en: "हिन्दी", hi: "English" },
+  "NAV-12": { en: "Sign out", hi: "साइन आउट करें" },
+  "EVB-01": {
+    en: "Evaluator mode. The review shown is the NH-753B sample. You can act as any level; actions are recorded under \"Evaluator\".",
+    hi: "मूल्यांकनकर्ता मोड। दिखाई गई समीक्षा NH-753B नमूना है। आप किसी भी स्तर के रूप में कार्य कर सकते हैं; कार्य \"मूल्यांकनकर्ता\" के नाम से दर्ज होते हैं।",
+  },
+  "EVB-02": { en: "Act as", hi: "इस रूप में कार्य करें" },
+  "EVB-03": { en: "Evaluator guide", hi: "मूल्यांकनकर्ता मार्गदर्शिका" },
+  "EVB-04": { en: "Reset the sample", hi: "नमूना पुनः आरंभ करें" },
+  "SGN-01": { en: "DPR Drishti - review of Detailed Project Reports for National Highways", hi: "डीपीआर दृष्टि - राष्ट्रीय राजमार्गों की विस्तृत परियोजना रिपोर्टों की समीक्षा" },
+  "SGN-02": { en: "Sign in", hi: "साइन इन करें" },
+  "SGN-03": { en: "Name", hi: "नाम" },
+  "SGN-03h": { en: "Your name as it should appear in the review record.", hi: "समीक्षा अभिलेख में दिखाया जाने वाला आपका नाम।" },
+  "SGN-04": { en: "Role", hi: "भूमिका" },
+  "SGN-05": { en: "Your role decides which reviews reach you and what you can record.", hi: "आपकी भूमिका तय करती है कि कौन-सी समीक्षाएँ आप तक पहुँचें और आप क्या दर्ज कर सकते हैं।" },
+  "SGN-08": {
+    en: "This sign-in records your name and role; it does not check a password. It is a demonstration: sign-in through NHAI single sign-on is planned and not yet connected.",
+    hi: "यह साइन-इन आपका नाम और भूमिका दर्ज करता है; यह पासवर्ड की जाँच नहीं करता। यह एक प्रदर्शन है: एनएचएआई सिंगल साइन-ऑन से साइन-इन की योजना है, अभी जुड़ा नहीं है।",
+  },
+  "SGN-09": { en: "Sign in as an evaluator", hi: "मूल्यांकनकर्ता के रूप में साइन इन करें" },
+  "SGN-10": { en: "Help - Version 2.0.0", hi: "सहायता - संस्करण 2.0.0" },
+  "ERR-01": { en: "Enter your name. It is recorded with every decision.", hi: "अपना नाम दर्ज करें। यह हर निर्णय के साथ दर्ज होता है।" },
+  "ERR-02": { en: "Select your role.", hi: "अपनी भूमिका चुनें।" },
+  "INB-01": { en: "Reviews", hi: "समीक्षाएँ" },
+  "INB-02-inbox": { en: "Inbox", hi: "इनबॉक्स" },
+  "INB-02-sent": { en: "Sent", hi: "भेजी गईं" },
+  "INB-02-closed": { en: "Closed", hi: "बंद" },
+  "INB-02-all": { en: "All", hi: "सभी" },
+  "INB-05": { en: "Reviews with you - {n}, sorted by due date", hi: "आपके पास समीक्षाएँ - {n}, देय तिथि के क्रम में" },
+  "INB-06": { en: "Review", hi: "समीक्षा" },
+  "INB-07": { en: "Received", hi: "प्राप्त" },
+  "INB-08": { en: "Due", hi: "देय" },
+  "INB-09": { en: "Next move", hi: "अगला कदम" },
+  "INB-PD-06": { en: "Observations to decide", hi: "निर्णय हेतु टिप्पणियाँ" },
+  "INB-PD-07": { en: "Critical to decide", hi: "निर्णय हेतु गंभीर" },
+  "EMP-01": { en: "No reviews are with you. Reviews reach you when a submission is received or another level sends one.", hi: "कोई समीक्षा आपके पास नहीं है। समीक्षाएँ तब आती हैं जब कोई प्रस्तुति प्राप्त होती है या कोई अन्य स्तर भेजता है।" },
+  "EMP-02": { en: "You have no open reviews that you sent.", hi: "आपके द्वारा भेजी गई कोई खुली समीक्षा नहीं है।" },
+  "EMP-03": { en: "No review you can see has been closed.", hi: "आपको दिखने वाली कोई समीक्षा बंद नहीं हुई है।" },
+  "EMP-04": { en: "No reviews match the filter. Clear filters", hi: "फ़िल्टर से कोई समीक्षा मेल नहीं खाती। फ़िल्टर हटाएँ" },
+  "TAB-01": { en: "Overview", hi: "सारांश" },
+  "TAB-02": { en: "Observations", hi: "टिप्पणियाँ" },
+  "TAB-03": { en: "Documents", hi: "दस्तावेज़" },
+  "TAB-04": { en: "Corridor", hi: "कॉरिडोर" },
+  "TAB-05": { en: "Register", hi: "रजिस्टर" },
+  "TAB-06": { en: "History", hi: "इतिहास" },
+  "RHD-07": { en: "Print / export", hi: "मुद्रण / निर्यात" },
+  "SRC-04": { en: "Quoted text", hi: "उद्धृत पाठ" },
+  "SRC-07": { en: "Previous source", hi: "पिछला स्रोत" },
+  "SRC-08": { en: "Next source ({i} of {n})", hi: "अगला स्रोत ({n} में से {i})" },
+  "SRC-09": { en: "Open full page", hi: "पूरा पृष्ठ खोलें" },
+  "SRC-10": { en: "Close source pane (Esc)", hi: "स्रोत पैनल बंद करें (Esc)" },
+  "SRC-12": { en: "Value / Formula", hi: "मान / सूत्र" },
+  "REF-10": { en: "Not sourced - not shown as fact", hi: "स्रोत नहीं - तथ्य के रूप में नहीं दिखाया गया" },
+  "LOD-03": { en: "Loading page {n} of {doc}. The quoted text is below.", hi: "{doc} का पृष्ठ {n} लोड हो रहा है। उद्धृत पाठ नीचे है।" },
+  "Q-05": { en: "", hi: "इस संस्करण में दस्तावेज़ों से लिया गया पाठ अंग्रेज़ी में रहता है।" },
+};
+
+const extra = [];
+/** Add a module's own string table (same shape as COPY). */
+export const register = table => extra.push(table);
+
+export function t(id, vars = {}, l = lang) {
+  const row = COPY[id] || extra.reduce((f, tb) => f || tb[id], null);
+  let s = row ? row[l] ?? row.en : id;
+  Object.entries(vars).forEach(([k, v]) => { s = s.split(`{${k}}`).join(String(v)); });
+  return s;
 }
-const SKIP = new Set(["SCRIPT", "STYLE", "TEXTAREA", "INPUT", "CODE"]);
-function node(n) {
-  if (n.nodeType === 3) {
-    if (!n.parentNode || SKIP.has(n.parentNode.nodeName)) return;
-    const o = orig.get(n);
-    if (lang === "hi") { if (o && n.nodeValue === o.out) return; const cur = n.nodeValue; const out = tr(cur); if (out !== cur) { orig.set(n, { en: cur, out }); n.nodeValue = out } else orig.delete(n) }
-    else if (o) { if (n.nodeValue === o.out) n.nodeValue = o.en; orig.delete(n) }
-  } else if (n.nodeType === 1) {
-    if (SKIP.has(n.nodeName) && n.nodeName !== "INPUT") return;
-    for (const a of ["placeholder", "title"]) if (n.hasAttribute && n.hasAttribute(a)) {
-      const m = origAttr.get(n) || {}; const v = n.getAttribute(a);
-      if (lang === "hi") { if (m[a] && v === m[a].out) continue; const out = tr(v); if (out !== v) { m[a] = { en: v, out }; origAttr.set(n, m); n.setAttribute(a, out) } }
-      else if (m[a]) { if (v === m[a].out) n.setAttribute(a, m[a].en); delete m[a] }
-    }
-    if (n.nodeName === "INPUT") return;
-    for (const c of n.childNodes) node(c);
-  }
-}
-let queued = false, pending = new Set();
-function flush() { queued = false; const L = [...pending]; pending.clear(); obs.disconnect(); try { for (const x of L) if (x.isConnected !== false) node(x) } finally { watch() } }
-const obs = new MutationObserver(ms => { for (const m of ms) { pending.add(m.type === "childList" ? m.target : m.target); } if (!queued) { queued = true; requestAnimationFrame(flush) } });
-function watch() { obs.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "title"] }) }
+
 export const getLang = () => lang;
 export function setLang(l) {
-  lang = l; try { localStorage.setItem("lang", l) } catch { }
-  document.documentElement.lang = l === "hi" ? "hi" : "en"; obs.disconnect(); try { node(document.body) } finally { watch() }
-  window.dispatchEvent(new Event("langchange"));
+  lang = l === "hi" ? "hi" : "en";
+  localStorage.setItem(KEY, lang);
+  document.documentElement.lang = lang;
+  subs.forEach(fn => fn());
 }
-export const t = tr;
-if (typeof document !== "undefined") {
-  const start = () => { document.documentElement.lang = lang === "hi" ? "hi" : "en"; watch(); if (lang === "hi") node(document.body) };
-  if (document.body) start(); else document.addEventListener("DOMContentLoaded", start);
-}
-
-const subscribe = cb => { window.addEventListener("langchange", cb); return () => window.removeEventListener("langchange", cb); };
-/** React hook returning the current language ("en" | "hi") and the setter; re-renders on change. */
-export const useLang = () => [useSyncExternalStore(subscribe, getLang, () => "en"), setLang];
+export const useLang = () => useSyncExternalStore(cb => (subs.add(cb), () => subs.delete(cb)), getLang);

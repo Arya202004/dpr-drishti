@@ -1,0 +1,1 @@
+import{b as t,i,z as e}from"./chunk-7AK6CY2W.js";var o=t(i());function s({review:n}){return(0,o.jsxs)(e,{title:"Decision",children:["This section of ",n.short_title," is being built."]})}export{s as default};

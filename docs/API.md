@@ -3,7 +3,7 @@
 All routes are served by one Flask process (`server.app:app`, built by `create_app()`). Every route lives in a blueprint
 under `server/api/`; the module named in each heading is the source of truth. Bodies and responses are JSON unless
 noted. IDs: run ids are lower-case hex (6-16 chars); finding ids look like `OBS-001` (DPR) or `XV-001`
-(cross-validation); officer ids look like `piu-manager`.
+(cross-validation); officer (role) ids look like `piu-pd` (see `GET /api/v2/roles`).
 
 **Conventions**
 
@@ -198,3 +198,45 @@ rules-only runs report false.
 ## 12. Static UI
 
 Any other `GET` path serves the built single-page UI from `ui/dist` (falls back to `index.html`).
+
+
+## v2 review API (`server/api/reviews.py`)
+
+The v2 screens use `/api/v2`. One review model serves the analyst-verified NH-753B sample and engine-checked
+uploads; officer state (decisions, grades, remarks, movements, certificates) is derived from the append-only review
+record and is never written onto an observation. Every mutating route checks the permission matrix
+(`server/roles.py`) and appends one signed event per change. Shapes and screen contracts: `ui/src/README_V2.md`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/v2/roles` | levels, roles (NHAI titles), permission matrix, reason codes, certificates, event names, grade definitions |
+| GET | `/api/v2/me` | caller, role, level, evaluator state, own sample id |
+| POST | `/api/v2/act-as` | evaluator only: `{role}` -> new token acting as that role |
+| GET | `/api/v2/reviews?view=inbox\|sent\|closed\|all` | inbox table, counts per view, filter tiles |
+| GET | `/api/v2/reviews/<rid>` | header, position, counts, permissions, record check, facts, documents, observations |
+| GET | `/api/v2/reviews/<rid>/observations[/<oid>]` | list; one observation with its history |
+| POST | `/api/v2/reviews/<rid>/observations` | raise an observation `OF-n` (document, page, quote required) |
+| POST | `/api/v2/reviews/<rid>/observations/<oid>/decision` | `{action: accept\|dismiss\|refer\|clear, reason_code, reason_text}`; dismiss needs DIS code + text |
+| POST | `/api/v2/reviews/<rid>/observations/<oid>/proposal` | PIU Technical Officer: `{decision?, grade?, reason_text?}` |
+| POST | `/api/v2/reviews/<rid>/observations/<oid>/grade` | `{grade, reason_code (RGR), reason_text, dimension?}`; lowering Critical/Major is provisional |
+| POST | `/api/v2/reviews/<rid>/observations/<oid>/countersign` | a later level confirms a provisional down-grade |
+| POST | `/api/v2/reviews/<rid>/observations/<oid>/remarks`, `/api/v2/reviews/<rid>/remarks` | `{text}` |
+| POST | `/api/v2/reviews/<rid>/bulk` | `{ids, action: accept\|refer\|dismiss, reason_code?, reason_text?}` (accept: Minor/Advisory only) |
+| GET | `/api/v2/reviews/<rid>/decision?action=` | Decision page: checklist rows, `can_act`, summary by grade and decision, draft note |
+| PUT | `/api/v2/reviews/<rid>/draft-note` | `{text}` |
+| POST | `/api/v2/reviews/<rid>/movements` | `{action: forward\|put_up\|return_to_level\|return_for_compliance\|recommend\|record_outcome\|reserved_decision, note, reason_code, reason_text, value, conditions, minutes_ref, outcome, authority, reference, date}`; 400 `blocked` with `blockers` |
+| POST | `/api/v2/reviews/<rid>/pull-back` | recall an unopened hand-off (sender only) |
+| POST | `/api/v2/reviews/<rid>/certificates` | `{kind, date, details, remark}` |
+| POST | `/api/v2/reviews/<rid>/compliance` | Project Director records the consultant's revised documents |
+| POST | `/api/v2/reviews/<rid>/exports` | `{artefact, format}` records an export |
+| GET | `/api/v2/reviews/<rid>/history` | events with filters `observation, role, person, event, level, since, until, decisions_only, mine, order` + `record_check` |
+| GET | `/api/v2/reviews/<rid>/register` | structures (per-source refs, agreement), printed counts, signs, crosswalk |
+| GET | `/api/v2/reviews/<rid>/alignment` | corridor GeoJSON |
+| GET | `/api/v2/reviews/<rid>/refs/<ref_id>` | one SourceRef |
+| POST | `/api/v2/sample`, `/api/v2/sample/reset` | evaluator: own copy of the sample; reset archives it (logged) and makes a new one |
+| POST | `/api/page` | `{docid, page, width, boxes}` -> PNG; also serves sample documents from `DRISHTI_DATASET_DIR` |
+| POST | `/api/page/view` | sample documents: `{docid, sheet, range}` cells, `{docid, slide}` slide text, `{docid, chainage}` KMZ points |
+
+Legacy changes: `DELETE /api/runs/<id>` now **archives** (owner only, before any forward; logged). Dismissal on
+`PATCH /api/runs/<id>/findings/<fid>` and `/findings/bulk` needs `reason_code` (DIS-01..06) and a note for every grade.
+Decisions and approval actions are refused (403 / 400 `wrong_role`) for roles the matrix does not allow.

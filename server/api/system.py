@@ -94,6 +94,7 @@ def system_status() -> ResponseReturnValue:
                 "rate": ratelimit.describe(),
             },
             "watchdog": retention.watchdog(),
+            "dataset": _dataset_status(),
         }
     )
 
@@ -102,3 +103,11 @@ def system_status() -> ResponseReturnValue:
 def cv_status() -> ResponseReturnValue:
     """List the drawing-OCR engines and whether each is available on this server."""
     return jsonify(cv_engines.status(bool(config.GEMINI_KEY)))
+
+
+def _dataset_status():
+    """Source-document folder status for Administration; the folder path itself is not published."""
+    from .. import dataset
+
+    st = dataset.status()
+    return {"available": bool(st["dir"]), "configured": st["configured"], "documents": st["documents"], "found": st["found"]}

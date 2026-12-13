@@ -3,115 +3,83 @@
  * @layer    ui
  * @stability stable
  *
- * Design tokens for DPR Drishti. Every colour, space, radius, shadow and motion value used by the
- * UI is defined here as a CSS custom property. Light is the default; dark applies either when
- * <html data-theme="dark"> is set explicitly or, with no explicit choice, via prefers-color-scheme.
+ * The single design-token file of DPR Drishti v2. Light theme only (R-DESIGN 1): there is no other theme and no
+ * theme switch. Change a value here and every component follows; components never hard-code a colour, size or time.
  *
- * WCAG contrast (computed, relative-luminance formula). Text pairs need >= 4.5, UI pairs >= 3.
- * L = light theme, D = dark theme. "tint" = the chip/background tint used behind that text.
+ * Palette: "Drawing-office, quiet" (DESIGN_RESEARCH 6.2) - neutral cool-grey base, one institutional accent, semantic
+ * colours only where they carry meaning (grade, status, selection, source agreement). Contrast ratios below were
+ * computed with the WCAG 2.x relative-luminance formula (AA: 4.5:1 text, 3:1 large text and UI boundaries).
  *
-   L text #0B1B3A                               17.04
-   L text on paper                              16.03
-   L text-2 #3F4D6E                             8.41
-   L muted #596786                              5.66
-   L muted on paper                             5.33
-   L white on primary #1A2B5F                   13.51
-   L teal-text #0A6F6A                          6.01
-   L white on teal-strong #0A6F6A               6.01
-   L ink on teal #0FB5AE                        6.69
-   L ink on saffron                             7.94
-   L crit text #B52020                          6.58
-   L major text #9C4A06                         6.18
-   L minor text #765B00                         6.43
-   L adv text #1F63B5                           5.98
-   L ok text #0A6A45                            6.64
-   L crit on tint                               5.63
-   L major on tint                              5.51
-   L minor on tint                              5.75
-   L adv on tint                                5.19
-   L ok on tint                                 5.82
-   L teal on tint                               5.31
-   L focus ring #1F63B5 vs white (3:1 UI)       5.98
-   L border-strong #8793AD vs white (3:1 UI)    3.55
-   D text #E8EEFB on #08122A                    15.97
-   D text on surface #0F1D3D                    14.29
-   D text-2 #B4C0DC                             9.11
-   D muted #93A1C2                              6.42
-   D muted on bg                                7.18
-   D ink on primary #5EE0D8                     11.62
-   D teal-text #3DD6CE                          9.27
-   D crit text #FF8A8A                          7.32
-   D major text #FFB067                         9.23
-   D minor text #F0D04A                         10.94
-   D adv text #7FB6F5                           7.85
-   D ok text #4FD39E                            8.82
-   D crit on tint                               6.84
-   D major on tint                              8.03
-   D minor on tint                              9.09
-   D adv on tint                                6.82
-   D ok on tint                                 7.31
-   D focus #7FB6F5 vs surface                   7.85
-   D border-strong #5A6B91 vs surface (3:1)     3.12
+ *   ink        #1A2027 on #FFFFFF 16.41 | on page #F4F6F8 15.15
+ *   ink-2      #4A5561 on #FFFFFF  7.60
+ *   muted      #5F6B77 on #FFFFFF  5.45 | on page 5.03   (the lightest text allowed)
+ *   accent     #0B5C8E on #FFFFFF  7.15 | on page 6.60 | white on accent 7.15 | on accent tint 6.20
+ *   control    #7A8691 on #FFFFFF  3.72 | on page 3.43   (form-control borders: >= 3:1)
+ *   critical   #B84A00 5.23  major #8F5E00 5.57  minor #0072B2 5.19  ok #00704F 6.12  review #A0467A 5.75
+ *   danger     #B3261E 6.54  (destructive actions and record-check failure only)
+ *   Tags use ink text on a light tint (all >= 13.5:1); the hue is carried by the tint and the icon, never alone.
  */
 :root {
   color-scheme: light;
-  /* brand */
-  --ink: #0B1B3A; --indigo: #1A2B5F; --teal: #0FB5AE; --saffron: #F59E0B;
-  /* surfaces & text */
-  --bg: #F6F8FC; --surface: #FFFFFF; --surface-2: #EEF2F9; --surface-3: #E3E9F4;
-  --text: #0B1B3A; --text-2: #3F4D6E; --muted: #596786;
-  --border: #D5DCEA; --border-strong: #7C88A5;
-  /* interactive */
-  --primary: #1A2B5F; --primary-hover: #0B1B3A; --on-primary: #FFFFFF;
-  --accent-text: #0A6F6A; --accent-tint: #DDF6F4; --accent: #0FB5AE; --on-accent: #0B1B3A;
-  --signal: #F59E0B; --on-signal: #0B1B3A;
-  --focus: #1F63B5;
-  /* severity: solid = decorative fills/pins; text = text-safe; tint = chip background */
-  --sev-critical: #D62F2F; --sev-critical-text: #B52020; --sev-critical-tint: #FCE9E9;
-  --sev-major: #F58C1E;    --sev-major-text: #9C4A06;    --sev-major-tint: #FEF0DC;
-  --sev-minor: #C9A400;    --sev-minor-text: #765B00;    --sev-minor-tint: #FBF3CC;
-  --sev-advisory: #2F7FD4; --sev-advisory-text: #1F63B5; --sev-advisory-tint: #E6F0FB;
-  --ok: #12A36B; --ok-text: #0A6A45; --ok-tint: #DFF5EB;
-  --hero-grid: rgba(26,43,95,.07); --scrim: rgba(11,27,58,.55);
-  /* spacing 4/8/12/16/24/32/48 */
-  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px;
-  /* radius */
-  --r-sm: 6px; --r-md: 10px; --r-lg: 16px; --r-pill: 999px;
-  /* shadow */
-  --sh-1: 0 1px 2px rgba(11,27,58,.08), 0 1px 1px rgba(11,27,58,.04);
-  --sh-2: 0 4px 14px rgba(11,27,58,.10), 0 1px 3px rgba(11,27,58,.06);
-  --sh-3: 0 16px 40px rgba(11,27,58,.18);
-  /* motion */
-  --d-fast: 120ms; --d-base: 200ms; --d-slow: 320ms; --ease: cubic-bezier(.2,.7,.2,1);
-  /* type */
-  --font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Noto Sans Devanagari", sans-serif;
-  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Noto Serif Devanagari", serif;
-  --font-mono: ui-monospace, "Cascadia Mono", Consolas, "SFMono-Regular", Menlo, monospace;
-  --header-h: 60px; --content-w: 1180px;
-}
-:root[data-theme="dark"] { color-scheme: dark; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; } }
 
-/* dark values are declared once and applied by both selectors via the two rules below */
-:root[data-theme="dark"] {
-  --bg: #08122A; --surface: #0F1D3D; --surface-2: #14264C; --surface-3: #1B2F5C;
-  --text: #E8EEFB; --text-2: #B4C0DC; --muted: #93A1C2; --border: #243660; --border-strong: #5A6B91;
-  --primary: #5EE0D8; --primary-hover: #8DEDE7; --on-primary: #08122A;
-  --accent-text: #3DD6CE; --accent-tint: #0E3438; --on-accent: #08122A; --focus: #7FB6F5;
-  --sev-critical-text: #FF8A8A; --sev-critical-tint: #3A1A24; --sev-major-text: #FFB067; --sev-major-tint: #38260F;
-  --sev-minor-text: #F0D04A; --sev-minor-tint: #332D0C; --sev-advisory-text: #7FB6F5; --sev-advisory-tint: #14294D;
-  --ok-text: #4FD39E; --ok-tint: #0F3328; --hero-grid: rgba(143,170,230,.10); --scrim: rgba(3,8,20,.7);
-  --sh-1: 0 1px 2px rgba(0,0,0,.5); --sh-2: 0 4px 14px rgba(0,0,0,.45); --sh-3: 0 16px 40px rgba(0,0,0,.6);
+  /* ---- neutrals */
+  --page: #F4F6F8;
+  --surface: #FFFFFF;
+  --surface-2: #F8F9FA;      /* table header, quiet panels */
+  --ink: #1A2027;
+  --ink-2: #4A5561;
+  --muted: #5F6B77;
+  --line: #C9D0D7;           /* decorative dividers only (1.56:1) */
+  --line-strong: #A9B3BD;
+  --control: #7A8691;        /* input and checkbox borders */
+
+  /* ---- institutional accent (links, focus, selection, the one primary button) */
+  --accent: #0B5C8E;
+  --accent-hover: #084A73;
+  --accent-tint: #E7F0F6;    /* selected row, active tab background */
+  --on-accent: #FFFFFF;
+  --focus: 0 0 0 3px rgba(11, 92, 142, .35);
+
+  /* ---- grades (COPY_DECK A2.2; shape + label + colour, DESIGN_RESEARCH 6.2) */
+  --critical: #B84A00;  --critical-tint: #FBEBDD;
+  --major: #8F5E00;     --major-tint: #FBF1DC;
+  --minor: #0072B2;     --minor-tint: #E3F0F8;
+  --advisory: #5F6B77;  --advisory-tint: #EEF0F2;
+
+  /* ---- status and agreement */
+  --ok: #00704F;        --ok-tint: #E1F2EB;      /* accepted, all sources agree, record check passed */
+  --review: #A0467A;    --review-tint: #F6E6EF;  /* referred, proposed, provisional */
+  --danger: #B3261E;    --danger-tint: #FBE4E2;  /* destructive action, record check failed */
+  --warn: #8F5E00;      --warn-tint: #FBF1DC;    /* not checked, differs */
+  --info: #0072B2;      --info-tint: #E3F0F8;
+
+  /* ---- type (UX4G: Noto Sans; 16 px base; rem so the browser setting scales everything) */
+  --font: "Noto Sans", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --font-hi: "Noto Sans Devanagari", "Nirmala UI", "Mangal", "Noto Sans", sans-serif;
+  --font-mono: "Noto Sans Mono", "Cascadia Mono", Consolas, "Liberation Mono", monospace;
+  --fs-12: .75rem; --fs-13: .8125rem; --fs-14: .875rem; --fs-16: 1rem; --fs-20: 1.25rem; --fs-24: 1.5rem; --fs-32: 2rem;
+  --lh: 1.5; --lh-tight: 1.3; --lh-hi: 1.8;   /* Hindi line-height 1.8 (UX4G) */
+  --w-regular: 400; --w-strong: 600;          /* two weights only */
+
+  /* ---- 4/8-point spacing */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px;
+
+  /* ---- grid and layout */
+  --cols: 12; --gutter: 24px; --page-max: 1440px; --page-pad: 24px;
+  --navbar-h: 48px; --pane-w: 46%; --pane-min: 420px;
+  --row-compact: 32px; --row: 40px;
+
+  /* ---- shape: flat, borders over shadows; shadow only for floating layers */
+  --radius: 4px; --radius-sm: 2px;
+  --shadow-float: 0 4px 12px rgba(26, 32, 39, .18);
+
+  /* ---- motion: purposeful only, 120-240 ms, standard easing (Carbon productive) */
+  --t-fast: 120ms; --t-base: 180ms; --t-slow: 240ms;
+  --ease: cubic-bezier(.2, 0, .38, .9);
+  --ease-out: cubic-bezier(0, 0, .38, .9);
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #08122A; --surface: #0F1D3D; --surface-2: #14264C; --surface-3: #1B2F5C;
-    --text: #E8EEFB; --text-2: #B4C0DC; --muted: #93A1C2; --border: #243660; --border-strong: #5A6B91;
-    --primary: #5EE0D8; --primary-hover: #8DEDE7; --on-primary: #08122A;
-    --accent-text: #3DD6CE; --accent-tint: #0E3438; --on-accent: #08122A; --focus: #7FB6F5;
-    --sev-critical-text: #FF8A8A; --sev-critical-tint: #3A1A24; --sev-major-text: #FFB067; --sev-major-tint: #38260F;
-    --sev-minor-text: #F0D04A; --sev-minor-tint: #332D0C; --sev-advisory-text: #7FB6F5; --sev-advisory-tint: #14294D;
-    --ok-text: #4FD39E; --ok-tint: #0F3328; --hero-grid: rgba(143,170,230,.10); --scrim: rgba(3,8,20,.7);
-    --sh-1: 0 1px 2px rgba(0,0,0,.5); --sh-2: 0 4px 14px rgba(0,0,0,.45); --sh-3: 0 16px 40px rgba(0,0,0,.6);
-  }
+
+/* WCAG 2.3.3: no movement for people who ask for none. Durations collapse; nothing animates position. */
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-fast: 0ms; --t-base: 0ms; --t-slow: 0ms; }
 }

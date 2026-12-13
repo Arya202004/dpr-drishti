@@ -3,44 +3,86 @@
  * @layer    ui
  * @stability stable
  *
- * Tiny hash router. Routes: `/`, `/review/:runId/:tab?`, `/library/:runId?`, `/report/:runId?`,
- * `/approvals`, `/standards`, `/history`, `/about/:section?`. Hash-based so the Flask catch-all needs no changes.
+ * History-API router with real paths (NAVIGATION_IA 7.4): every view is a URL that reproduces it after a reload or
+ * when pasted into an e-Office note. The Flask catch-all serves index.html for any non-API path.
  *
- * Exports: useRoute() -> {name, params, path}; navigate(path); matchRoute(path); ROUTES; hrefTo(path).
+ * Routes (first match wins):
+ *   /                                       -> redirect to /reviews
+ *   /reviews?view=inbox|sent|closed|all     reviews       Reviews inbox (filters in the query)
+ *   /reviews/:rid                           review        redirect to the role's default tab
+ *   /reviews/:rid/:tab[/:item[/p/:page]]    review        tabs: overview observations documents corridor register history
+ *   /reviews/:rid/decision                  review        tab = "decision" (Decision page)
+ *   /standards  /help[/:topic]  /admin      static pages
+ *
+ * Back rules (NAVIGATION_IA 7.4): view changes (tab, filter, opened source, clicked selection) PUSH, so Back undoes
+ * them; stepping (J/K), dragging a cursor or typing in a filter box REPLACES. Back never undoes a decision.
+ *
+ *   useRoute()                 -> {name, params, query, path}
+ *   navigate(path, {replace})  -> push (default) or replace
+ *   setQuery(patch, {replace}) -> merge query params (null removes); push by default
+ *   href(path)                 -> the same path (anchors use real paths; clicks are intercepted by <Link>)
  */
 import { useSyncExternalStore } from "react";
 
-/** Route table: pattern -> route name. First match wins. `?` marks an optional segment. */
-export const ROUTES = [
-  ["/", "home"], ["/review/:runId/:tab?", "review"], ["/library/:runId?", "library"],
-  ["/report/:runId?", "report"], ["/approvals", "approvals"], ["/standards", "standards"], ["/history", "history"], ["/about/:section?", "about"],
+export const TABS = ["overview", "observations", "documents", "corridor", "register", "history"];
+
+const ROUTES = [
+  ["/reviews", "reviews"],
+  ["/reviews/:rid", "review"],
+  ["/reviews/:rid/:tab", "review"],
+  ["/reviews/:rid/:tab/:item", "review"],
+  ["/reviews/:rid/:tab/:item/p/:page", "review"],
+  ["/standards", "standards"],
+  ["/help", "help"],
+  ["/help/:topic", "help"],
+  ["/admin", "admin"],
+  ["/", "home"],
 ];
 
-/** Match a path against the table. @returns {{name:string, params:Object<string,string>, path:string}} */
-export function matchRoute(path) {
-  const parts = path.split("?")[0].split("/").filter(Boolean).map(decodeURIComponent);
+/** Match a path (with optional query) to `{name, params, query, path}`. */
+export function matchRoute(full) {
+  const [path, qs = ""] = full.split("?");
+  const parts = path.split("/").filter(Boolean).map(decodeURIComponent);
+  const query = Object.fromEntries(new URLSearchParams(qs));
   for (const [pattern, name] of ROUTES) {
     const pp = pattern.split("/").filter(Boolean);
+    if (pp.length !== parts.length) continue;
     const params = {};
     let ok = true;
-    for (let i = 0; i < pp.length && ok; i++) {
-      const seg = pp[i], optional = seg.endsWith("?"), key = seg.replace(/^:|\?$/g, "");
-      if (seg.startsWith(":")) { if (parts[i] != null) params[key] = parts[i]; else if (!optional) ok = false; }
-      else if (parts[i] !== seg) ok = false;
-    }
-    if (ok && parts.length <= pp.length) return { name, params, path };
+    pp.forEach((seg, i) => {
+      if (seg.startsWith(":")) params[seg.slice(1)] = parts[i];
+      else if (seg !== parts[i]) ok = false;
+    });
+    if (ok) return { name, params, query, path: full };
   }
-  return { name: "notfound", params: {}, path };
+  return { name: "notfound", params: {}, query, path: full };
 }
 
-const current = () => (window.location.hash.replace(/^#/, "") || "/");
-const subscribe = cb => { window.addEventListener("hashchange", cb); return () => window.removeEventListener("hashchange", cb); };
-let last = { path: null, val: null };
-const snapshot = () => { const p = current(); if (p !== last.path) last = { path: p, val: matchRoute(p) }; return last.val; };
+const current = () => window.location.pathname + window.location.search;
+const subs = new Set();
+const emit = () => subs.forEach(fn => fn());
+window.addEventListener("popstate", emit);
+let last = { key: null, val: null };
+const snapshot = () => {
+  const k = current();
+  if (k !== last.key) last = { key: k, val: matchRoute(k) };
+  return last.val;
+};
 
-/** Subscribe to the current route. */
-export const useRoute = () => useSyncExternalStore(subscribe, snapshot, () => matchRoute("/"));
-/** Go to `path` (e.g. `/review/abc123/evidence`). */
-export const navigate = path => { window.location.hash = path; };
-/** Href for an anchor element. */
-export const hrefTo = path => "#" + path;
+export const useRoute = () => useSyncExternalStore(cb => (subs.add(cb), () => subs.delete(cb)), snapshot);
+
+/** Go to `path`. `replace` for stepping and live filters, push for everything Back should undo. */
+export function navigate(path, { replace = false } = {}) {
+  if (path === current()) return;
+  window.history[replace ? "replaceState" : "pushState"](null, "", path);
+  emit();
+}
+
+/** Merge query parameters into the current URL (`null` or "" removes a key). */
+export function setQuery(patch, opts = {}) {
+  const u = new URL(window.location.href);
+  Object.entries(patch).forEach(([k, v]) => (v == null || v === "" ? u.searchParams.delete(k) : u.searchParams.set(k, v)));
+  navigate(u.pathname + (u.search || ""), opts);
+}
+
+export const href = path => path;

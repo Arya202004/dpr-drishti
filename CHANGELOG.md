@@ -3,6 +3,22 @@
 All notable changes to DPR Drishti. The version shown in the app footer is kept in step with this file
 (`ui/src/app/version.js`). Dates are release dates.
 
+## [2.0.0] - unreleased (branch v2)
+
+Foundation of the redesign.
+
+- Roles with NHAI titles and four review levels (Level 1 - PIU scrutiny, Level 2 - RO vetting, Level 3 - HQ
+  technical scrutiny, Level 4 - Appraisal desk); a server-side permission matrix on every mutating route.
+- Review record: append-only, signed events for every decision, grade change, remark, movement, certificate, export
+  and archive; UTC stored, IST shown; filters per review and per observation.
+- Officer re-grade with reason code and text; lowering a Critical or Major grade is provisional until a later level
+  countersigns. Dismissal needs a coded reason for every grade. Return to the consultant for compliance.
+- The analyst-verified NH-753B analysis is the pinned sample review; source pages are read from
+  `DRISHTI_DATASET_DIR` and open with the quoted text boxed. Each evaluator gets an own copy and can reset it.
+- Fixed: the pinned sample no longer reports an altered record after deployment on another server.
+- Interface rebuilt on one light token file and Bootstrap-semantics components; the theme switch, the second
+  colour scheme, gradients, glow and count-up figures are removed.
+
 ## [1.2.0] - 2026-12-13
 
 Access, privacy and rate-limit hardening after the final review panel.

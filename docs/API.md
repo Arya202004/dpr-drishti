@@ -208,9 +208,11 @@ record and is never written onto an observation. Every mutating route checks the
 | Method | Path | Purpose |
 |---|---|---|
 | GET | `/api/v2/roles` | levels, roles (NHAI titles), permission matrix, reason codes, certificates, event names, grade definitions |
+| POST | `/api/v2/enter` | public; signs in as the evaluator (same body and rate limit as `/api/login`: `{visitor}`) and returns `{login, me, review, decision}` in one answer: the Overview bundle (`?view=overview`) and the Decision data are included unless `prime` is `none` |
 | GET | `/api/v2/me` | caller, role, level, evaluator state, own sample id |
 | POST | `/api/v2/act-as` | evaluator only: `{role}` -> new token acting as that role |
 | GET | `/api/v2/reviews?view=inbox\|sent\|closed\|all` | inbox table, counts per view, filter tiles |
+| GET | `/api/v2/reviews/<rid>?view=overview` | the same bundle with `slim: true`: observations reduced to id, title, status, chainage, grade (display, gate, system, officer) and decisions, `refs` only for the Critical rows to decide (about 17% of the full size) |
 | GET | `/api/v2/reviews/<rid>` | header, position, counts, permissions, record check, facts, documents, observations, `extent_m`, `lens` (the caller's role lens, `server/lens.py`: `id` (focus from the role catalogue), `role`, `mode`, `scope`, `filter`, `first`, `tab`, `level`, `next_level`, `countersign_ids`, `insights`). Each observation carries `chainage` = `{design_m, to_m, label, ref, basis}` when a cited quote states its one design location, else null, and each evidence ref an `evidence_label`. Weak ETag (record-check clock excluded), `Vary: Accept-Encoding, Authorization` |
 | GET | `/api/v2/reviews/<rid>/observations[/<oid>]` | list; one observation with its history |
 | POST | `/api/v2/reviews/<rid>/observations` | raise an observation `OF-n` (document, page, quote required) |
@@ -229,7 +231,7 @@ record and is never written onto an observation. Every mutating route checks the
 | GET | `/api/v2/reviews/<rid>/history` | events with filters `observation, role, person, event, level, since, until, decisions_only, mine, order` + `record_check` |
 | GET | `/api/v2/reviews/<rid>/corridor` | corridor and register payload (`server/corridor`): axis, bands, sections, stretches, sheets, structures, counts, signs, refs and `lens` = corridor projection `{id, role, label_id, note_id, tracks, diff_only, structures, observations}`. Weak ETag, `Vary: Accept-Encoding, Authorization`, bodies cached per review version and lens |
 | GET | `/api/v2/reviews/<rid>/refs/<ref_id>` | one SourceRef |
-| GET | `/api/v2/reviews/<rid>/pages/<doc_id>/<n>?w=&hl=` | page image (PNG) of a review document; signed in only (401 `auth_required`); `w` snapped up to 600 / 900 / 1200 / 1800; `hl` = comma list of ref ids to box (first solid). Strong ETag (`304` on repeat), `Cache-Control: private, max-age=3600`, server-side LRU of renders (`server/pagecache.py`); uncached renders rate limited per client (429 `rate_limited`); 404 for a document outside the review |
+| GET | `/api/v2/reviews/<rid>/pages/<doc_id>/<n>?w=&hl=` | page image of a review document: WebP when the request's `Accept` names `image/webp` and no `hl` box is asked for, else PNG (`Vary: Accept, Authorization`; the format is part of the ETag; `X-Page-Cache: hit|render`); signed in only (401 `auth_required`); `w` snapped up to 600 / 900 / 1200 / 1800; `hl` = comma list of ref ids to box (first solid). Strong ETag (`304` on repeat), `Cache-Control: private, max-age=3600`, disk LRU of renders prepared by `python -m server.prepare` (`server/pagecache.py`); uncached renders rate limited per client (429 `rate_limited`); 404 for a document outside the review |
 | POST | `/api/v2/sample`, `/api/v2/sample/reset` | evaluator: own copy of the sample; reset archives it (logged) and makes a new one |
 | POST | `/api/page` | `{docid, page, width, boxes}` -> PNG; also serves sample documents from `DRISHTI_DATASET_DIR` |
 | POST | `/api/page/view` | sample documents: `{docid, sheet, range}` cells, `{docid, slide}` slide text, `{docid, chainage}` KMZ points |

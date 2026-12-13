@@ -8,19 +8,23 @@ designer's mockups in `redesign/mockups/` and the single token file `styles/toke
 
 | Path | What it is |
 |---|---|
-| `main.jsx` | entry; loads `styles/tokens.css`, `base.css`, `components.css`; mounts `app/App.jsx` |
+| `main.jsx` | entry; loads `styles/tokens.css`, `base.css`, `components.css`; mounts `app/App.jsx` (hydrates the server-rendered entry screen for a first visit in English, else renders into the empty frame) |
+| `ssr.jsx`, `../ssr.mjs` | build-time server render of the entry screen from the boot data (`ui/build.sh`), written to `dist/entry.json`; never part of the browser bundle |
 | `styles/tokens.css` | **the only token file**: palette with computed contrast, type, spacing, grid, rows, motion |
 | `app/App.jsx` | shell: evaluator bar (stepper of the review chain, Act as, guide, reset; evaluator mode only), navbar (Reviews + inbox badge, Standards, Help, Administration; search, language link, user menu; collapsed behind Menu below 768 px), routed page, source pane, toasts |
 | `app/router.js` | History-API router, real paths, `navigate(path,{replace})`, `setQuery(patch)`, `TABS` |
 | `app/api.js` | `api.get/post/put/del/blob`, `ApiError {status, code, message, blockers}` |
 | `app/session.js` | `useSession() -> {me}`, `signIn`, `signInEvaluator`, `actAs(role)`, `signOut`; `contextKey()` / `useContextKey()` / `onContextChange(fn)` - every data cache keys on it and empties when the acting role changes |
-| `app/useReview.js` | `useReview(rid) -> {review, reload}`; `reloadReview(rid)` (keyed by session context) |
+| `app/useReview.js` | `useReview(rid, part="full") -> {review, ready, reload}`; `part="overview"` accepts the slim bundle (`GET .../reviews/<rid>?view=overview`, `review.slim === true`, observations reduced to what the Overview reads), `"full"` needs the complete one - render a screen only when `ready`; `reloadReview(rid, part)`, `primeReview(review)` (keyed by session context) |
+| `app/enter.js` | `enterEvaluator({prime})`: `POST /api/v2/enter` signs in as the evaluator and returns `me`, the Overview bundle and the Decision data in one answer; they prime `app/session.adopt`, `primeReview`, `primeDecision` |
+| `app/boot.js` | `bootData() -> {summary, roles} \| null`: the public data the server embeds in the page (`<script type="application/json" id="boot">`); the entry screen and `useRoles` read it before asking the API |
+| `app/useMedia.js` | `useNarrow()` / `isNarrow()`: the one 768 px breakpoint in script; a phone-only component is not mounted (and fetches nothing) on a desktop |
 | `app/useRoles.js` | `useRoles()` role catalogue, fetched once |
 | `app/grades.js` | `GRADES`, `gradeRank`, `gradeOf(o)` (the one grade accessor) |
 | `app/i18n.js` | `t(id, vars)` by COPY_DECK row id, `useLang()`, `setLang()`, `register(table)` |
 | `app/format.js` | officer formats (Indian grouping, Rs crore/lakh, chainage, IST dates, plurals) |
 | `app/motion.js` | `DUR`, `EASE`, `flyTo`, `reorder`, `pulse`, `useReducedMotion` |
-| `app/pageImage.js` | `pageUrl({rid, docId, page, width, hl})` cached page images (GET .../pages/<doc>/<n>, ETag), `prefetchPage` |
+| `app/pageImage.js` | `pageUrl({rid, docId, page, width, hl})` cached page images (GET .../pages/<doc>/<n>, WebP when accepted, ETag), `paneWidth()` (the one width every source image asks for: 1200 desktop, 900 phone), `prefetchPage` (waits for the images on screen, then idle time) |
 | `app/components/` | Button, Link, Badge, GradeTag, GradeMark, ObsLink, Ch, Segmented, StatusTag, AgreementTag, Alert, EmptyState, Skeleton, SummaryList, Breadcrumb, Tabs, Table, Modal, Drawer, ToastProvider/useToast, SourceRef/SourceRefs/SourceView/NotSourced/useSource, Icon |
 | `pages/` | SignIn, Reviews (inbox), Review (frame), Static (Standards, Help, Administration) |
 | `features/` | **stubs** for the next two agents (section 3) |

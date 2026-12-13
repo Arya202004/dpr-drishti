@@ -293,7 +293,7 @@ def xlsx_view(path: pathlib.Path, sheet: str, rng: str, context: int = 3, max_co
 
     The whole cited range is always returned (it is never clipped to the window); the window grows by one column on
     each side and ``context`` rows above and below. A view is read from the file's stream and kept on disk, so a
-    repeat is a file read (:func:`warm_xlsx` prepares the cited ranges ahead of time).
+    repeat is a file read (``python -m server.prepare`` reads the cited ranges ahead of time, outside the web worker).
 
     Args:
         path: Workbook.

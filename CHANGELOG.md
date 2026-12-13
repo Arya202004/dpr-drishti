@@ -7,6 +7,12 @@ All notable changes to DPR Drishti. The version shown in the app footer is kept 
 
 Foundation of the redesign.
 
+- Speed (docs/PERFORMANCE.md): cited page images are prepared once as right-sized WebP (`python -m server.prepare`) and served
+  from a bounded disk cache with validators; the interface is built with content-hashed names, pre-compressed copies, preload
+  links and a server-rendered entry screen; the Overview reads a slim bundle and the first click is one request
+  (`POST /api/v2/enter`); the parsed-review cache has a memory cap (`RUN_CACHE_MB`); new visitors are cheaper to create;
+  `deploy/Caddyfile` serves the built files directly. Opt-in perf budget test: `tests/test_perf_budget_browser.py`.
+
 - Roles with NHAI titles and four review levels (Level 1 - PIU scrutiny, Level 2 - RO vetting, Level 3 - HQ
   technical scrutiny, Level 4 - Appraisal desk); a server-side permission matrix on every mutating route.
 - Review record: append-only, signed events for every decision, grade change, remark, movement, certificate, export

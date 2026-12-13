@@ -44,7 +44,17 @@ every quote is shown as text; only the page images, cell views and slide text ar
 rsync -a "NH753B Sagbara Netrang-20261130T173359Z-1-001/" server:~/nh753b/   # once, from the laptop
 ```
 
-Page images are rendered by pdfium under the process-wide lock (`server/pdfium_lock.py`), one at a time.
+Page images are rendered by pdfium under the process-wide lock (`server/pdfium_lock.py`), one at a time. The pages the
+review cites (about 250, in the 900 and 1200 px widths, as WebP) and the 354 cited spreadsheet ranges are prepared **once, in
+a separate process**, so no request waits for pdfium or a workbook:
+
+```sh
+python -m server.prepare              # pages and sheets (resumable; --pages, --sheets, --first N)
+```
+
+The service starts it in the background after `showcase.install()` (disable with `DRISHTI_PREPARE=0`); `deploy/oracle-setup.sh`
+runs it once. Results live in `store/cache/pages` (LRU, capped by `PAGE_CACHE_MB`) and `store/cache/xlsx`; `retention.py` leaves
+`store/cache` alone. They are derived from the NHAI documents, so they are not committed. See `docs/PERFORMANCE.md`.
 
 Regenerate the showcase after a new analysis (no network, no language model):
 
@@ -69,6 +79,10 @@ own copy on sign-in ("Reset the sample" archives it and makes a new one).
 | `AI_CALLS_PER_RUN` | 12 | hard cap on Gemini calls one analysis may spend (analysis phase plus on-demand wording) |
 | `AI_EXPLAIN_TOP_N` | 6 | besides every Critical/Major, this many top-confidence observations may be worded by AI |
 | `AI_SEND_IMAGES` | 0 | `1` lets drawing page images go to Gemini; default keeps images on the server |
+| `PAGE_CACHE_MB` | 400 | size cap of the page-image cache on disk (`store/cache/pages`, least recently used pages go first) |
+| `RUN_CACHE_MB` | 64 | memory cap of the parsed-review cache (`server/runcache.py`; also at most 8 reviews; sized by file size x 3.5) |
+| `DRISHTI_PREPARE` | 1 | `0` stops the service from starting `python -m server.prepare` in the background |
+| `DRISHTI_UI_DIR` | `ui/dist` | folder of the built interface (tests and measurements) |
 | `DRISHTI_SECRET` | generated | HMAC secret for tokens and audit chain; persisted at `store/.secret` if not supplied |
 | `DRISHTI_ALLOW_HEADER_AUTH` | 0 | `1` trusts `X-Officer` headers (tests / local development only, never in production) |
 | `DRISHTI_TOKEN_TTL_HOURS` | 12 | lifetime of a sign-in token |

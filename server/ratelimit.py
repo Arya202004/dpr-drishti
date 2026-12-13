@@ -24,7 +24,7 @@ RULES: List[Tuple[str, str, "re.Pattern[str]", int, int]] = [
     ("login", "POST", re.compile(r"^/api/login$"), 20, 60),
     ("analysis", "POST", re.compile(r"^/api/(verify|demo|runs/[0-9a-f]+/(reverify|support|cross-validate|drawing-ocr))$"), 12, 60),
     ("ai", "POST", re.compile(r"^/api/(llm/ping|runs/[0-9a-f]+/findings/[^/]+/explain|runs/[0-9a-f]+/explain-top)$"), 10, 60),
-    ("page", "POST", re.compile(r"^/api/page$"), 240, 60),
+    ("page", "POST", re.compile(r"^/api/page(/view)?$"), 240, 60),
     ("export", "GET", re.compile(r"^/api/runs/[0-9a-f]+/(export\..*|report|extraction\.xlsx)$"), 40, 60),
     ("decide", "PATCH", re.compile(r"^/api/runs/[0-9a-f]+/findings/.*$"), 120, 60),
     ("clone", "POST", re.compile(r"^/api/runs/[0-9a-f]+/clone$"), 6, 60),

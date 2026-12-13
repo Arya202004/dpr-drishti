@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import functools
 import io
 import shutil
 import threading
@@ -16,7 +17,7 @@ from typing import Any, Dict, List, Optional
 from flask.typing import ResponseReturnValue
 from flask import Blueprint, abort, jsonify, request, send_file
 
-from .. import access, approval, auth, clone, config, retention, reviews, roles, severity, trail
+from .. import access, approval, auth, clone, config, pagecache, ratelimit, retention, reviews, roles, severity, trail
 from ..llm import allowance, gemini as G
 from ..report import render
 from .state import (
@@ -35,7 +36,7 @@ from .state import (
 
 bp = Blueprint("runs", __name__)
 MIN_DISMISS_NOTE = 5
-MIN_PAGE_WIDTH, MAX_PAGE_WIDTH = 300, 1800
+PAGE_WIDTHS = (600, 900, 1200, 1800)  # same widths as the v2 page route
 
 DECISION_STATUS = {
     "accept": "Accepted by officer",
@@ -412,7 +413,7 @@ def page_img() -> ResponseReturnValue:
         width = int(b.get("width", 900))
     except (KeyError, TypeError, ValueError):
         return {"error": "Send docid, page (a number) and optionally width.", "code": "bad_request"}, 400
-    width = max(MIN_PAGE_WIDTH, min(MAX_PAGE_WIDTH, width))  # unbounded widths would exhaust memory
+    width = next((w for w in PAGE_WIDTHS if w >= width), PAGE_WIDTHS[-1])  # a page has at most four renders
     boxes = b.get("boxes")
     if boxes is not None and not (isinstance(boxes, list) and len(boxes) <= 200 and all(isinstance(x, dict) for x in boxes)):
         return {"error": "boxes must be a list of up to 200 objects.", "code": "bad_request"}, 400
@@ -425,19 +426,23 @@ def page_img() -> ResponseReturnValue:
                     "page; ask the Administrator to set DRISHTI_DATASET_DIR.", "code": "dataset_missing"}, 404
         if dataset.doc(docid).get("kind") != "pdf":
             return {"error": "This document is not a PDF; open it with POST /api/page/view.", "code": "bad_request"}, 400
-        try:
-            with _RENDER_LOCK:
-                png = dataset.render_pdf(path, page, width, boxes)
-        except ValueError as e:
-            return {"error": str(e), "code": "bad_request"}, 400
-        return send_file(io.BytesIO(png), mimetype="image/png", max_age=3600)
-    d = doc_for(docid)
-    if page < 1 or page > int(d.get("npages", 0) or 0):
-        return {"error": f"This document has {d.get('npages', 0)} page(s); page {page} does not exist.", "code": "bad_request"}, 400
-    # pdfium is not thread-safe: concurrent renders crash the worker, so serialise them (render takes PDFIUM_LOCK too).
-    with _RENDER_LOCK:
-        png = render.render_page(d, page, width, boxes=boxes)
-    return send_file(io.BytesIO(png), mimetype="image/png")
+        version = (docid, path.stat().st_mtime)
+        draw = functools.partial(dataset.render_pdf, path, page, width, boxes)
+    else:
+        d = doc_for(docid)
+        if page < 1 or page > int(d.get("npages", 0) or 0):
+            return {"error": f"This document has {d.get('npages', 0)} page(s); page {page} does not exist.", "code": "bad_request"}, 400
+        version = (docid, d.get("sha") or d.get("path"))
+        draw = functools.partial(render.render_page, d, page, width, boxes=boxes)
+    if not pagecache.CACHE.has(pagecache.page_key(version, page, width, boxes)):
+        ok, wait = ratelimit.hit(ratelimit.render_rule(), auth.client_key())  # only uncached renders cost anything
+        if not ok:
+            return {"error": f"Too many page images in a minute. Try again in {wait} seconds.", "code": "rate_limited"}, 429, {"Retry-After": str(wait)}
+    try:
+        _etag, png = pagecache.CACHE.get_or_render(version, page, width, boxes, draw)
+    except ValueError as e:
+        return {"error": str(e), "code": "bad_request"}, 400
+    return send_file(io.BytesIO(png), mimetype="image/png", max_age=3600)
 
 
 @bp.post("/api/page/view")

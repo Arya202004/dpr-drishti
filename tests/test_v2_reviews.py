@@ -104,24 +104,19 @@ def test_observation_placement_is_one_sourced_field(fa):
     assert "obs_ch" not in shipped["corridor"]  # no second derivation for the corridor
 
 
-def test_stale_copy_is_refreshed_once_and_keeps_its_record(client):
+def test_an_owned_copy_is_never_rewritten_on_read(client):
     from server.api.state import load_run, run_lock, save_run
 
     h, rid = evaluator(client, visitor="e7" * 16)
-    assert client.post(f"/api/v2/reviews/{rid}/observations/F-09/decision", headers=h, json={"action": "accept"}).status_code == 200
     with run_lock(rid):
         run = load_run(rid)
         run["content_version"] = 1
-        for o in run["observations"]:
-            o["chainage"] = None
-            for r in o["refs"]:
-                r.pop("evidence_label", None)
+        run["observations"][0]["chainage"] = None
         save_run(rid, run)
+    path = config.STORE / "runs" / f"{rid}.json"
+    before = path.read_bytes()
     fresh = client.get(f"/api/v2/reviews/{rid}", headers=h).json
-    assert all(r["evidence_label"] for o in fresh["observations"] for r in o["refs"])
-    assert any(o["chainage"] for o in fresh["observations"])
-    assert next(o for o in fresh["observations"] if o["id"] == "F-09")["status"]["code"] == "accepted"
-    assert fresh["record_check"]["ok"]
+    assert path.read_bytes() == before and fresh["observations"][0]["chainage"] is None
 
 
 def test_every_source_ref_is_resolvable(fa):
@@ -155,16 +150,17 @@ def test_source_ref_labels_follow_the_copy_deck():
 
 
 # ------------------------------------------------------------------ showcase: read only, record check, public read
-def test_showcase_is_public_read_only_and_passes_its_record_check(client, anon_client):
-    v = anon_client.get(f"/api/v2/reviews/{SID}").json
+def test_showcase_is_signed_in_read_only_and_passes_its_record_check(client, anon_client):
+    assert anon_client.get(f"/api/v2/reviews/{SID}").status_code == 401
+    h = token_headers(anon_client, "piu-pd", "K. Patel", "ab" * 16)
+    v = anon_client.get(f"/api/v2/reviews/{SID}", headers=h).json
     assert v["showcase"] is True and v["record_check"]["ok"] is True and v["record_check"]["entries"] >= 1
     assert v["counts"]["observations"] == len(v["observations"]) == 87
-    h = token_headers(anon_client, "piu-pd", "K. Patel", "ab" * 16)
     oid = v["observations"][0]["id"]
     r = anon_client.post(f"/api/v2/reviews/{SID}/observations/{oid}/decision", headers=h, json={"action": "accept"})
     assert r.status_code == 403 and r.json["code"] == "read_only"
     assert anon_client.delete(f"/api/runs/{SID}", headers=h).status_code == 403
-    assert anon_client.get(f"/api/runs/{SID}").status_code == 404  # legacy routes do not read v2 reviews
+    assert anon_client.get(f"/api/runs/{SID}", headers=h).status_code == 404  # legacy routes do not read v2 reviews
     assert all(i["id"] != SID for i in anon_client.get("/api/v2/reviews?view=all", headers=h).json["items"])
 
 
@@ -395,21 +391,22 @@ needs_dataset = pytest.mark.skipif(dataset.root() is None, reason="NH-753B datas
 
 @needs_dataset
 def test_source_pages_are_served_with_highlight(anon_client):
-    v = anon_client.get(f"/api/v2/reviews/{SID}").json
+    h = token_headers(anon_client, "piu-pd", "K. Patel", "ab" * 16)
+    v = anon_client.get(f"/api/v2/reviews/{SID}", headers=h).json
     refs = [r for o in v["observations"] for r in o["refs"]]
     pdf = next(r for r in refs if r["kind"] == "pdf" and r["bbox"])
-    r = anon_client.post("/api/page", json={"docid": pdf["doc_id"], "page": pdf["page"], "width": 600, "boxes": [{"box": pdf["bbox"], "role": "quote"}]})
+    r = anon_client.post("/api/page", headers=h, json={"docid": pdf["doc_id"], "page": pdf["page"], "width": 600, "boxes": [{"box": pdf["bbox"], "role": "quote"}]})
     assert r.status_code == 200 and r.mimetype == "image/png" and r.data[:4] == b"\x89PNG"
     x = next(r for r in refs if r["kind"] == "xlsx")
-    cells = anon_client.post("/api/page/view", json={"docid": x["doc_id"], **x["locator"]}).json
+    cells = anon_client.post("/api/page/view", headers=h, json={"docid": x["doc_id"], **x["locator"]}).json
     assert cells["kind"] == "xlsx" and any(c["in_range"] for row in cells["rows"] for c in row["cells"])
     s = next(r for r in refs if r["kind"] == "pptx")
-    slide = anon_client.post("/api/page/view", json={"docid": s["doc_id"], "slide": s["locator"]["slide"]}).json
+    slide = anon_client.post("/api/page/view", headers=h, json={"docid": s["doc_id"], "slide": s["locator"]["slide"]}).json
     assert slide["kind"] == "pptx" and slide["blocks"]
-    km = anon_client.post("/api/page/view", json={"docid": "d_kmz", "chainage": "117+300"}).json
+    km = anon_client.post("/api/page/view", headers=h, json={"docid": "d_kmz", "chainage": "117+300"}).json
     assert km["placemarks"][0]["name"] == "117+300" and km["placemarks"][0]["distance_m"] == 0
-    assert anon_client.post("/api/page", json={"docid": pdf["doc_id"], "page": 9999}).status_code == 400
-    assert anon_client.post("/api/page/view", json={"docid": "../etc/passwd"}).status_code == 404
+    assert anon_client.post("/api/page", headers=h, json={"docid": pdf["doc_id"], "page": 9999}).status_code == 400
+    assert anon_client.post("/api/page/view", headers=h, json={"docid": "../etc/passwd"}).status_code == 404
 
 
 def test_dataset_ids_never_map_to_request_paths():

@@ -42,14 +42,19 @@ def token_headers(client, oid: str = HEADERS_L1["X-Officer"], name: str = "Test 
     """Sign in through ``/api/login`` and return ``{Authorization: Bearer ...}`` headers."""
     r = client.post("/api/login", json={"id": oid, "name": name, "visitor": visitor})
     assert r.status_code == 200, r.json
+    _LAST_AUTH.update({"Authorization": "Bearer " + r.json["token"]})
     return {"Authorization": "Bearer " + r.json["token"]}
+
+
+#: The most recent token minted by :func:`token_headers`; job polling needs a signed-in caller and any one will do.
+_LAST_AUTH: dict = {}
 
 
 def wait_job(client, job_id: str, timeout: float = 120.0) -> dict:
     """Poll ``/api/jobs/<id>`` until the job is done and return its final record."""
     t0 = time.time()
     while time.time() - t0 < timeout:
-        r = client.get("/api/jobs/" + job_id).json
+        r = client.get("/api/jobs/" + job_id, headers=_LAST_AUTH or None).json
         if r["done"]:
             return r
         time.sleep(0.1)

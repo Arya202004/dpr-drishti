@@ -61,6 +61,7 @@ def make_copy(src: Dict[str, Any], oid: Optional[str], key: Optional[str]) -> Di
     run["created"] = time.strftime("%Y-%m-%d %H:%M")
     run["owner"], run["owner_key"] = oid, key or oid
     run["cloned_from"] = src.get("id")
+    run["content_version"] = src.get("showcase_version")
     title = display_title(src)
     run["copy_title"] = title if title.startswith("Copy of ") else "Copy of " + title
     llm = run.get("llm")
@@ -84,6 +85,7 @@ def make_sample_copy(src: Dict[str, Any], oid: Optional[str], key: Optional[str]
     run["id"] = uuid.uuid4().hex[:10]
     run["owner"], run["owner_key"] = oid, key or oid
     run["cloned_from"] = src.get("id")
+    run["content_version"] = src.get("showcase_version")
     run["sample_copy"] = True
     run["trail"] = []
     run["workflow"] = None

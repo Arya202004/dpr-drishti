@@ -569,6 +569,20 @@ def header(run: Dict[str, Any], actor: Optional[Actor] = None) -> Dict[str, Any]
     }
 
 
+def lens_core(run: Dict[str, Any], actor: Optional[Actor], obs: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
+    """The caller's role lens on this review (:func:`server.lens.review`), recomputed on every request.
+
+    Args:
+        run: Stored review.
+        actor: The caller (the "act as" role for an evaluator); None for an anonymous reader.
+        obs: Observations already computed by the caller of this function (else computed here).
+    """
+    from . import lens
+
+    bundle = {"observations": obs if obs is not None else observations(run), "permissions": permissions(run, actor), "position": position(run, actor)}
+    return lens.review(bundle, actor.role if actor else None)
+
+
 def view(run: Dict[str, Any], actor: Optional[Actor] = None) -> Dict[str, Any]:
     """Full review bundle: header plus facts, documents, observations and coverage (register and map are separate)."""
     v = adapt(run)

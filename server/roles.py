@@ -112,7 +112,10 @@ _DECIDER = _OFFICER_BASE | {"decide", "regrade", "refer"}
 # --------------------------------------------------------------------------------------------------- roles
 
 #: Role catalogue. ``rid`` links the entry to ``roles_catalog.json`` (R1..R17). ``scope`` limits decisions to a
-#: volume ("environment") for roles whose circulars give them one volume only.
+#: volume ("environment") for roles whose circulars give them one volume only. ``focus`` is the role's domain on the
+#: Corridor and Register (:data:`server.lens.FOCUS`): "structures" for the DPR Cell experts and the Peer Review
+#: Consultant (R8, R9 duties), "safety" for the Road Safety Consultant (R10), "land" for the environment volume (R5),
+#: "appraisal" for Level 4 (R11, R12); roles without one see everything.
 ROLES: List[Dict[str, Any]] = [
     {
         "id": "piu-pd",
@@ -165,6 +168,7 @@ ROLES: List[Dict[str, Any]] = [
         "level": 2,
         "kind": "officer",
         "rid": "R5",
+        "focus": "land",
         "scope": "environment",
         # PC 7.4.12/2023: scrutiny of forest, wildlife and environment proposals; advisory, no approval clause.
         "actions": _OFFICER_BASE | {"decide", "regrade", "put_up"},
@@ -177,6 +181,7 @@ ROLES: List[Dict[str, Any]] = [
         "level": 3,
         "kind": "officer",
         "rid": "R8",
+        "focus": "structures",
         "actions": _DECIDER
         | {"countersign", "forward", "return_to_level", "return_for_compliance", "record_certificate"},
     },
@@ -188,6 +193,7 @@ ROLES: List[Dict[str, Any]] = [
         "level": 3,
         "kind": "officer",
         "rid": "R8",
+        "focus": "structures",
         "actions": _OFFICER_BASE | {"decide", "regrade", "put_up"},
     },
     {
@@ -220,6 +226,7 @@ ROLES: List[Dict[str, Any]] = [
         "level": 3,
         "kind": "external",
         "rid": "R9",
+        "focus": "structures",
         "actions": _OFFICER_BASE | {"record_certificate"},
     },
     {
@@ -230,6 +237,7 @@ ROLES: List[Dict[str, Any]] = [
         "level": 3,
         "kind": "external",
         "rid": "R10",
+        "focus": "safety",
         "actions": _OFFICER_BASE | {"record_certificate"},
     },
     {
@@ -240,6 +248,7 @@ ROLES: List[Dict[str, Any]] = [
         "level": 4,
         "kind": "officer",
         "rid": "R11",
+        "focus": "appraisal",
         "actions": _DECIDER | {"countersign", "return_to_level", "return_for_compliance", "recommend"},
     },
     {
@@ -250,6 +259,7 @@ ROLES: List[Dict[str, Any]] = [
         "level": 4,
         "kind": "officer",
         "rid": "R12",
+        "focus": "appraisal",
         "actions": frozenset({"view", "export", "remark", "record_outcome"}),
     },
     {
@@ -260,6 +270,7 @@ ROLES: List[Dict[str, Any]] = [
         "level": 4,
         "kind": "officer",
         "rid": "R12",
+        "focus": "appraisal",
         "actions": frozenset({"view", "export", "remark"}),
     },
     {
@@ -270,6 +281,7 @@ ROLES: List[Dict[str, Any]] = [
         "level": 4,
         "kind": "officer",
         "rid": "R12",
+        "focus": "appraisal",
         "actions": frozenset({"view", "export", "remark"}),
     },
     {
@@ -624,6 +636,7 @@ def public_role(r: Dict[str, Any]) -> Dict[str, Any]:
         "kind": r["kind"],
         "rid": r["rid"],
         "scope": r.get("scope"),
+        "focus": r.get("focus", "all"),
         "actions": sorted(r["actions"]),
         "put_up_to": PUT_UP_TO.get(r["id"], (None,))[0],
         "forward_to": FORWARD_TO.get(r["id"], (None,))[0],

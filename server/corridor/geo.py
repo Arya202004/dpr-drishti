@@ -10,7 +10,7 @@ Pure functions, run once at import time by :func:`server.corridor.build`.
   polyline between the KMZ chainage points (VIZ_SPEC 4.2: positions are *derived* from chainage, never surveyed),
   with the per-kilometre position error (difference between the polyline length and the chainage interval);
 * :func:`locate` - one chainage to ``(lat, lon, err_m)`` on that axis;
-* :func:`observation_chainage` - the design chainage an observation cites in its own words (never guessed);
+* :func:`observation_place` - the design chainage an observation names *and* a cited quote states (never guessed);
 * :func:`links` - observations that name a structure's printed chainage, both ways;
 * :func:`neighbours` - previous and next placed structure for each structure (ENT-07 "Nearby").
 """
@@ -21,6 +21,8 @@ import bisect
 import math
 import re
 from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+from .. import fmt
 
 R_EARTH = 6371008.8
 _CH_TEXT = re.compile(r"(?<![\d.])(\d{3})\+(\d{3})(?!\d)")
@@ -37,6 +39,7 @@ def _dist(a: Sequence[float], b: Sequence[float]) -> float:
 
 
 def _ticks(geojson: Dict[str, Any]) -> Tuple[List[List[float]], List[Tuple[int, List[float]]]]:
+    """The longest LineString of the alignment and its Point features named by chainage, as ``(metres, [lon, lat])``."""
     line: List[List[float]] = []
     ticks: List[Tuple[int, List[float]]] = []
     for f in geojson.get("features") or []:
@@ -52,6 +55,7 @@ def _ticks(geojson: Dict[str, Any]) -> Tuple[List[List[float]], List[Tuple[int, 
 
 
 def _arc(line: Sequence[Sequence[float]]) -> List[float]:
+    """Cumulative length in metres at each vertex of the polyline."""
     s = [0.0]
     for a, b in zip(line, line[1:]):
         s.append(s[-1] + _dist(a, b))
@@ -76,6 +80,7 @@ def _project(line: Sequence[Sequence[float]], arc: Sequence[float], p: Sequence[
 
 
 def _at(line: Sequence[Sequence[float]], arc: Sequence[float], s: float) -> List[float]:
+    """``[lon, lat]`` at arc length ``s`` along the polyline (clamped to its ends)."""
     s = max(0.0, min(arc[-1], s))
     i = max(0, min(len(arc) - 2, bisect.bisect_right(arc, s) - 1))
     seg = arc[i + 1] - arc[i] or 1.0
@@ -121,6 +126,7 @@ def axis(geojson: Optional[Dict[str, Any]], step: int = 50) -> Optional[Dict[str
 
 
 def _lat_lon(line, arc, knots, ms, m) -> List[float]:
+    """``[lat, lon]`` of design chainage ``m``: chainage runs in proportion to arc length between two knots."""
     i = max(0, min(len(knots) - 2, bisect.bisect_right(ms, m) - 1))
     (ma, sa), (mb, sb) = knots[i], knots[i + 1]
     s = sa + (m - ma) / ((mb - ma) or 1) * (sb - sa)
@@ -140,40 +146,71 @@ def locate(ax: Optional[Dict[str, Any]], m: Optional[float]) -> Optional[Dict[st
     return {"lat": round(a[1] + t * (b[1] - a[1]), 6), "lon": round(a[2] + t * (b[2] - a[2]), 6), "err_m": err}
 
 
-def observation_chainage(obs: Dict[str, Any], lo: int, hi: int, existing: Sequence[int] = (), design: Sequence[int] = ()) -> Optional[int]:
-    """Design chainage named by an observation: the first ``km+mmm`` in its title, else in its description.
+#: Documents whose printed chainages are design chainages (contract schedules, drawings, curve data, estimate).
+#: The main report, presentation, traffic and pavement reports mix existing and design chainage without saying which
+#: (observation F-11 of the NH-753B review), and Schedule A lists existing chainages, so their quotes never place an
+#: observation.
+DESIGN_DOCS = frozenset({"Sch B", "Sch C", "Sch D", "TCS Sch", "TCS", "PnP", "RFD", "Curve Rpt", "BOQ"})
+_RANGE_SEP = re.compile(r"^\s*(?:to|-|–)\s*(?:Ch\.\s*|Km\s*)?$", re.I)
 
-    Skipped: a chainage in an "existing" or "Sch A" context (earlier in the same clause, or "(existing)" right after
-    it), a chainage that is one end of the project extent written as a range ("116+670 to 172+900"), and a value
-    outside the design extent ``[lo, hi]``. A value within 20 m of a register structure's *existing* chainage and
-    nearer to it than to any structure's design chainage is read as an existing chainage and skipped.
-    Never guessed: no chainage in the words -> None.
+
+def _named(text: str, lo: int, hi: int) -> List[Tuple[int, Optional[int]]]:
+    """Design chainages named in ``text`` as ``(from_m, to_m | None)``; ranges ``a to b`` / ``a-b`` kept as one item.
+
+    Skipped: a chainage in an "existing" / "Sch A" context (earlier in the same clause, or "existing" right after it),
+    the project extent written as a range, and values outside ``[lo, hi]``.
     """
-    if obs.get("chainage") not in (None, ""):
-        try:
-            return int(obs["chainage"])
-        except (TypeError, ValueError):
-            pass
-    for field in ("title", "description"):
-        text = str(obs.get(field) or "")
-        for m in _CH_TEXT.finditer(text):
-            v = int(m.group(1)) * 1000 + int(m.group(2))
-            before = text[: m.start()]
-            clause = re.split(r"[;:]|\.\s", before)[-1].lower()
-            after = text[m.end() : m.end() + 28].lower()
-            if any(k in clause for k in _EXISTING_CTX) or "existing" in after:
-                continue
-            rng = re.match(r"\s*(?:to|-)\s*(?:Ch\.\s*|Km\s*)?(\d{3})\+(\d{3})", text[m.end() :])
-            if rng and v <= lo + 100 and int(rng.group(1)) * 1000 + int(rng.group(2)) >= hi - 100:
-                continue
-            prev = re.search(r"(\d{3})\+(\d{3})\s*(?:to|-)\s*(?:Ch\.\s*|Km\s*)?$", before)
-            if prev and v >= hi - 100 and int(prev.group(1)) * 1000 + int(prev.group(2)) <= lo + 100:
-                continue
-            near_ex = min((abs(v - e) for e in existing), default=99)
-            if near_ex <= 20 and near_ex < min((abs(v - d) for d in design), default=99):
-                continue
-            if lo <= v <= hi:
-                return v
+    hits = list(_CH_TEXT.finditer(text))
+    out: List[Tuple[int, Optional[int]]] = []
+    i = 0
+    while i < len(hits):
+        m = hits[i]
+        v = int(m.group(1)) * 1000 + int(m.group(2))
+        clause = re.split(r"[;:]|\.\s", text[: m.start()])[-1].lower()
+        after = text[m.end() : m.end() + 28].lower()
+        nxt = hits[i + 1] if i + 1 < len(hits) else None
+        end = None
+        if nxt and _RANGE_SEP.match(text[m.end() : nxt.start()]):
+            end = int(nxt.group(1)) * 1000 + int(nxt.group(2))
+            i += 1
+        i += 1
+        if any(k in clause for k in _EXISTING_CTX) or "existing" in after:
+            continue
+        if end is not None and v <= lo + 100 and end >= hi - 100:
+            continue
+        if lo <= v <= hi and (end is None or lo <= end <= hi):
+            out.append((v, end))
+    return list(dict.fromkeys(out))
+
+
+def observation_place(obs: Dict[str, Any], lo: int, hi: int) -> Optional[Dict[str, Any]]:
+    """Where an observation sits on the corridor, or None ("Not placed"). The one rule used by every screen (B1).
+
+    An observation is placed only when (a) its own words name exactly one design location - one chainage or one
+    range - and (b) the verbatim quote of one of its evidence refs, from a document whose chainages are design
+    chainages (:data:`DESIGN_DOCS`), states that same chainage (both ends for a range). The ref that states it is
+    kept, so every pin opens its source. Nothing is guessed: several locations, an existing chainage, or a chainage
+    that no quote states, give None.
+
+    Args:
+        obs: Observation with ``title``, ``description`` and ``refs`` (normalised SourceRefs with ``quote``).
+        lo: First design chainage of the project (metres).
+        hi: Last design chainage of the project (metres).
+
+    Returns:
+        ``{design_m, to_m, label, ref, basis}`` (``to_m`` None for a point; ``ref`` the ref id) or None.
+    """
+    named = _named(f"{obs.get('title', '')}. {obs.get('description', '')}", lo, hi)
+    if len(named) != 1:
+        return None
+    a, b = named[0]
+    for ref in obs.get("refs") or []:
+        if ref.get("doc_label") not in DESIGN_DOCS:
+            continue
+        stated = {int(x.group(1)) * 1000 + int(x.group(2)) for x in _CH_TEXT.finditer(str(ref.get("quote") or ""))}
+        if a in stated and (b is None or b in stated):
+            label = fmt.chainage(a) if b is None else f"{fmt.chainage(a)} to {fmt.chainage(b)}"
+            return {"design_m": a, "to_m": b, "label": label, "ref": ref["ref_id"], "basis": f"Stated in {ref.get('label', '')}"}
     return None
 
 

@@ -13,7 +13,11 @@ The input is ``analysis/FINAL_ANALYSIS.json`` (the verified consolidation). The 
 v2 schema (see ``ui/src/README_V2.md`` and :mod:`server.reviews`):
 
 * ``observations`` - one per finding, with the system grade and its basis (``grade``), the requirement, the action
-  asked of the consultant, legacy ids (RS-nn / DAC-nn) and every evidence item as a :mod:`server.sourceref` ref;
+  asked of the consultant, legacy ids (RS-nn / DAC-nn) and every evidence item as a :mod:`server.sourceref` ref
+  carrying an ``evidence_label`` (what the value is and where it sits, from the analyst-curated
+  ``evidence_labels.json`` next to the analysis, else the rule in :func:`evidence_label`), and ``chainage``: the one
+  design location the observation names and a cited quote states (:func:`server.corridor.geo.observation_place`),
+  else None ("Not placed");
 * ``checked_and_ok`` / ``not_checked`` - coverage, kept apart from defects (GLO-60 .. GLO-64);
 * ``structures``, ``structure_counts``, ``signs``, ``crosswalk`` - the register, with every source normalised to a ref;
 * ``alignment`` - the corridor GeoJSON;
@@ -35,15 +39,16 @@ import json
 import pathlib
 import re
 import sys
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from .. import corridor, dataset, fmt, sourceref
+from ..corridor import geo
 
 HERE = pathlib.Path(__file__).resolve().parent
 DEFAULT_OUT = HERE / "nh753b.json"
 SHOWCASE_ID = "753b2026a1"
 SCHEMA = "v2"
-VERSION = 2
+VERSION = 3
 
 #: Keywords that place an observation in the environment volume (Joint Advisor scope; ROLES_AND_TRAIL R5).
 _ENV = re.compile(r"\b(forest|wildlife|sanctuary|tree|trees|felling|environment\w*|plantation|CRZ|EC|clearance)\b", re.I)
@@ -61,14 +66,24 @@ AGREEMENT_LABELS = {
 }
 
 
+#: Analyst-curated evidence labels, keyed ``"<finding id>#<1-based evidence index>"`` (B2).
+LABELS_FILE = "evidence_labels.json"
+
+#: Document short name -> the words a label uses for it.
+_DOC_WORDS = {"PPT": "presentation", "Curve Rpt": "Curve Report", "Pavement": "pavement report", "Traffic": "traffic report"}
+_NUMERIC = re.compile(r"^[\d\s.,+%/:x()-]*$")
+
+
 class _Refs:
     """Allocates ref ids and keeps the review-level ref index."""
 
     def __init__(self, docs: Dict[str, Dict[str, Any]]) -> None:
+        """Start an empty index over the review's documents (by id)."""
         self.docs = docs
         self.index: Dict[str, Dict[str, Any]] = {}
 
     def make(self, raw: Dict[str, Any]) -> Dict[str, Any]:
+        """Normalise one source record into a ref with the next ``r_nnnn`` id and add it to the index."""
         rid = f"r_{len(self.index) + 1:04d}"
         ref = sourceref.make(raw, self.docs, rid)
         self.index[rid] = ref
@@ -85,7 +100,33 @@ class _Refs:
         return obj
 
 
+def evidence_label(e: Dict[str, Any]) -> str:
+    """Rule-based label of one evidence item when the curated map has none: the analyst's value words (when they
+    are words, not only figures) and where the value sits (sheet, slide or document).
+
+    Args:
+        e: Evidence record of FINAL_ANALYSIS.json (``value``, ``doc_label``, ``locator``, ``page``).
+
+    Returns:
+        A short label such as ``"Forest land, Forest-LA sheet"`` or ``"Value as printed, DPR"``; never only figures.
+    """
+    words = re.sub(r"[\d.,]+\s*(ha|sqm|m|km|cr|crore|%)?\b", "", str(e.get("value") or ""), flags=re.I)
+    words = re.sub(r"\s+", " ", re.sub(r"[;:=()+/]", " ", words)).strip(" -,")
+    head = words[:1].upper() + words[1:40] if len(words) >= 4 and not _NUMERIC.match(words) else "Value as printed"
+    loc = e.get("locator") or {}
+    doc = _DOC_WORDS.get(e.get("doc_label", ""), e.get("doc_label", "") or "document")
+    where = f"{loc['sheet'].strip()} sheet" if loc.get("sheet") else f"slide {loc['slide']}" if loc.get("slide") else doc
+    return f"{head}, {where}"
+
+
+def load_labels(analysis: pathlib.Path) -> Dict[str, str]:
+    """The curated label map next to ``analysis`` (empty when absent)."""
+    p = analysis.with_name(LABELS_FILE)
+    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+
+
 def _documents(fa: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Document list of the review (no file is copied; ``path_relative`` points into the dataset)."""
     out = []
     for d in fa["documents"]:
         out.append(
@@ -104,6 +145,7 @@ def _documents(fa: Dict[str, Any]) -> List[Dict[str, Any]]:
 
 
 def _volumes(f: Dict[str, Any]) -> List[str]:
+    """Volumes an observation belongs to (``environment`` for forest, wildlife and clearance subjects)."""
     text = " ".join([f.get("title", ""), f.get("description", ""), (f.get("requirement") or {}).get("text", "")])
     vols = []
     if _ENV.search(text):
@@ -111,15 +153,24 @@ def _volumes(f: Dict[str, Any]) -> List[str]:
     return vols
 
 
-def _observation(f: Dict[str, Any], refs: _Refs) -> Dict[str, Any]:
+def _observation(f: Dict[str, Any], refs: _Refs, labels: Dict[str, str], extent: Tuple[int, int]) -> Dict[str, Any]:
+    """One finding as a v2 observation: grade, requirement, action, labelled evidence refs and its placement.
+
+    Args:
+        f: Finding of FINAL_ANALYSIS.json.
+        refs: Ref allocator of the review.
+        labels: Curated evidence labels (``"F-01#1"`` -> label).
+        extent: Design chainage extent ``(from_m, to_m)`` of the project.
+    """
     sev = f.get("severity") or {}
     ev_refs = []
-    for e in f.get("evidence", []):
+    for i, e in enumerate(f.get("evidence", []), 1):
         r = refs.make(e)
         if e.get("from"):
             r["origin"] = e["from"]
+        r["evidence_label"] = labels.get(f"{f['id']}#{i}") or evidence_label(e)
         ev_refs.append(r)
-    return {
+    obs = {
         "id": f["id"],
         "title": f["title"],
         "category": f["category"],
@@ -142,10 +193,11 @@ def _observation(f: Dict[str, Any], refs: _Refs) -> Dict[str, Any]:
         "refs": ev_refs,
         "evidence_category": "Quote found on the cited page." if f.get("all_quotes_verified") else "Quote not matched on every cited page.",
         "volumes": _volumes(f),
-        "chainage": None,
         "source": "analyst",
         "language_model": False,
     }
+    obs["chainage"] = geo.observation_place(obs, *extent)
+    return obs
 
 
 def _facts(fa: Dict[str, Any], refs: _Refs) -> List[Dict[str, Any]]:
@@ -155,6 +207,7 @@ def _facts(fa: Dict[str, Any], refs: _Refs) -> List[Dict[str, Any]]:
     out: List[Dict[str, Any]] = []
 
     def add(key: str, label: str, value: str, raw: Any) -> None:
+        """Append one fact when its source record exists."""
         if raw is None:
             return
         out.append({"key": key, "label": label, "value": value, "refs": [refs.make(raw)]})
@@ -194,7 +247,14 @@ def _facts(fa: Dict[str, Any], refs: _Refs) -> List[Dict[str, Any]]:
     return out
 
 
+def _extent(p: Dict[str, Any]) -> Tuple[int, int]:
+    """Design chainage extent of the project in metres (``"116+670 to 172+900"``)."""
+    ends = [dataset.chainage_m(x) for x in str((p.get("extent") or {}).get("design", "")).split(" to ")]
+    return (ends[0], ends[1]) if len(ends) == 2 and None not in ends else (0, 10**7)
+
+
 def _structures(fa: Dict[str, Any], refs: _Refs) -> List[Dict[str, Any]]:
+    """Register structures with every source normalised to a ref and the agreement in officer words."""
     out = []
     for s in fa["structures"]:
         s2 = refs.walk(s)
@@ -209,18 +269,20 @@ def _structures(fa: Dict[str, Any], refs: _Refs) -> List[Dict[str, Any]]:
     return out
 
 
-def build(fa: Dict[str, Any], alignment: Any = None, root: Optional[pathlib.Path] = None) -> Dict[str, Any]:
+def build(fa: Dict[str, Any], alignment: Any = None, root: Optional[pathlib.Path] = None, labels: Optional[Dict[str, str]] = None) -> Dict[str, Any]:
     """Turn FINAL_ANALYSIS.json into the v2 showcase review document (nothing is written).
 
     Args:
         fa: FINAL_ANALYSIS.json.
         alignment: Corridor GeoJSON, or None.
         root: Dataset folder; when given, the corridor readers read the cited documents once (:mod:`server.corridor`).
+        labels: Curated evidence labels (:func:`load_labels`); missing ids fall back to :func:`evidence_label`.
     """
     documents = _documents(fa)
     refs = _Refs({d["id"]: d for d in documents})
     p = fa["project"]
-    observations = [_observation(f, refs) for f in fa["findings"]]
+    extent = _extent(p)
+    observations = [_observation(f, refs, labels or {}, extent) for f in fa["findings"]]
     coverage_ok = [{"id": f"OK-{i + 1:02d}", "text": c["text"], "from": c.get("from", "")} for i, c in enumerate(fa.get("checked_and_ok", []))]
     not_checked = [{"id": f"NC-{i + 1:02d}", "text": c["text"], "from": c.get("from", "")} for i, c in enumerate(fa.get("not_checked", []))]
     run: Dict[str, Any] = {
@@ -285,7 +347,7 @@ def main(argv: List[str] | None = None) -> int:
     fa = json.loads(src.read_text(encoding="utf-8"))
     al_path = pathlib.Path(a.alignment) if a.alignment else src.with_name("alignment_nh753b.geojson")
     alignment = json.loads(al_path.read_text(encoding="utf-8")) if al_path.exists() else None
-    run = build(fa, alignment, dataset.root())
+    run = build(fa, alignment, dataset.root(), load_labels(src))
     bad = [r["ref_id"] for r in run["refs"].values() if sourceref.resolvable(r) and r["kind"] != "derived"]
     out = pathlib.Path(a.out)
     out.write_text(json.dumps(run, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

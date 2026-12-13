@@ -73,6 +73,11 @@ class PageCache:
             self.hits += 1
             return png
 
+    def has(self, key: str) -> bool:
+        """True when ``key`` is cached (does not count as a hit or change the order)."""
+        with self._lock:
+            return key in self._items
+
     def put(self, key: str, png: bytes) -> None:
         """Store ``png`` under ``key`` and evict the least recently used entries beyond the bounds.
 

@@ -1,4 +1,4 @@
-"""Corridor data: document readers, chainage geometry, links, role lens and the compact corridor endpoint.
+"""Corridor data: document readers, chainage geometry, observation placement, links, role lens and the corridor endpoint.
 
 @module   tests.test_corridor
 @layer    api
@@ -20,8 +20,8 @@ import pathlib
 
 import pytest
 
-from server import corridor, sourceref
-from server.corridor import extract, geo, lens
+from server import corridor, lens, sourceref
+from server.corridor import extract, geo
 from tests.conftest import token_headers
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -92,13 +92,23 @@ def test_axis_and_locate_follow_the_chainage_points():
     assert geo.locate(ax, 99000) is None and geo.axis(None) is None
 
 
-def test_observation_chainage_is_read_from_words_never_guessed():
+def _ref(rid, doc, quote):
+    return {"ref_id": rid, "doc_label": doc, "quote": quote, "label": f"{doc} - page 1"}
+
+
+def test_observation_is_placed_only_where_a_quote_states_its_one_chainage():
     lo, hi = 116670, 172900
-    assert geo.observation_chainage({"title": "FOB at 119+700 lump sum", "description": ""}, lo, hi) == 119700
-    assert geo.observation_chainage({"title": "x", "description": "Sch A existing 124+330 only"}, lo, hi) is None
-    assert geo.observation_chainage({"title": "x", "description": "outside this project (116+670 to 172+900)"}, lo, hi) is None
-    assert geo.observation_chainage({"title": "x", "description": "bridge at 162+850 closed"}, lo, hi, existing=[162850], design=[162855]) is None
-    assert geo.observation_chainage({"title": "No chainage here", "description": ""}, lo, hi) is None
+    sch_b = _ref("r1", "Sch B", "1 119+700 With Ramp Near Ghansera Village")
+    placed = geo.observation_place({"title": "FOB at 119+700 lump sum", "description": "", "refs": [sch_b]}, lo, hi)
+    assert placed == {"design_m": 119700, "to_m": None, "label": "Km 119+700", "ref": "r1", "basis": "Stated in Sch B - page 1"}
+    rng = geo.observation_place({"title": "Row 1 total", "description": "Row 1 (119+200-119+570) sides", "refs": [_ref("r2", "Sch B", "1 119+200 119+570 370")]}, lo, hi)
+    assert (rng["design_m"], rng["to_m"], rng["label"]) == (119200, 119570, "Km 119+200 to Km 119+570")
+    # named but no quote states it; quote from a document that mixes chainages; several locations; existing context
+    assert geo.observation_place({"title": "FOB at 119+700", "description": "", "refs": [_ref("r3", "Sch B", "lump sum")]}, lo, hi) is None
+    assert geo.observation_place({"title": "Survey at 121+150", "description": "", "refs": [_ref("r4", "DPR", "Ch. 121+150 near Sagbara")]}, lo, hi) is None
+    assert geo.observation_place({"title": "Curves at 138+724 and 141+967", "description": "", "refs": [_ref("r5", "PnP", "HIP CH. 138+724.65")]}, lo, hi) is None
+    assert geo.observation_place({"title": "x", "description": "Sch A existing 124+330 only", "refs": [_ref("r6", "Sch B", "124+330")]}, lo, hi) is None
+    assert geo.observation_place({"title": "x", "description": "outside this project (116+670 to 172+900)", "refs": [_ref("r7", "Sch B", "116+670 172+900")]}, lo, hi) is None
 
 
 def test_close_culverts_stay_separate_and_links_match_printed_chainages():
@@ -114,7 +124,7 @@ def test_close_culverts_stay_separate_and_links_match_printed_chainages():
 # --------------------------------------------------------------------------------------------------- role lens
 
 
-def test_lens_follows_role_attributes():
+def test_corridor_projection_follows_the_role_catalogue():
     from server import roles
 
     obs = [{"id": "F-1", "volumes": ["environment"], "grade": {"display": "Major"}, "status": {"code": "to_decide"}},
@@ -122,13 +132,24 @@ def test_lens_follows_role_attributes():
            {"id": "F-3", "volumes": [], "grade": {"display": "Critical"}, "status": {"code": "dismissed"}}]
     st = [{"id": "s1"}, {"id": "s2"}]
     links = {"s1": ["F-1"], "s2": ["F-2", "F-3"]}
-    land = lens.for_actor(roles.get("ro-ja"), st, obs, links)
-    assert land["id"] == "land" and land["observations"] == ["F-1"] and land["tracks"]["land"]
-    ap = lens.for_actor(roles.get("l4-member"), st, obs, links)
+
+    def proj(role_id):
+        return lens.corridor(lens.review({"observations": obs}, roles.get(role_id)), st, links)
+
+    land = proj("ro-ja")
+    assert land["id"] == "land" and land["observations"] == ["F-1"] and land["tracks"]["land"] and land["label_id"] == "LNS-03"
+    ap = proj("l4-member")
     assert ap["id"] == "appraisal" and ap["observations"] == ["F-1"] and ap["structures"] == ["s1"]  # F-3 dismissed: not open
-    assert lens.for_actor(roles.get("hq-de"), st, obs, links)["diff_only"] is True
-    assert lens.for_actor(roles.get("piu-pd"), st, obs, links)["id"] == "all"
-    assert lens.for_actor(None, st, obs, links)["id"] == "all"
+    assert proj("hq-de")["diff_only"] is True and proj("ext-rsc")["tracks"]["signs"] is True
+    assert proj("piu-pd")["id"] == "all" and proj("piu-pd")["observations"] is None
+    assert lens.corridor(lens.review({"observations": obs}, None), st, links)["id"] == "all"
+
+
+def test_no_role_id_in_lens_code():
+    src = (ROOT / "server" / "lens.py").read_text(encoding="utf-8") + (ROOT / "server" / "corridor" / "__init__.py").read_text(encoding="utf-8")
+    from server import roles
+
+    assert not [r["id"] for r in roles.ROLES if f'"{r["id"]}"' in src]
 
 
 # --------------------------------------------------------------------------------------------------- shipped block
@@ -142,7 +163,7 @@ def test_shipped_corridor_block_is_sourced():
     assert tcs1 == {"carriageway": 7000, "prow": 30000, "median": 1610, "paved_shoulder": 1500, "formation": 20610, "earthen_shoulder": 1000}
     assert [(s["kind"], s["from_m"], s["to_m"]) for s in c["stretches"]] == [("realignment", 131300, 137700), ("bypass", 146700, 148300)]
     assert len(c["sheets"]["PnP"]) >= 56 and all(s["axis"] for s in c["sheets"]["PnP"][:5])
-    assert c["obs_ch"]["F-30"] == 119700 and c["links"][FOB] == ["F-09", "F-30"]
+    assert "obs_ch" not in c and c["links"][FOB] == ["F-09", "F-30"]
     refs = SHOWCASE["refs"]
     used = [b["ref"] for b in c["bands"]] + [s["ref"] for s in c["stretches"]] + [e["ref"] for sec in c["sections"].values() for e in sec["elements"].values()]
     for rid in used:
@@ -174,10 +195,14 @@ def test_corridor_endpoint_is_compact_cached_and_role_aware(client):
     assert client.get(f"/api/v2/reviews/{RID}/refs/{c_ref}", headers=h).json["doc_label"] == "TCS Sch"  # deep links work
 
 
-def test_copy_without_block_borrows_the_showcase_reading():
+def test_copy_without_block_borrows_the_showcase_reading_and_its_refs():
     run = {k: v for k, v in SHOWCASE.items() if k != "corridor"}
+    run["refs"] = {k: v for k, v in SHOWCASE["refs"].items() if not k.startswith("c_")}  # an older copy: no c_ refs
     block = corridor.stored(run)
-    assert block["bands"] == SHOWCASE["corridor"]["bands"] and block["obs_ch"] == SHOWCASE["corridor"]["obs_ch"]
+    assert block["bands"] == SHOWCASE["corridor"]["bands"] and block["links"] == SHOWCASE["corridor"]["links"]
+    body = corridor.payload(run, lens.corridor(lens.review(run, None), run["structures"], block["links"]), block)
+    cited = [b["ref"] for b in body["bands"]] + [s["ref"] for s in body["stretches"]] + [r["ref"] for rows in body["sheets"].values() for r in rows]
+    assert cited and all(c in body["refs"] for c in cited)  # every borrowed value keeps its source
     other = {**run, "documents": [{"id": "d_x", "label": "DPR", "name": "x.pdf", "kind": "pdf"}]}
     assert corridor.stored(other)["bands"] == []  # another submission: its documents were not read, nothing borrowed
 
@@ -188,5 +213,5 @@ def test_readers_reproduce_the_shipped_block_from_the_documents():
     run = {k: v for k, v in SHOWCASE.items() if k not in ("corridor",)}
     run["refs"] = {k: v for k, v in SHOWCASE["refs"].items() if not k.startswith("c_")}
     block = corridor.build(run, pathlib.Path(os.environ["DRISHTI_DATASET_DIR"]))
-    for key in ("bands", "sections", "stretches", "sheets", "obs_ch", "links"):
+    for key in ("bands", "sections", "stretches", "sheets", "links"):
         assert block[key] == SHOWCASE["corridor"][key], key

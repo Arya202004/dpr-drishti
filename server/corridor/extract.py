@@ -64,6 +64,7 @@ def _src(doc_id: str, page_no: int, size: Sequence[float], box: Optional[Sequenc
 
 
 def _union(words: Iterable[Word]) -> Optional[List[float]]:
+    """Bounding box ``[x0, y0, x1, y1]`` around the given words; None for no words."""
     ws = list(words)
     if not ws:
         return None
@@ -199,6 +200,7 @@ def solve_section(nums: Sequence[int], text: str) -> Dict[str, Any]:
 
 
 def _sheet_number(text: str) -> Optional[str]:
+    """TCS drawing sheet number printed in the title block (``NH-753B/TCS/07`` -> ``"7"``), or None."""
     m = re.search(r"NH-753B/TCS/\s*(\d{1,2})", text)
     return m.group(1).lstrip("0") if m else None
 

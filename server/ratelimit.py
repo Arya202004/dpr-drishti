@@ -30,6 +30,9 @@ RULES: List[Tuple[str, str, "re.Pattern[str]", int, int]] = [
     ("clone", "POST", re.compile(r"^/api/runs/[0-9a-f]+/clone$"), 6, 60),
     ("seed", "POST", re.compile(r"^/api/approval/seed-sample$"), 6, 60),
 ]
+#: Uncached page-image renders per client and minute (applied by the page route itself: a browser-cached or 304
+#: answer costs nothing and is not counted).
+RENDER_RULE = ("page_render", 90, 60)
 _HITS: Dict[Tuple[str, str], Deque[float]] = collections.defaultdict(collections.deque)
 _LOCK = threading.Lock()
 
@@ -40,6 +43,12 @@ def rule_for(method: str, path: str) -> Optional[Tuple[str, int, int]]:
         if m == method and rx.match(path):
             return name, max(1, int(limit * config.RATE_LIMIT_SCALE)), window
     return None
+
+
+def render_rule() -> Tuple[str, int, int]:
+    """:data:`RENDER_RULE` with ``RATE_LIMIT_SCALE`` applied."""
+    name, limit, window = RENDER_RULE
+    return name, max(1, int(limit * config.RATE_LIMIT_SCALE)), window
 
 
 def hit(rule: Tuple[str, int, int], key: str, now: Optional[float] = None) -> Tuple[bool, int]:
@@ -71,4 +80,6 @@ def describe() -> Dict[str, Dict[str, int]]:
     out = {}
     for name, _m, _rx, limit, window in RULES:
         out[name] = {"max": max(1, int(limit * config.RATE_LIMIT_SCALE)), "per_seconds": window}
+    name, limit, window = render_rule()
+    out[name] = {"max": limit, "per_seconds": window}
     return out

@@ -35,10 +35,9 @@ POST     /api/v2/reviews/<rid>/pull-back                       recall an unopene
 POST     /api/v2/reviews/<rid>/certificates                    record a certificate
 POST     /api/v2/reviews/<rid>/compliance                      receipt of revised documents (PD)
 GET      /api/v2/reviews/<rid>/history                         review record with filters + record check
-GET      /api/v2/reviews/<rid>/register                        structures, counts, signs, crosswalk
-GET      /api/v2/reviews/<rid>/alignment                       corridor GeoJSON
+GET      /api/v2/reviews/<rid>/corridor                        corridor and register data (server.api.corridor)
 GET      /api/v2/reviews/<rid>/refs/<ref_id>                   one SourceRef
-GET      /api/v2/reviews/<rid>/pages/<doc_id>/<n>?w=&hl=       page image (PNG), quoted refs boxed; ETag + LRU
+GET      /api/v2/reviews/<rid>/pages/<doc_id>/<n>?w=&hl=       page image (PNG), quoted refs boxed; signed in only
 POST     /api/v2/reviews/<rid>/exports                         record an export event (print / download)
 POST     /api/v2/sample                                        evaluator: my copy of the sample (create once)
 POST     /api/v2/sample/reset                                  evaluator: archive my copy, start a fresh one
@@ -49,7 +48,9 @@ from __future__ import annotations
 
 import functools
 import gzip
+import hashlib
 import json
+import re
 import threading
 from typing import Any, Dict, List, Optional
 
@@ -64,38 +65,63 @@ bp = Blueprint("reviews_v2", __name__)
 _SAMPLE_LOCK = threading.Lock()
 #: Smallest JSON body worth compressing (bytes); smaller bodies gain nothing from gzip.
 GZIP_MIN = 1024
-#: Width bounds of the page image route (pixels), the same as ``POST /api/page``.
-PAGE_W_MIN, PAGE_W_MAX = 300, 1800
+#: Widths the page image route renders (pixels); a requested width is snapped up to the next one, so a page has at
+#: most four renders whatever the callers ask for (M6).
+PAGE_WIDTHS = (600, 900, 1200, 1800)
+#: Browser cache lifetime of a page image (seconds); after it the browser revalidates with the ETag, so withdrawn
+#: access takes effect within the hour.
+PAGE_MAX_AGE = 3600
 #: Most refs boxed on one page image.
 PAGE_MAX_HL = 20
 
 
+#: Parts of a JSON body that change on every request without the data changing (the record check's own clock).
+_VOLATILE = re.compile(rb'"checked_at(?:_utc)?":"[^"]*"')
+_VARY = "Accept-Encoding, Authorization"
+
+
+def etag_of(body: bytes) -> str:
+    """Weak ETag value of a JSON body: a hash of the body without its volatile timestamps (M1).
+
+    The same value is sent for the identity and the gzip representation (a weak validator), and the body already
+    carries the caller's role, lens and permissions, so the value differs between roles.
+    """
+    return hashlib.sha1(_VOLATILE.sub(b"", body)).hexdigest()[:24]
+
+
 @bp.after_request
 def _compress(r: Response) -> Response:
-    """Add an ETag to JSON GET responses (304 when unchanged) and gzip JSON bodies the client accepts.
+    """Add a weak ETag to JSON GET responses (304 when unchanged) and gzip JSON bodies the client accepts.
 
-    The review bundle is about 0.5 MB of JSON; compressed it is about a tenth of that, and an unchanged bundle is
+    The review bundle is about 0.4 MB of JSON; compressed it is about a fifth of that, and an unchanged bundle is
     not sent again. ``Cache-Control: no-cache`` makes the browser revalidate every time, so a decision is never
-    hidden behind a stale copy.
+    hidden behind a stale copy; ``Vary`` (on every JSON response, 304 included) keeps shared caches from mixing
+    encodings or callers.
     """
-    if r.mimetype != "application/json" or r.direct_passthrough or r.status_code != 200:
+    if r.mimetype != "application/json" or r.direct_passthrough:
+        return r
+    r.headers["Vary"] = _VARY
+    if r.status_code != 200:
         return r
     if request.method == "GET":
-        r.add_etag()
+        tag = etag_of(r.get_data())
+        r.set_etag(tag, weak=True)
         r.headers["Cache-Control"] = "private, no-cache"
-        r.make_conditional(request)
-        if r.status_code == 304:
+        if request.if_none_match.contains_weak(tag):
+            r.status_code = 304
+            r.set_data(b"")
+            r.headers.pop("Content-Length", None)
             return r
     if "gzip" in (request.headers.get("Accept-Encoding") or "") and not r.headers.get("Content-Encoding"):
         body = r.get_data()
         if len(body) >= GZIP_MIN:
             r.set_data(gzip.compress(body, compresslevel=5))
             r.headers["Content-Encoding"] = "gzip"
-            r.headers["Vary"] = "Accept-Encoding"
     return r
 
 
 def _body() -> Dict[str, Any]:
+    """The JSON object body of a mutating request (400 when it is not one)."""
     b = request.get_json(silent=True, force=True)
     if not isinstance(b, dict):
         abort(400, "The request body must be a JSON object.")
@@ -172,6 +198,7 @@ def v2_me() -> ResponseReturnValue:
 
 
 def _runs_for(p) -> List[Dict[str, Any]]:
+    """Reviews the principal ``p`` may see (v2 view rows)."""
     return [r for _f, r in access.visible_runs(p, 200, v2=True)]
 
 
@@ -203,7 +230,7 @@ def v2_review(rid: str) -> ResponseReturnValue:
                 if changed:
                     save_run(rid, run)
     out = reviews.view(run, actor)
-    out["lens"] = lens.for_actor(out, actor.role if actor else None)
+    out["lens"] = lens.public(reviews.lens_core(run, actor, out["observations"]))
     return jsonify(out)
 
 
@@ -292,6 +319,7 @@ def v2_bulk(rid: str) -> ResponseReturnValue:
     action = str(b.get("action", ""))
 
     def fn(run, a):
+        """Apply the batch to every id (raises before any change when the batch is not allowed)."""
         if action not in ("accept", "refer", "dismiss"):
             raise reviews.ReviewError("Choose accept, refer or dismiss.", "bad_request")
         obs = {o["id"]: o for o in reviews.observations(run)}
@@ -378,6 +406,7 @@ def v2_export(rid: str) -> ResponseReturnValue:
     b = _body()
 
     def fn(run, a):
+        """Record the export event (needs the export permission)."""
         roles.check(a.role_id, "export")
         return trail.append(run, "export", a.who(), after={"artefact": str(b.get("artefact", ""))[:60], "format": str(b.get("format", ""))[:10]},
                             action_text=f"exported {str(b.get('artefact', 'the review'))[:60]}")
@@ -414,22 +443,6 @@ def v2_history(rid: str) -> ResponseReturnValue:
                     "levels": [{"n": n, **v} for n, v in roles.LEVELS.items()]})
 
 
-@bp.get("/api/v2/reviews/<rid>/register")
-def v2_register(rid: str) -> ResponseReturnValue:
-    """Register data (B8): structures with per-source refs and agreement, printed counts, signs, crosswalk."""
-    v = reviews.adapt(load_run(rid))
-    return jsonify({k: v.get(k) for k in ("structures", "structure_counts", "signs", "crosswalk")} | {"counts": reviews.counts(load_run(rid))["structure_states"]})
-
-
-@bp.get("/api/v2/reviews/<rid>/alignment")
-def v2_alignment(rid: str) -> ResponseReturnValue:
-    """Corridor alignment GeoJSON (404 ``no_alignment`` when the submission has no KMZ; EMP-20)."""
-    al = reviews.adapt(load_run(rid)).get("alignment")
-    if not al:
-        return {"error": "The corridor cannot be drawn on a map: no alignment file (KMZ) was received.", "code": "no_alignment"}, 404
-    return jsonify(al)
-
-
 @bp.get("/api/v2/reviews/<rid>/refs/<ref_id>")
 def v2_ref(rid: str, ref_id: str) -> ResponseReturnValue:
     """One SourceRef by id (for deep links ``?src=r_0001``)."""
@@ -460,24 +473,30 @@ def _page_boxes(run: Dict[str, Any], doc_id: str, page: int, hl: List[str]) -> L
 def v2_page(rid: str, doc_id: str, page: int) -> ResponseReturnValue:
     """One page of a review document as PNG with the quoted text of the given refs boxed.
 
-    Query: ``w`` width in pixels (300-1800, default 900); ``hl`` comma list of ref ids (the first is the quote, the
-    rest are drawn as references; refs on other pages are ignored). The document must belong to this review (the run
-    gate has already checked the caller may read it). Renders run under the process-wide pdfium lock and are kept in
-    :data:`server.pagecache.CACHE`; the response has a strong ETag and ``Cache-Control: private, max-age=86400``, so a
-    repeat request is answered from the browser cache or with ``304``.
+    Query: ``w`` width in pixels, snapped up to one of :data:`PAGE_WIDTHS` (default 900); ``hl`` comma list of ref ids
+    (the first is the quote, the rest are drawn as references; refs on other pages are ignored). The document must
+    belong to this review (the run gate has already checked the caller may read it), and the caller must be signed in:
+    the showcase is readable without sign-in, but its source pages are not redistributed to anonymous callers.
+    Renders run under the process-wide pdfium lock and are kept in :data:`server.pagecache.CACHE`; uncached renders
+    are rate limited per client (:func:`server.ratelimit.render_rule`). The response has a strong ETag and
+    ``Cache-Control: private, max-age=3600``, so a repeat request is answered from the browser cache or with ``304``.
 
     Returns:
-        ``image/png``; 404 ``not_found`` (document not in this review), 404 ``dataset_missing``, 400 bad page.
+        ``image/png``; 401 ``auth_required``; 429 ``rate_limited``; 404 ``not_found`` (document not in this review),
+        404 ``dataset_missing``, 400 bad page.
     """
-    from .. import dataset
+    from .. import auth, dataset, ratelimit
     from ..report import render
     from .state import doc_for
 
+    if not current_actor():
+        return {"error": "Sign in to open source pages.", "code": "auth_required"}, 401
     run = load_run(rid)
     docs = {d["id"]: d for d in reviews.adapt(run).get("documents") or []}
     if doc_id not in docs:
         return {"error": "That document is not part of this review.", "code": "not_found"}, 404
-    width = max(PAGE_W_MIN, min(PAGE_W_MAX, request.args.get("w", 900, type=int) or 900))
+    asked = request.args.get("w", 900, type=int) or 900
+    width = next((w for w in PAGE_WIDTHS if w >= asked), PAGE_WIDTHS[-1])
     hl = [x for x in (request.args.get("hl") or "").split(",") if x][:PAGE_MAX_HL]
     boxes = _page_boxes(run, doc_id, page, hl)
     if dataset.known(doc_id):
@@ -499,6 +518,10 @@ def v2_page(rid: str, doc_id: str, page: int) -> ResponseReturnValue:
     if etag in request.if_none_match:
         r = make_response("", 304)
     else:
+        if not pagecache.CACHE.has(etag):
+            ok, wait = ratelimit.hit(ratelimit.render_rule(), auth.client_key())
+            if not ok:
+                return {"error": f"Too many page images in a minute. Try again in {wait} seconds.", "code": "rate_limited"}, 429, {"Retry-After": str(wait)}
         try:
             etag, png = pagecache.CACHE.get_or_render(version, page, width, boxes, draw)
         except ValueError as e:
@@ -506,7 +529,7 @@ def v2_page(rid: str, doc_id: str, page: int) -> ResponseReturnValue:
         r = make_response(png)
         r.mimetype = "image/png"
     r.set_etag(etag)
-    r.headers["Cache-Control"] = "private, max-age=86400"
+    r.headers["Cache-Control"] = f"private, max-age={PAGE_MAX_AGE}"
     return r
 
 

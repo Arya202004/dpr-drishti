@@ -16,19 +16,22 @@ and stores ``run["corridor"]``::
       "stretches":[{kind: realignment|bypass, name, from_m, to_m, existing_from_m, existing_to_m, length_km, ref}],
       "sheets":   {"PnP": [{page, sheet_no, from_m, to_m, axis, doc_id, ref}], "RFD": [...]},   # LND-10, B7.4
       "geo":      {structure_id: [lat, lon, err_m]},                       # positions derived from chainage
-      "obs_ch":   {observation_id: design_m},                              # LND-09 (from the observation's words)
       "links":    {structure_id: [observation_id, ...]},                  # ENT-06
       "near":     {structure_id: [previous_id, next_id]},                  # ENT-07
       "read":     {"bands": "TCS Sch", "sections": "TCS", "stretches": "Sch B"}   # which document each part came from
     }
 
 Every value read from a document is a SourceRef id (``c_nnnn``) added to ``run["refs"]``, so deep links ``?src=`` work.
+Observation positions are *not* part of this block: each observation carries its own ``chainage`` (set at import by
+:func:`server.corridor.geo.observation_place`), the one field the Overview, the Observations list, the Line
+Diagram, the map and the 3D view all read.
 
 :func:`payload` turns a stored review into the compact response of ``GET /api/v2/reviews/<rid>/corridor``: one row
 per structure with only what the Line Diagram, the map, the 3D view, the Sheet view and the Register draw, the refs
-those rows cite, sign groups and counts, and the role lens of the caller (:mod:`server.corridor.lens`). A review
-imported before this block existed (or an engine run) gets the parts that need no document reading, plus the
-document-read parts of the shipped showcase when it is a copy of it (same document ids).
+those rows cite, sign groups and counts, and the corridor projection of the caller's role lens (:mod:`server.lens`).
+A review imported before this block existed (or an engine run) gets the parts that need no document reading, plus the
+document-read parts of the shipped showcase - and the refs those parts cite - when it is a copy of it (same
+document ids).
 """
 
 from __future__ import annotations
@@ -40,7 +43,7 @@ from typing import Any, Dict, List, Optional
 from .. import sourceref
 from . import geo
 
-VERSION = 1
+VERSION = 2
 
 #: Structure class -> officer words (COPY_DECK REG-23 "Type and span").
 CLASS_WORDS = {
@@ -78,6 +81,7 @@ class _Refs:
     """Ref allocator for corridor values (ids ``c_0001`` ..), merged into the review's ref index."""
 
     def __init__(self, docs: Dict[str, Dict[str, Any]], index: Dict[str, Any]):
+        """Continue numbering after the ``c_`` refs already in ``index``."""
         self.docs = docs
         self.index = index
         self.n = sum(1 for k in index if k.startswith("c_"))
@@ -91,6 +95,7 @@ class _Refs:
 
 
 def _doc_path(d: Dict[str, Any], root: Optional[pathlib.Path]) -> Optional[pathlib.Path]:
+    """File of document ``d`` under the dataset folder (by relative path, else by file name); None when absent."""
     if not root:
         return None
     rel = d.get("path_relative")
@@ -122,6 +127,7 @@ def _read_documents(run: Dict[str, Any], root: Optional[pathlib.Path], refs: _Re
     docs = run.get("documents") or []
 
     def open_doc(*pats: str):
+        """The first matching document and its opened PDF (None when the file is absent)."""
         d = _find_doc(docs, *pats)
         p = _doc_path(d, root) if d else None
         return (d, pymupdf.open(str(p))) if p else (d, None)
@@ -158,24 +164,18 @@ def _read_documents(run: Dict[str, Any], root: Optional[pathlib.Path], refs: _Re
 
 
 def _derived(run: Dict[str, Any]) -> Dict[str, Any]:
-    """Parts that need no document reading: axis, positions, observation chainages, links and neighbours."""
+    """Parts that need no document reading: axis, structure positions, links and neighbours."""
     ax = geo.axis(run.get("alignment"))
     structures = run.get("structures") or []
-    placed = [s["design_m"] for s in structures if s.get("design_m")]
-    lo = ax["from_m"] if ax else min(placed, default=0)
-    hi = ax["to_m"] if ax else max(placed, default=0)
     pos = {}
     for s in structures:
         p = geo.locate(ax, s.get("design_m"))
         if p:
             pos[s["id"]] = [p["lat"], p["lon"], p["err_m"]]
     obs = run.get("observations") or []
-    existing = [s["existing_m"] for s in structures if s.get("existing_m")]
-    obs_ch = {o["id"]: c for o in obs if (c := geo.observation_chainage(o, lo - 100, hi + 100, existing, placed)) is not None}
     return {
         "axis": ax,
         "geo": pos,
-        "obs_ch": obs_ch,
         "links": geo.links(structures, obs, [s["id"] for s in structures]),
         "near": geo.neighbours([(s["id"], s.get("design_m")) for s in structures]),
     }
@@ -202,7 +202,8 @@ def stored(run: Dict[str, Any]) -> Dict[str, Any]:
     """The corridor block of a review: the stored one, else one derived now (document parts borrowed when possible).
 
     A copy of the showcase made before the block existed borrows the showcase's document-read parts (its documents
-    are the same files); any other review gets empty document parts, which the screens show as "not read".
+    are the same files) together with the ``c_`` refs they cite (``borrowed_refs``), so no value is shown without
+    its source; any other review gets empty document parts, which the screens show as "not read".
     """
     if (run.get("corridor") or {}).get("version") == VERSION:
         return run["corridor"]
@@ -213,6 +214,7 @@ def stored(run: Dict[str, Any]) -> Dict[str, Any]:
     same_docs = src and [d["id"] for d in src.get("documents", [])] == [d["id"] for d in run.get("documents", [])]
     if same_docs and src.get("corridor"):
         block = {k: src["corridor"][k] for k in _EMPTY_READ}
+        block["borrowed_refs"] = {k: v for k, v in (src.get("refs") or {}).items() if k.startswith("c_")}
     return {"version": VERSION, **block, **_derived(run)}
 
 
@@ -231,6 +233,7 @@ def label(s: Dict[str, Any]) -> str:
 
 
 def _source_rows(s: Dict[str, Any], used: Dict[str, Any], index: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Per-document rows of one structure (Register "Sources"), in the mockup's column order; cited refs -> ``used``."""
     rows = []
     for src in s.get("sources") or []:
         ref = src.get("ref") or {}
@@ -245,6 +248,7 @@ def _source_rows(s: Dict[str, Any], used: Dict[str, Any], index: Dict[str, Any])
 
 
 def _structure(s: Dict[str, Any], block: Dict[str, Any], used: Dict[str, Any], index: Dict[str, Any]) -> Dict[str, Any]:
+    """One compact structure row of the payload (short keys: what the four views and the Register draw)."""
     ag = s.get("agreement") or {}
     cls = str(s.get("class", ""))
     pos = block["geo"].get(s["id"])
@@ -307,6 +311,7 @@ def _signs(run: Dict[str, Any], used: Dict[str, Any]) -> Dict[str, Any]:
     sg = run.get("signs") or {}
 
     def cell(c: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+        """``{n, ref}`` of one count cell (its ref recorded in ``used``)."""
         if not c:
             return None
         ref = c.get("ref") or {}
@@ -339,15 +344,15 @@ def payload(run: Dict[str, Any], lens: Dict[str, Any], block: Optional[Dict[str,
 
     Args:
         run: Stored review (v2 view, see :func:`server.reviews.adapt`).
-        lens: The caller's role lens (:func:`server.corridor.lens.for_actor`).
+        lens: Corridor projection of the caller's role lens (:func:`server.lens.corridor`).
         block: The corridor block when the caller already has it (else :func:`stored`).
 
     Returns:
-        ``{extent, axis, bands, sections, stretches, sheets, read, structures, obs_ch, crosswalk, counts, signs, refs,
+        ``{extent, axis, bands, sections, stretches, sheets, read, structures, crosswalk, counts, signs, refs,
         lens, documents_used, withheld}``.
     """
     block = block or stored(run)
-    index = run.get("refs") or {}
+    index = {**(block.get("borrowed_refs") or {}), **(run.get("refs") or {})}
     used: Dict[str, Any] = {}
     structures = [_structure(s, block, used, index) for s in run.get("structures") or []]
     for part in ("bands", "stretches"):
@@ -381,7 +386,6 @@ def payload(run: Dict[str, Any], lens: Dict[str, Any], block: Optional[Dict[str,
         "sheets": block.get("sheets") or {},
         "read": block.get("read") or {},
         "structures": structures,
-        "obs_ch": block.get("obs_ch") or {},
         "crosswalk": {
             "knots": cw.get("knots_existing_to_design_m") or [],
             "method": cw.get("method", ""),

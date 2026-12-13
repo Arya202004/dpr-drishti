@@ -72,6 +72,26 @@ def test_page_route_refuses_documents_outside_the_review_and_anonymous_readers(c
     r = client.get(f"/api/v2/reviews/{rid}/pages/not_a_doc/1", headers=h)
     assert r.status_code == 404 and r.json["code"] == "not_found"
     assert anon_client.get(f"/api/v2/reviews/{rid}/pages/d_dpr/1").status_code in (401, 404)
+    # the pinned showcase is readable without sign-in, its source pages are not (M6)
+    shown = anon_client.get("/api/v2/reviews/753b2026a1/pages/d_dpr/27?w=900")
+    assert shown.status_code == 401 and shown.json["code"] == "auth_required"
+
+
+@needs_dataset
+def test_page_widths_snap_to_buckets_and_uncached_renders_are_limited(client, monkeypatch):
+    pagecache.CACHE.clear()
+    h, rid = evaluator(client)
+    url = f"/api/v2/reviews/{rid}/pages/d_dpr/27"
+    a, b = client.get(f"{url}?w=801", headers=h), client.get(f"{url}?w=900", headers=h)
+    assert a.status_code == 200 and a.headers["ETag"] == b.headers["ETag"]  # 801 -> 900: one render serves both
+    assert a.headers["Cache-Control"] == "private, max-age=3600"
+    monkeypatch.setattr(ratelimit, "RENDER_RULE", ("page_render", 1, 60))
+    monkeypatch.setattr(config, "RATE_LIMIT_SCALE", 1.0)
+    ratelimit.reset()
+    assert client.get(f"{url}?w=900", headers=h).status_code == 200  # cached: not counted
+    assert client.get(f"{url}?w=600", headers=h).status_code == 200
+    over = client.get(f"{url}?w=1200", headers=h)
+    assert over.status_code == 429 and over.json["code"] == "rate_limited" and over.headers["Retry-After"]
 
 
 @needs_dataset
@@ -107,19 +127,34 @@ def test_page_route_ignores_refs_from_other_pages(client):
 
 
 # ------------------------------------------------------------------ JSON: ETag, 304, gzip
-def test_bundle_is_conditional_and_compressed(client):
+def test_bundle_is_conditional_and_compressed(client, monkeypatch):
+    from server import trail
+
     h, rid = evaluator(client)
-    for _attempt in range(2):  # the bundle states the record-check time to the minute; a minute boundary changes the ETag
-        r = client.get(f"/api/v2/reviews/{rid}", headers=h)
-        assert r.status_code == 200 and r.headers.get("ETag") and r.headers["Cache-Control"] == "private, no-cache"
-        again = client.get(f"/api/v2/reviews/{rid}", headers={**h, "If-None-Match": r.headers["ETag"]})
-        if again.status_code == 304:
-            break
-    assert again.status_code == 304
+    r = client.get(f"/api/v2/reviews/{rid}", headers=h)
+    assert r.status_code == 200 and r.headers["ETag"].startswith('W/"') and r.headers["Cache-Control"] == "private, no-cache"
+    assert r.headers["Vary"] == "Accept-Encoding, Authorization"
+    later = trail.now_utc() + __import__("datetime").timedelta(seconds=75)
+    monkeypatch.setattr(trail, "now_utc", lambda: later)  # the record check is stamped later: not a change of data
+    again = client.get(f"/api/v2/reviews/{rid}", headers={**h, "If-None-Match": r.headers["ETag"]})
+    assert again.status_code == 304 and not again.data and again.headers["Vary"] == "Accept-Encoding, Authorization"
     z = client.get(f"/api/v2/reviews/{rid}", headers={**h, "Accept-Encoding": "gzip"})
     assert z.headers["Content-Encoding"] == "gzip"
     body = json.loads(gzip.decompress(z.data))
     assert body["id"] == rid and len(z.data) < len(r.data) / 4
+    assert z.headers["ETag"] == r.headers["ETag"]  # weak: one validator for both encodings
+
+
+def test_bundle_etag_and_lens_follow_the_acting_role(client):
+    h, rid = evaluator(client)
+    pd = client.get(f"/api/v2/reviews/{rid}", headers=h)
+    de_h = act_as(client, h, "hq-de")
+    de = client.get(f"/api/v2/reviews/{rid}", headers={**de_h, "If-None-Match": pd.headers["ETag"]})
+    assert de.status_code == 200 and de.headers["ETag"] != pd.headers["ETag"]
+    assert (pd.json["lens"]["role"], de.json["lens"]["role"]) == ("piu-pd", "hq-de") and de.json["lens"]["id"] == "structures"
+    c1 = client.get(f"/api/v2/reviews/{rid}/corridor", headers=h)
+    c2 = client.get(f"/api/v2/reviews/{rid}/corridor", headers={**de_h, "If-None-Match": c1.headers["ETag"]})
+    assert c2.status_code == 200 and c2.json["lens"]["id"] == "structures" and c1.json["lens"]["id"] == "all"
 
 
 def test_a_decision_changes_the_bundle_etag(client):
@@ -134,12 +169,12 @@ def test_a_decision_changes_the_bundle_etag(client):
 def test_lens_in_the_bundle_follows_the_role(client):
     h, rid = evaluator(client)
     pd = client.get(f"/api/v2/reviews/{rid}", headers=h).json["lens"]
-    assert pd["mode"] == "decide" and pd["first"] == "tasks" and pd["filter"] == {"status": "to_decide"}
+    assert pd["mode"] == "decide" and pd["first"] == "tasks" and pd["filter"] == {"status": "to_decide"} and pd["tab"] == "observations"
     assert pd["next_level"] == "RO vetting" and pd["level"] == 1
     to = client.get(f"/api/v2/reviews/{rid}", headers=act_as(client, h, "piu-to")).json["lens"]
     assert to["mode"] == "propose"
     fin = client.get(f"/api/v2/reviews/{rid}", headers=act_as(client, h, "l4-fin")).json["lens"]
-    assert fin["mode"] == "remark" and fin["first"] == "brief" and fin["filter"] == {}
+    assert fin["mode"] == "remark" and fin["first"] == "brief" and fin["filter"] == {} and fin["tab"] == "overview" and fin["id"] == "appraisal"
 
 
 def _obs(oid, grade="Major", decisions=None, volumes=(), officer=None, status="to_decide"):
@@ -159,15 +194,16 @@ def test_lens_scope_referred_dismissed_and_countersign_insights():
             _obs("F-05", "Major", {"1": {"what": "refer"}, "2": {"what": "accept"}}, status="accepted"),
         ],
     }
-    out = lens.for_actor(bundle, {"level": 2, "scope": None})
-    assert out["referred_ids"] == ["F-01"]  # F-05 is already decided at level 2
-    assert out["dismissed_earlier_ids"] == ["F-02"]  # Minor dismissals are not raised again
+    out = lens.review(bundle, {"level": 2, "scope": None})
+    assert out["_ids"]["referred"] == ["F-01"]  # F-05 is already decided at level 2
+    assert out["_ids"]["dismissed_earlier"] == ["F-02"]  # Minor dismissals are not raised again
     assert out["countersign_ids"] == ["F-04"]
+    assert "_ids" not in lens.public(out)
     assert [i["key"] for i in out["insights"]] == ["referred", "dismissed_earlier", "countersign"]
     assert out["insights"][0]["text"].startswith("1 observation referred")
     bundle["observations"][0]["volumes"] = ["environment"]
-    ja = lens.for_actor({**bundle, "permissions": {"actions": ["decide", "put_up"]}}, {"level": 2, "scope": "environment"})
-    assert ja["scope_ids"] == ["F-01"] and ja["filter"] == {"status": "to_decide", "volume": "environment"}
+    ja = lens.review({**bundle, "permissions": {"actions": ["decide", "put_up"]}}, {"level": 2, "scope": "environment"})
+    assert ja["_ids"]["in_scope"] == ["F-01"] and ja["filter"] == {"status": "to_decide", "volume": "environment"}
     assert ja["insights"][-1]["text"] == "1 observation in the environment volume; 1 to decide."
-    anon = lens.for_actor({"observations": []}, None)
+    anon = lens.review({"observations": []}, None)
     assert anon["mode"] == "read" and anon["first"] == "facts" and anon["insights"] == []

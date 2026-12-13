@@ -78,6 +78,52 @@ def test_shipped_showcase_matches_the_importer(fa):
     assert "counts" not in shipped and "summary" not in shipped  # counts are computed, never stored
 
 
+def test_every_evidence_item_has_a_curated_meaningful_label(fa):
+    labels = import_analysis.load_labels(FA_PATH)
+    keys = [f"{f['id']}#{i}" for f in fa["findings"] for i in range(1, len(f["evidence"]) + 1)]
+    assert sorted(labels) == sorted(keys)  # the analyst map covers every evidence item, nothing else
+    shipped = json.loads((ROOT / "server" / "showcase" / "nh753b.json").read_text(encoding="utf-8"))
+    for o in shipped["observations"]:
+        for r in o["refs"]:
+            lab = r.get("evidence_label") or ""
+            assert lab.strip() and not import_analysis._NUMERIC.match(lab), (o["id"], r["ref_id"], lab)
+            assert lab != r.get("quote_as_cited") and lab != r["label"]  # never a raw fragment or the source link
+    assert import_analysis.evidence_label({"value": "92", "doc_label": "DPR"}) == "Value as printed, DPR"
+    assert import_analysis.evidence_label({"value": "68.222 ha private land", "doc_label": "BOQ", "locator": {"sheet": "Forest-LA"}}) == "Private land, Forest-LA sheet"
+
+
+def test_observation_placement_is_one_sourced_field(fa):
+    shipped = json.loads((ROOT / "server" / "showcase" / "nh753b.json").read_text(encoding="utf-8"))
+    placed = [o for o in shipped["observations"] if o.get("chainage")]
+    assert placed, "the showcase places at least one observation"
+    for o in placed:
+        ch = o["chainage"]
+        ref = next(r for r in o["refs"] if r["ref_id"] == ch["ref"])  # the pin's SourceRef is one of its evidence refs
+        km = f"{ch['design_m'] // 1000}+{ch['design_m'] % 1000:03d}"
+        assert km in ref["quote"] and ch["label"].startswith(f"Km {km}") and ch["basis"].startswith("Stated in")
+    assert "obs_ch" not in shipped["corridor"]  # no second derivation for the corridor
+
+
+def test_stale_copy_is_refreshed_once_and_keeps_its_record(client):
+    from server.api.state import load_run, run_lock, save_run
+
+    h, rid = evaluator(client, visitor="e7" * 16)
+    assert client.post(f"/api/v2/reviews/{rid}/observations/F-09/decision", headers=h, json={"action": "accept"}).status_code == 200
+    with run_lock(rid):
+        run = load_run(rid)
+        run["content_version"] = 1
+        for o in run["observations"]:
+            o["chainage"] = None
+            for r in o["refs"]:
+                r.pop("evidence_label", None)
+        save_run(rid, run)
+    fresh = client.get(f"/api/v2/reviews/{rid}", headers=h).json
+    assert all(r["evidence_label"] for o in fresh["observations"] for r in o["refs"])
+    assert any(o["chainage"] for o in fresh["observations"])
+    assert next(o for o in fresh["observations"] if o["id"] == "F-09")["status"]["code"] == "accepted"
+    assert fresh["record_check"]["ok"]
+
+
 def test_every_source_ref_is_resolvable(fa):
     run = import_analysis.build(fa)
     docs = {d["id"] for d in run["documents"]}

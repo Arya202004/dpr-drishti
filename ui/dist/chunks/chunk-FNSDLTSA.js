@@ -1,1 +1,0 @@
-import{b as n,c as a,n as o}from"./chunk-3KIM2H2X.js";var e=n(a());var t=null;function i(){let[s,u]=(0,e.useState)(null);return(0,e.useEffect)(()=>{let l=!0;return t=t||o.get("/api/v2/roles").catch(r=>{throw t=null,r}),t.then(r=>l&&u(r)).catch(()=>{}),()=>{l=!1}},[]),s}export{i as a};

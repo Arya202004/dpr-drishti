@@ -9,6 +9,7 @@ pane -> a spreadsheet fact on the Overview ("Project facts") opens the cell view
 
     python tests/smoke_v2_chrome.py <screenshot dir> [base url, default http://localhost:8099]
 """
+import re
 import sys
 from playwright.sync_api import sync_playwright
 
@@ -24,9 +25,9 @@ with sync_playwright() as p:
     pg.get_by_role("heading", name="Sign in").wait_for()
     pg.screenshot(path=OUT + "/01_signin.png")
     # officer form validation (ERR-01/02), then evaluator route to the sample
-    pg.get_by_role("button", name="Sign in", exact=True).click()
+    pg.get_by_role("button", name=re.compile(r"^Sign in as Project Director")).click()  # a role row without a name
     pg.get_by_text("Enter your name. It is recorded with every decision.").wait_for()
-    pg.get_by_role("button", name="Sign in as an evaluator").click()
+    pg.get_by_role("button", name="Explore as evaluator").click()
     pg.wait_for_url("**/reviews")
     pg.get_by_role("cell", name="NH-753B Sagbara-Netrang - Draft DPR R1").first.wait_for()
     pg.screenshot(path=OUT + "/02_inbox.png")

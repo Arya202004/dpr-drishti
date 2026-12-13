@@ -166,8 +166,8 @@ mark.hl { background: var(--accent-tint); outline: 2px solid var(--accent); colo
 .empty-state { padding: var(--s-6) var(--s-5); text-align: left; max-width: 640px; }
 .empty-state h2 { font-size: var(--fs-16); }
 .skeleton { display: block; background: linear-gradient(90deg, var(--surface-2) 0, #EBEEF1 50%, var(--surface-2) 100%); background-size: 200% 100%; border-radius: var(--radius-sm); animation: shimmer 1.2s linear infinite; }
-.toast-region { position: fixed; left: var(--s-5); bottom: var(--s-5); z-index: 70; display: grid; gap: var(--s-2); }
-.toast { min-width: 320px; max-width: 480px; display: flex; gap: var(--s-3); align-items: center; padding: var(--s-3) var(--s-4); background: var(--ink); color: #fff; border-radius: var(--radius); box-shadow: var(--shadow-float); font-size: var(--fs-14); animation: rise-in var(--t-base) var(--ease-out); }
+.toast-region { position: fixed; right: var(--s-5); bottom: var(--s-5); z-index: 70; display: grid; gap: var(--s-2); }
+.toast { min-width: 280px; max-width: min(360px, calc(100vw - 2 * var(--s-5))); display: flex; gap: var(--s-3); align-items: center; padding: var(--s-3) var(--s-4); background: var(--ink); color: #fff; border-radius: var(--radius); box-shadow: var(--shadow-float); font-size: var(--fs-14); animation: rise-in var(--t-base) var(--ease-out); }
 .toast .btn-link { color: #fff; }
 
 /* ---- Tiles (only as filters of the table below; NAVIGATION_IA 8.1) */
@@ -207,3 +207,19 @@ mark.hl { background: var(--accent-tint); outline: 2px solid var(--accent); colo
 .seg button:focus-visible { box-shadow: inset var(--focus); outline: none; }
 .seg--sm button { height: 28px; font-size: var(--fs-13); padding: 0 var(--s-2); }
 .seg__n { margin-left: 6px; font-weight: var(--w-strong); font-variant-numeric: tabular-nums; }
+
+/* ---- Short viewports (200% zoom, landscape phones): nothing stays pinned, so the page keeps the room. */
+@media (max-height: 700px) {
+  .navbar, .review-header { position: static; }
+  .ol__table th, .od__lh, .reg-table th, .cor-side { position: static; }
+}
+
+/* ---- Touch: every control is at least 44 px in both directions on small or coarse-pointer screens. */
+@media (max-width: 767px), (pointer: coarse) {
+  .btn, .btn-sm, .nav-link, .navbar-toggle, .btn-link, .tabs a, .nav-tabs a, .nav-tabs button, .evb__go, .evb__route,
+  .evb__select, .evb__guide button, .rh__print, .obs-link, .toast button, .user-menu__trigger, select.form-control,
+  .form-control, input[type="checkbox"] + label, .navbar-search input { min-height: 44px; min-width: 44px; }
+  .btn-link, .obs-link, .rh__print { display: inline-flex; align-items: center; }
+  input[type="checkbox"], input[type="radio"] { width: 24px; height: 24px; }
+  .evb__go, .evb__route { display: inline-flex; align-items: center; }
+}

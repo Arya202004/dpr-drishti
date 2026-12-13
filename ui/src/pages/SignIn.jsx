@@ -72,14 +72,15 @@ export default function SignIn() {
   const other = cat ? cat.roles.filter(r => ["reserved", "admin"].includes(r.kind)) : [];
   const ex = sum && sum.critical_observations.find(o => o.id === sum.example_observation.id);
   const sub = sum && sum.submission;
+  const roleName = r => (lang === "hi" && r.title_hi ? r.title_hi : r.title);
   const levelName = l => (lang === "hi" && l.hi ? l.hi.replace(/^.*?- /, "") : l.name);
 
   const roleList = l => (
     <ul className="flow__roles">
       {inLevel(cat, l.n).map(r => (
         <li key={r.id}>
-          <button type="button" className="flow__role" disabled={busy} aria-label={t("SGN-11", { role: r.title, level: l.name })} onClick={() => enterRole(r)}>
-            {r.title}<Icon name="next" size={12} />
+          <button type="button" className="flow__role" disabled={busy} aria-label={t("SGN-11", { role: roleName(r), level: l.name })} onClick={() => enterRole(r)}>
+            {roleName(r)}<Icon name="next" size={12} />
           </button>
         </li>
       ))}
@@ -151,7 +152,7 @@ export default function SignIn() {
             <div className="signin__other">
               <span className="signin__label">{t("SGN-28")}</span>
               <ul aria-label={t("SGN-28")}>
-                {other.map(r => <li key={r.id}><button type="button" className="btn btn-link" disabled={busy} aria-label={t("SGN-11d", { role: r.title })} onClick={() => enterRole(r)}>{r.title}</button></li>)}
+                {other.map(r => <li key={r.id}><button type="button" className="btn btn-link" disabled={busy} aria-label={t("SGN-11d", { role: roleName(r) })} onClick={() => enterRole(r)}>{roleName(r)}</button></li>)}
               </ul>
             </div>
           ) : null}
@@ -160,8 +161,9 @@ export default function SignIn() {
       <footer className="signin__foot">
         <nav aria-label={t("SGN-33")}>
           <Link to="/help">{t("NAV-05")}</Link> · <Link to="/help/privacy">{t("SGN-16")}</Link> · <a href="/guide">{t("SGN-29")}</a> · <a href="/docs">{t("SGN-30")}</a>
-          {sub ? <> · <a href={sub.repository} rel="noopener">{t("SGN-31")}</a> · <a href={sub.video} rel="noopener">{t("SGN-32")}</a> · <span>{t("SGN-36", { v: sum.product.version })}</span></> : null}
+          {sub ? <>{sub.repository ? <> · <a href={sub.repository} rel="noopener">{t("SGN-31")}</a></> : null}{sub.video ? <> · <a href={sub.video} rel="noopener">{t("SGN-32")}</a></> : null} · <span>{t("SGN-36", { v: sum.product.version })}</span></> : null}
         </nav>
+        <p className="signin__credit">{t("SGN-39")}</p>
       </footer>
     </>
   );

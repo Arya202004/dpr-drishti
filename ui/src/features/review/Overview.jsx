@@ -23,7 +23,7 @@ import { t, useLang } from "../../app/i18n";
 import { chainageShort } from "../../app/format";
 import { GRADES } from "../../app/grades";
 import { navigate } from "../../app/router";
-import { distinctRefs, gradeStatusTable, observationsUrl as listUrl } from "./model";
+import { blockerText, distinctRefs, gradeStatusTable, observationsUrl as listUrl, shortLabel } from "./model";
 import { useDecisionPage } from "./useReviewData";
 import Brief from "./Brief";
 
@@ -37,7 +37,6 @@ const criticalRows = review => {
   const ids = new Set(review.counts.critical_to_decide_ids || []);
   return review.observations.filter(o => ids.has(o.id)).sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));
 };
-const shortLabel = label => label.replace(/\s+(recorded|written)\b.*$/i, "");
 
 /**
  * Overview tab of a review.
@@ -53,6 +52,7 @@ export default function Overview({ review, me }) {
       <div>
         {lens.first === "brief" ? <Brief review={review} /> : null}
         {lens.first === "tasks" ? <Readiness review={review} lens={lens} me={me} /> : <Status review={review} lens={lens} />}
+        {lens.id === "structures" ? <StructureStates review={review} /> : null}
         <Counts review={review} table={table} />
         <Corridor review={review} />
       </div>
@@ -101,7 +101,7 @@ function Readiness({ review, lens, me }) {
             {t("OVR-01", { action: words })}{" "}
             <span className={blocker.id === "critical_decided" ? "ov__crit" : undefined}>
               {blocker.id === "critical_decided" ? <Icon name="critical" size={14} /> : null}
-              <span style={{ color: "var(--ink)" }}>{(blocker.reason || blocker.label).replace(/\s*\([^)]*\)\.?$/, "").replace(/\.$/, "")}</span>
+              <span style={{ color: "var(--ink)" }}>{blockerText(blocker)}</span>
             </span>
           </>
         ) : t("OVR-02", { action: words })}
@@ -158,15 +158,31 @@ function Status({ review, lens }) {
   );
 }
 
+/** Domain Expert lead: how the structures compare between documents (the review's own counts, each with its register link). */
+function StructureStates({ review }) {
+  const s = review.counts.structure_states || {};
+  const rows = [["ALL_AGREE", "OVR-75a"], ["CH_DIFFERS", "OVR-75b"], ["TYPE_DIFFERS", "OVR-75c"], ["ONE_SOURCE", "OVR-75d"], ["EXISTING_ONLY", "OVR-75e"], ["NOT_COMPARABLE", "OVR-75f"]];
+  return (
+    <section className="rv-section" aria-labelledby="ov-struct">
+      <div className="rv-section__h"><h2 id="ov-struct">{t("OVR-75")}</h2><span className="rv-meta">{t("OVR-75n", { n: review.counts.structures })}</span>
+        <span style={{ marginLeft: "auto" }}><Link to={`/reviews/${review.id}/register`}>{t("OVR-75r")}</Link></span></div>
+      <table className="rv-table flush">
+        <caption className="visually-hidden">{t("OVR-75")}</caption>
+        <tbody>{rows.map(([k, id]) => <tr key={k}><td>{t(id)}</td><td className="num">{s[k] || 0}</td></tr>)}</tbody>
+      </table>
+    </section>
+  );
+}
+
 /** B3.2 counts table by grade and decision; each non-zero cell opens the filtered list. */
 function Counts({ review, table }) {
-  const cols = [["to_decide", "OVR-22t"], ["accepted", "OVR-22a"], ["dismissed", "OVR-22d"]];
+  const cols = [["to_decide", "OVR-22t"], ["accepted", "OVR-22a"], ["dismissed", "OVR-22d"], ["referred", "OVR-22f"]];
   const cell = (grade, st, n) => (n ? <Link to={listUrl(review, { grade: grade ? [grade] : [], status: [st] })}>{n}</Link> : <span className="rv-meta">0</span>);
   return (
     <section className="rv-section" aria-labelledby="ov-counts">
       <div className="rv-section__h"><h2 id="ov-counts">{t("OVR-20")}</h2><span className="rv-meta">{t("OVR-21", { at: review.record_check.checked_at })}</span></div>
       <table className="rv-table flush ov__counts">
-        <caption className="visually-hidden">All {review.counts.observations} observations on this review (all documents), by grade and decision at the current level.</caption>
+        <caption className="visually-hidden">{t("OVR-20")}</caption>
         <thead><tr><th>{t("OVR-22g")}</th>{cols.map(([k, id]) => <th key={k} className="num">{t(id)}</th>)}<th className="num">{t("OVR-22n")}</th></tr></thead>
         <tbody>
           {GRADES.map(g => (

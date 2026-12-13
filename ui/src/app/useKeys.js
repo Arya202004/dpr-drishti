@@ -13,7 +13,7 @@
  *   onRowStep(fn)                        a list subscribes to J / K (app/components/Table, `stepRows`)
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { getLang, setLang } from "./i18n";
+import { getLang, setLang, translatedHere } from "./i18n";
 import { isTypingTarget, resolveKey, scopeOf } from "./keymap";
 import { TABS, navigate } from "./router";
 
@@ -73,7 +73,7 @@ export function useKeys(route) {
       e.preventDefault();
       if (a === "legend") setLegend(l => (l ? null : scope));
       else if (a === "search") { const el = document.getElementById("nav-search"); if (el) { document.querySelector(".navbar-collapse")?.classList.add("is-open"); el.focus(); } }
-      else if (a === "language") setLang(getLang() === "en" ? "hi" : "en");
+      else if (a === "language") translatedHere() && setLang(getLang() === "en" ? "hi" : "en");
       else if (a.startsWith("go:")) navigate(a.slice(3));
       else if (a.startsWith("tab:")) { const rt = routeRef.current; if (rt.name === "review") navigate(`/reviews/${rt.params.rid}/${TABS[Number(a.slice(4)) - 1]}`); }
       else if (a === "next-row") moveRows(1);

@@ -28,7 +28,7 @@ import { t } from "../../app/i18n";
 import { pulse } from "../../app/motion";
 import { prefetchPage } from "../../app/pageImage";
 import { navigate, setQuery } from "../../app/router";
-import { filterLabel, firstSentence } from "./model";
+import { distinctRefs, filterLabel, firstSentence, reasonLabel } from "./model";
 import { ObservationForm } from "./ObservationForms";
 import { useRoles } from "../../app/useRoles";
 import { Disclosure, Evidence } from "./parts";
@@ -111,6 +111,7 @@ export default function ObservationDetail({ review, list, filter, obs, route, re
   }, [review.id, obs.id, reload, toast]);
   const accept = useCallback(async () => {
     if (gated || busy) return;
+    if (obs.grade.gate === "Critical") { setForm("accept"); return; }  // a Critical is accepted with a reason code and a one-line basis
     setBusy(true);
     try {
       await api.post(`/api/v2/reviews/${review.id}/observations/${encodeURIComponent(obs.id)}/decision`, { action: "accept" });
@@ -120,7 +121,7 @@ export default function ObservationDetail({ review, list, filter, obs, route, re
     } finally {
       setBusy(false);
     }
-  }, [gated, busy, review.id, obs.id, after, withdraw, toast]);
+  }, [gated, busy, review.id, obs.id, obs.grade.gate, after, withdraw, toast]);
   const propose = useCallback(async () => {
     try {
       await api.post(`/api/v2/reviews/${review.id}/observations/${encodeURIComponent(obs.id)}/proposal`, { decision: "accept" });
@@ -136,13 +137,14 @@ export default function ObservationDetail({ review, list, filter, obs, route, re
   const formDone = useCallback(({ kind, body, res }) => {
     setForm(null);
     const msg = {
-      dismiss: t("TST-02", { id: obs.id, code: body.reason_code }),
+      accept: t("TST-01", { id: obs.id }),
+      dismiss: t("TST-02", { id: obs.id, code: reasonLabel(roles, body.reason_code) || body.reason_code }),
       refer: t("TST-04", { id: obs.id, level: lens.next_level || "" }),
       grade: res?.event?.after?.provisional ? t("TST-03p", { id: obs.id, grade: body.grade }) : t("TST-03", { id: obs.id, grade: body.grade }),
       remark: t("TST-05", { id: obs.id }),
     }[kind] || t("TST-07", { id: obs.id });
-    after(msg, kind === "dismiss" || kind === "refer" ? withdraw : undefined);
-  }, [obs.id, lens.next_level, after, withdraw]);
+    after(msg, kind === "accept" || kind === "dismiss" || kind === "refer" ? withdraw : undefined);
+  }, [obs.id, lens.next_level, after, withdraw, roles]);
 
   const can = {
     decide: lens.mode === "decide" && perms.includes("decide"),
@@ -210,8 +212,6 @@ export default function ObservationDetail({ review, list, filter, obs, route, re
         </div>
         <h2 id="od-title" className="od__title">{obs.title.split(": ")[0]}</h2>
         <p className="od__merged">
-          {obs.legacy_ids && obs.legacy_ids.length ? <span>{t("OBD-03m", { ids: obs.legacy_ids.join(", ") })}</span> : null}
-          {obs.legacy_ids && obs.legacy_ids.length ? <span className="rv-sep">·</span> : null}
           <span>{t("OBD-03q", { k: verified, n: obs.refs.length })}</span>
         </p>
         {og ? (
@@ -222,7 +222,7 @@ export default function ObservationDetail({ review, list, filter, obs, route, re
           {form ? null : <Actions obs={obs} can={can} gated={gated} busy={busy} lens={lens} onAccept={accept} onPropose={propose} onCountersign={countersign} onForm={setForm} />}
           {gated && can.decide && !form ? <p className="od__hint">{t("OBD-24")}</p> : null}
           {form ? <ObservationForm kind={form} obs={obs} review={review} lens={lens} roles={roles} onDone={formDone} onCancel={() => setForm(null)} /> : null}
-          <StatusLine obs={obs} canWithdraw={can.decide && obs.status.code !== "to_decide" && obs.status.code !== "issued"} onWithdraw={withdraw} />
+          <StatusLine obs={obs} roles={roles} canWithdraw={can.decide && obs.status.code !== "to_decide" && obs.status.code !== "issued"} onWithdraw={withdraw} />
           {lens.mode === "read" ? <p className="od__hint">{t("OBD-61")}</p> : null}
         </div>
 
@@ -247,6 +247,7 @@ export default function ObservationDetail({ review, list, filter, obs, route, re
               ["Would be higher if", obs.grade.would_be_higher], ["Would be lower if", obs.grade.would_be_lower], ["Basis", obs.grade.basis],
               ["Graded for", obs.grade.stage], ["Grading rules", obs.grade.rules]].filter(([, v]) => v).map(([k, v]) => <div key={k} style={{ display: "contents" }}><dt>{k}</dt><dd>{v}</dd></div>)}
           </dl>
+          <p className="rv-meta"><SourceRefs refs={distinctRefs(obs.refs, 6)} max={3} short /></p>
         </Disclosure>
         <Disclosure head={t("OBD-09")} first={firstSentence(obs.requirement?.text)}>
           <p>{obs.requirement?.text}</p>
@@ -305,13 +306,13 @@ function Actions({ obs, can, gated, busy, lens, onAccept, onPropose, onCountersi
 }
 
 /** OBD-25 status line: who decided at this level and when; proposal line for the PIU officer's proposal. */
-function StatusLine({ obs, canWithdraw, onWithdraw }) {
+function StatusLine({ obs, roles, canWithdraw, onWithdraw }) {
   const s = obs.status;
   if (s.code === "to_decide" && !s.proposal) return null;
   const p = s.proposal;
   return (
     <p className="od__status" role="status">
-      {s.code !== "to_decide" ? <>{s.label}{s.by ? ` by ${s.by.name}, ${s.by.role_title}` : ""}{s.at ? `, ${s.at}` : ""}.{s.why?.reason_code ? ` Reason: ${s.why.reason_code}${s.why.reason_text ? ` - "${s.why.reason_text}"` : ""}.` : ""} </> : null}
+      {s.code !== "to_decide" ? <>{s.label}{s.by ? ` by ${s.by.name}, ${s.by.role_title}` : ""}{s.at ? `, ${s.at}` : ""}.{s.why?.reason_code ? ` Reason: ${s.why.reason_label || reasonLabel(roles, s.why.reason_code) || s.why.reason_code}${s.why.reason_text ? ` - "${s.why.reason_text}"` : ""}.` : ""} </> : null}
       {p ? <>Proposed {p.after?.decision || `grade ${p.after?.grade}`} by {p.by?.name}, {p.at}. </> : null}
       {canWithdraw ? <button type="button" className="rv-link" onClick={onWithdraw}>Withdraw decision</button> : null}
     </p>

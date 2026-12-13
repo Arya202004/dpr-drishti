@@ -26,7 +26,7 @@ import { t, useLang } from "../../app/i18n";
 import { dateTime } from "../../app/format";
 import { GradeMark, ObsLink } from "../../app/components";
 import { GRADES } from "../../app/grades";
-import { noteTemplate } from "./model";
+import { blockerText, noteTemplate, shortLabel } from "./model";
 import { useRoles } from "../../app/useRoles";
 import { Field, ReasonSelect } from "./parts";
 import { useDecisionPage } from "./useReviewData";
@@ -34,9 +34,7 @@ import { useDecisionPage } from "./useReviewData";
 const SAVE_DELAY = 1200;
 const WORDS = { forward: "forward", put_up: "put up", recommend: "record the recommendation", record_outcome: "record the outcome", reserved_decision: "record the decision", record_certificate: "submit the report" };
 const isMove = a => a === "forward" || a === "put_up";
-const shortLabel = label => label.replace(/\s+(recorded|written)\b.*$/i, "");
-/** One readable reason per blocking row ("5% test-check certificate not recorded"). */
-const reasonOf = r => (r.observations || !/^Not /.test(r.reason || "") ? (r.reason || r.label).replace(/\.$/, "") : `${shortLabel(r.label)} ${r.reason.toLowerCase().replace(/\.$/, "")}`);
+const reasonOf = blockerText;
 
 /**
  * Decision page of a review for the signed-in role.
@@ -133,12 +131,17 @@ function DecisionPage({ review, me, reload, data, roles, sent, setSent }) {
     return { title: `${data.label}?`, body: "Your decision is recorded under your name.", run: () => move(data.action, { value: form.value }) };
   };
 
+  // After a hand-off the file is no longer with this role: show what was sent (with Pull back and History) and nothing to act on.
+  const handedOff = Boolean(sent) && ["forward", "put_up", "return_to_level", "return_for_compliance"].includes(sent.action);
+  useEffect(() => { if (sent) window.scrollTo({ top: 0 }); }, [sent]);
+
   return (
     <div className="dp rv-root rv-quiet">
       <div className="dp__left">
         <section className="rv-section" aria-labelledby="dp-head">
           <p className="rv-lbl">{t("DEC-00")}</p>
           {sent ? <Sent review={review} sent={sent} onPullBack={() => setModal({ kind: "pull" })} /> : null}
+          {handedOff ? <h2 id="dp-head" className="visually-hidden">{t("DEC-00")}</h2> : <>
           <h2 id="dp-head" className="dp__head">{canAct ? t("DEC-00r", { action: data.label.charAt(0).toLowerCase() + data.label.slice(1) }) : t("DEC-00n", { action: words })}</h2>
           <p className="dp__sub">
             {t("DEC-00c", { d: doneCount, n: rows.length })}
@@ -179,11 +182,12 @@ function DecisionPage({ review, me, reload, data, roles, sent, setSent }) {
             </tbody>
           </table>
           {myCerts.length ? <Certificates review={review} certs={myCerts} reload={reload} /> : null}
+          </>}
         </section>
 
-        <Summary review={review} data={data} />
+        {handedOff ? null : <Summary review={review} data={data} />}
 
-        {perms.includes("return_for_compliance") ? (
+        {!handedOff && perms.includes("return_for_compliance") ? (
           <details className="rv-section dp__ret">
             <summary><strong>{t("DEC-RET-01")}</strong><span className="rv-meta">{t("DEC-RET-02", { n: accepted.length })}</span></summary>
             <p className="dp__help">{accepted.length} accepted observations will be issued to the consultant: {byGrade.map(([g, n]) => `${n} ${g}`).join(", ")}. Compliance due 7 days from issue.</p>
@@ -194,7 +198,7 @@ function DecisionPage({ review, me, reload, data, roles, sent, setSent }) {
         ) : null}
       </div>
 
-      <section className="dp__right" aria-labelledby="dp-note">
+      {handedOff ? null : <section className="dp__right" aria-labelledby="dp-note">
         <div className="dp__note-h">
           <h2 id="dp-note">{t("DEC-07")}</h2>
           <span className="rv-meta" aria-live="polite">{saving ? t("DEC-10s") : saved ? t("DEC-10", { time: saved }) : t("DEC-10u")}</span>
@@ -206,10 +210,9 @@ function DecisionPage({ review, me, reload, data, roles, sent, setSent }) {
         <div className="dp__paper">
           <span className="dp__stamp">{t("DEC-14")}</span>
           <label htmlFor="dp-note-text" className="visually-hidden">{t("DEC-07")}</label>
-          <textarea id="dp-note-text" ref={noteBox} value={note} onChange={e => onNote(e.target.value)} aria-describedby="dp-note-help" spellCheck="true" />
+          <textarea id="dp-note-text" ref={noteBox} value={note} onChange={e => onNote(e.target.value)} spellCheck="true" />
         </div>
-        <p className="dp__help" id="dp-note-help">{t("DEC-08")}</p>
-      </section>
+      </section>}
 
       {modal && modal.kind === "primary" ? (() => {
         const m = primaryBody();
@@ -248,7 +251,7 @@ function Sent({ review, sent, onPullBack }) {
   return (
     <div className="dp__alert dp__alert--ok" role="status">
       {ev.label || "Recorded"}{to ? ` to ${to}` : ""} on {ev.at}. {ev.extra?.note_no ? `Note ${ev.extra.note_no} is in History. ` : ""}
-      {handOff ? <>You can pull it back until it is opened. <button type="button" className="rv-link" onClick={onPullBack}>{t("DEC-17")}</button></> : null}
+      {handOff && !sent.pulled ? <button type="button" className="rv-link" onClick={onPullBack}>{t("DEC-17")}</button> : null}
       {" "}<Link to={`/reviews/${review.id}/history`}>History</Link>
     </div>
   );

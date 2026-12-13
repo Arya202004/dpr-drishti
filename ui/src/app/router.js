@@ -77,6 +77,7 @@ export const useRoute = () => useSyncExternalStore(cb => (subs.add(cb), () => su
 export function navigate(path, { replace = false } = {}) {
   if (path === current()) return;
   window.history[replace ? "replaceState" : "pushState"](null, "", path);
+  window.dispatchEvent(new Event("drishti:route"));
   emit();
 }
 

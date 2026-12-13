@@ -63,7 +63,8 @@ function DocumentTable({ review, reload }) {
           <caption className="visually-hidden">{review.documents.length} documents in this submission, received {review.position.received}. Select a document to open it.</caption>
           <thead>
             <tr><th scope="col">{t("DOC-T03")}</th><th scope="col">{t("DOC-T04")}</th><th scope="col" className="num">{t("DOC-T05")}</th><th scope="col">{t("DOC-T06")}</th>
-              <th scope="col" className="num" title={t("DOC-T08h", { n: review.counts.observations })}>{t("DOC-T08")}</th></tr>
+              <th scope="col" className="num" title={t("DOC-T08h", { n: review.counts.observations })}>{t("DOC-T08")}</th>
+              <th scope="col" className="num" title={t("DOC-T09h")}>{t("DOC-T09")}</th></tr>
           </thead>
           <tbody>
             {review.documents.map(d => {
@@ -75,6 +76,7 @@ function DocumentTable({ review, reload }) {
                   <td className="num">{d.pages}</td>
                   <td>{rev ? <>{rev} <span className="rv-meta">{t("DOC-T06f")}</span></> : <span className="rv-meta">-</span>}</td>
                   <td className="num">{d.observations ? <Link className="dc__cited" to={cited(d.id)}>{d.observations}</Link> : <span className="rv-meta">0</span>}</td>
+                  <td className="num">{d.structures_read ? <Link to={`/reviews/${review.id}/register`}>{d.structures_read}</Link> : <span className="rv-meta">0</span>}</td>
                 </tr>
               );
             })}

@@ -169,7 +169,9 @@ def test_evaluator_bar_is_a_tinted_stepper_with_the_route_length(base_url, brows
     before = pg.url.split("?")[0]
     bar.get_by_role("button", name=re.compile(r"^Level 2 .* view as Regional Officer")).click()
     pg.wait_for_function("() => document.querySelector('.evb__select') && document.querySelector('.evb__select').value === 'ro-ro'")
-    assert pg.url.split("?")[0] == before  # the screen keeps its place
+    # the screen keeps its place, on that role's own copy of the review (the id changes, the screen does not)
+    assert re.sub(r"/reviews/[0-9a-f]+/", "/reviews/X/", pg.url.split("?")[0]) == re.sub(r"/reviews/[0-9a-f]+/", "/reviews/X/", before)
+    assert "/reviews/" + before.split("/reviews/")[1].split("/")[0] + "/" not in pg.url
     assert not re.search(r"[.!?]\s", bar.inner_text()), "no prose in the bar"
     assert pg.errors == []
     ctx.close()
@@ -191,7 +193,7 @@ def test_t3_agent_reads_only_the_accessibility_tree(base_url, browser):
     assert [re.search(r'"(.+)"', r).group(1) for r in regions] == ["PIU scrutiny", "RO vetting", "HQ technical scrutiny", "Appraisal desk"]
     head = "\n".join(lines[: ENTRY_LINES // 3])
     assert re.search(r"strong: \"87\"", head) and re.search(r"strong: \"3\"", head) and re.search(r"strong: \"15\"", head) and "Critical" in head
-    for name in ("Plain-text guide", "Documentation", "Source code", "Demo video"):
+    for name in ("Plain-text guide", "Documentation", "Source code"):  # the demo video link appears once its address is set
         assert f'link "{name}"' in entry.split("contentinfo")[1], name
     assert 'region "Sample review"' in entry
     assert len(lines) < 160

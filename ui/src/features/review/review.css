@@ -363,3 +363,4 @@
   body:has(.od) .navbar, body:has(.od) .evb, body:has(.od) .review-header { display: none; }
   .od__mbar { margin: -16px -16px 16px; }
 }
+.rh__basis { color: var(--muted); font-size: var(--fs-12); margin-left: 6px; }

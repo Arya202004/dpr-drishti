@@ -34,7 +34,7 @@ import { classShort, classTitle, stateShort } from "./strings";
 
 const LBL = 200;           // label column (px)
 const RPAD = 18;
-const H = { over: 62, ruler: 40, band: 36, lane: 34, land: 38, signs: 26, obs: 54, sheets: 30, cursor: 26 };
+const H = { over: 62, ruler: 40, band: 36, lane: 34, land: 38, signs: 26, obs: 80, sheets: 30, cursor: 26 };
 const TRACKS = [["cross", "LND-03"], ["structures", "LND-05"], ["observations", "LND-09"], ["sheets", "LND-10"], ["signs", "LND-08"], ["land", "LND-23"]];
 const LANE_IDS = ["LND-30", "LND-30g", "LND-30c"];
 

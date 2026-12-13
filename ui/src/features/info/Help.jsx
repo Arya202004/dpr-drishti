@@ -47,9 +47,8 @@ export default function Help({ route }) {
           <h2 id="help-h">{t(`HLP-t-${topic}`)}</h2>
           {topic === "flow" ? (
             <>
-              <p>{t("HLP-14")}</p>
               {cat ? (
-                <SummaryList items={cat.levels.map(l => ({ key: l.n, label: lang === "hi" && l.hi ? l.hi : l.label, value: cat.roles.filter(r => r.level === l.n && ["officer", "external"].includes(r.kind)).map(r => r.title).join("; ") }))} />
+                <SummaryList items={cat.levels.map(l => ({ key: l.n, label: lang === "hi" && l.hi ? l.hi : l.label, value: cat.roles.filter(r => r.level === l.n && ["officer", "external"].includes(r.kind)).map(r => (lang === "hi" && r.title_hi ? r.title_hi : r.title)).join("; ") }))} />
               ) : null}
             </>
           ) : topic === "glossary" ? (

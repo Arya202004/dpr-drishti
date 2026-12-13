@@ -11,7 +11,7 @@
  *       `cancelLabel` renames the dismiss button (the shortcut legend uses "Close"). Focus moves into the dialog and returns to the trigger; Esc cancels.
  *   <Drawer title onClose label>body</Drawer>       side pane sliding in from the right (240 ms); Esc closes
  *   <ToastProvider> ... </ToastProvider>; const toast = useToast(); toast("F-04 accepted.", {undo: fn})
- *       Bottom-left, 6 s, Undo for 10 s when given (NTF-02, PAT-08). aria-live polite.
+ *       One at a time (a new one replaces the last), bottom-right, gone after 6 s (8 s with Undo; NTF-02, PAT-08). aria-live polite.
  */
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
@@ -61,11 +61,14 @@ export const useToast = () => useContext(ToastCtx);
 
 export function ToastProvider({ children }) {
   const [items, setItems] = useState([]);
+  const timer = useRef(null);
   const push = useCallback((text, { undo } = {}) => {
     const id = Math.random().toString(36).slice(2);
-    setItems(xs => [...xs, { id, text, undo, until: Date.now() + 10000 }]);
-    setTimeout(() => setItems(xs => xs.filter(x => x.id !== id)), undo ? 10000 : 6000);
+    setItems([{ id, text, undo }]);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setItems(xs => xs.filter(x => x.id !== id)), undo ? 8000 : 6000);
   }, []);
+  useEffect(() => () => clearTimeout(timer.current), []);
   return (
     <ToastCtx.Provider value={push}>
       {children}

@@ -111,7 +111,7 @@
 .ld-group:focus-visible .ld-hit { stroke: var(--accent); stroke-width: 2; }
 .ld-grade--critical { fill: var(--critical); } .ld-grade--major { fill: var(--major); }
 .ld-grade--minor { fill: var(--minor); } .ld-grade--advisory { fill: var(--advisory); }
-.ld-obs-link { position: absolute; font-size: var(--fs-12); line-height: 18px; white-space: nowrap; }
+.ld-obs-link { position: absolute; z-index: 2; font-size: var(--fs-12); line-height: 18px; white-space: nowrap; background: var(--surface); padding: 0 4px; border-radius: 2px; }
 .ld-obs-link .source-ref { font-size: var(--fs-12); }
 .ld-obs-span { stroke: var(--ink-2); stroke-width: 2; }
 .ld-notplaced { color: var(--ink-2); }

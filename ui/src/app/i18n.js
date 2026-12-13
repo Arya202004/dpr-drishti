@@ -3,7 +3,8 @@
  * @layer    ui
  * @stability stable
  *
- * Interface language (GIGW 5.4.10: the switch is always visible). `t(id, vars)` returns the string for a COPY_DECK row
+ * Interface language (GIGW 5.4.10). Hindi is offered only on the screens that are translated in full - the entry screen
+ * and Help (Gate 2 decision); every other screen is English whatever was chosen, and the switch is not shown there. `t(id, vars)` returns the string for a COPY_DECK row
  * id in the current language; `{name}` placeholders are filled from `vars`. Hindi strings are drafts that need
  * official-language review (COPY_DECK Q-03); data (project names, document titles, quotes) is never translated
  * (TON-18), and system text from the documents stays English in Hindi mode this release (Q-05).
@@ -18,7 +19,15 @@ import { useSyncExternalStore } from "react";
 const KEY = "drishti.lang";
 const subs = new Set();
 let lang = localStorage.getItem(KEY) === "hi" ? "hi" : "en";
-document.documentElement.lang = lang;
+
+/** True on the screens whose every string exists in Hindi: the entry screen and Help. */
+export const translatedHere = () => location.pathname === "/" || /^\/help(\/|$)/.test(location.pathname);
+/** The language in force on this screen: the chosen one where the screen is translated, else English. */
+const effective = () => (lang === "hi" && translatedHere() ? "hi" : "en");
+const sync = () => { document.documentElement.lang = effective(); subs.forEach(fn => fn()); };
+sync();
+window.addEventListener("popstate", sync);
+window.addEventListener("drishti:route", sync);
 
 /** Shell strings by COPY_DECK row id. */
 const COPY = {
@@ -115,18 +124,19 @@ export const has = id => Boolean(COPY[id] || extra.some(tb => tb[id]));
  * @param {string} [l] language override ("en" | "hi")
  * @returns {string}
  */
-export function t(id, vars = {}, l = lang) {
+export function t(id, vars = {}, l = effective()) {
   const row = COPY[id] || extra.reduce((f, tb) => f || tb[id], null);
   let s = row ? row[l] ?? row.en : id;
   Object.entries(vars).forEach(([k, v]) => { s = s.split(`{${k}}`).join(String(v)); });
   return s;
 }
 
-export const getLang = () => lang;
+export const getLang = () => effective();
+/** The language the visitor chose (applies on translated screens only). */
+export const getChosenLang = () => lang;
 export function setLang(l) {
   lang = l === "hi" ? "hi" : "en";
   localStorage.setItem(KEY, lang);
-  document.documentElement.lang = lang;
-  subs.forEach(fn => fn());
+  sync();
 }
 export const useLang = () => useSyncExternalStore(cb => (subs.add(cb), () => subs.delete(cb)), getLang);

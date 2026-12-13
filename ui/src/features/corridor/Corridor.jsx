@@ -73,8 +73,7 @@ export default function Corridor({ review, route }) {
   const views = Object.entries(VIEW_IDS).map(([id, k]) => ({ id, label: t(k) }));
 
   return (
-    <div className="cor" onKeyDown={onViewKey} aria-describedby="cor-keys">
-      <p id="cor-keys" className="visually-hidden">{t("COR-33")}</p>
+    <div className="cor" onKeyDown={onViewKey}>
       <div className="cor-toolbar">
         <Segmented label={t("COR-05")} items={views} value={S.view} onChange={v => setQuery({ view: v })} />
         {S.view === "3d" ? <Toolbar3D S={S} centre={centre3d} extent={data.extent} /> : <GoTo S={S} data={data} />}
@@ -106,7 +105,6 @@ export default function Corridor({ review, route }) {
                 <div className="cor-mapbtn">
                   <h2 className="cor-h2 cor-main__h">{t("MAP-20")}</h2>
                   <button type="button" className="btn btn-secondary" onClick={() => setQuery({ view: "map" })}>{t("COR-26")}</button>
-                  <p className="cor-meta">{t("COR-26b")}</p>
                 </div>
               )}
             </section>

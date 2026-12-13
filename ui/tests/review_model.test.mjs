@@ -108,3 +108,22 @@ test("an Overview row shows the first two references to different pages", () => 
   assert.deepEqual(distinctRefs(refs, 3).map(r => r.label), ["DPR - page 27", "DPR - page 46", "PPT - slide 12"]);
   assert.deepEqual(distinctRefs(null), []);
 });
+
+test("blockerText reads as one sentence and reasonLabel never returns a code", async () => {
+  const { blockerText, reasonLabel } = await import("../src/features/review/model.js");
+  assert.equal(blockerText({ label: "5% test-check certificate recorded", reason: "Not recorded." }), "5% test-check certificate not recorded");
+  assert.equal(blockerText({ label: "Every Critical observation decided", reason: "3 Critical observations have no decision", observations: ["F-01"] }), "3 Critical observations have no decision");
+  assert.ok(!/Not recorded: Not recorded/i.test(blockerText({ label: "x recorded", reason: "Not recorded" })));
+  const roles = { reasons: { dismiss: [{ code: "DIS-03", label: "Addressed elsewhere in the submission" }], accept: [{ code: "ACC-01", label: "Agreed with the observation" }] } };
+  assert.equal(reasonLabel(roles, "DIS-03"), "Addressed elsewhere in the submission");
+  assert.equal(reasonLabel(roles, "ACC-01"), "Agreed with the observation");
+  assert.equal(reasonLabel(roles, "ZZZ-99"), "");
+});
+
+test("the note template never leaves a placeholder or a raw token", async () => {
+  const { noteTemplate } = await import("../src/features/review/model.js");
+  const review = { counts: { observations: 3, decided: 1, by_grade: {}, critical_to_decide: 0, to_decide: 2 }, observations: [], position: { level: 1 }, record_check: { checked_at: "x" }, title: "T", id: "r" };
+  const text = noteTemplate({ review, decision: { label: "Forward" }, me: { name: "K", role: { title: "Project Director", designation: "PD" }, evaluator: true }, now: "now" });
+  assert.ok(!/[{}]/.test(text), text);
+  assert.ok(!/\bnot entered\b.*\{/.test(text));
+});

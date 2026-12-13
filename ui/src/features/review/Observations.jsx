@@ -187,7 +187,6 @@ function ObservationList({ review, list, filter, route, reload, lens }) {
               <p>{confirm.ids.join(", ")}</p>
               <label className="form-label" htmlFor="bulk-remark">{t("OBD-23")}</label>
               <textarea id="bulk-remark" className="form-control" rows={3} value={confirm.text} onChange={e => setConfirm({ ...confirm, text: e.target.value })} />
-              <div className="form-text">{t("OBD-21h")}</div>
             </>
           )}
           {confirm.error ? <p className="rv-err" role="alert">{confirm.error}</p> : null}

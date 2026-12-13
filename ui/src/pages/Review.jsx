@@ -94,7 +94,7 @@ export default function Review({ route, me }) {
             {pos.with_you && pos.window_days && !review.showcase ? (
               <>
                 <span className="rh__sep" aria-hidden="true">·</span>
-                <span title={`${review.stage_label}: ${pos.window_days} days (${pos.window_basis})`}>Day <em>{pos.day}</em> of {pos.window_days}</span>
+                <span title={`${review.stage_label}: ${pos.window_days} days (${pos.window_basis})`}>Day <em>{pos.day}</em> of {pos.window_days} <span className="rh__basis">({pos.window_basis})</span></span>
                 <span className="rh__sep" aria-hidden="true">·</span>
                 <span>due <em>{pos.due}</em></span>
               </>

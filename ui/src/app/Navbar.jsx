@@ -13,7 +13,7 @@ import { useEffect, useState } from "react";
 import { api, getToken } from "./api";
 import { Badge, Link, Modal, useToast } from "./components";
 import { expiryOf, isEnding } from "./expiry";
-import { setLang, t, useLang } from "./i18n";
+import { setLang, t, translatedHere, useLang } from "./i18n";
 import { navigate } from "./router";
 import { actAs, refresh, signIn, signOut } from "./session";
 import { usePrintLang, useSingleKeys } from "./useKeys";
@@ -55,7 +55,7 @@ export function Navbar({ me, route, inbox }) {
             <label className="visually-hidden" htmlFor="nav-search">{t("NAV-07")}</label>
             <input id="nav-search" className="form-control" type="search" placeholder={t("NAV-07p")} value={q} onChange={e => setQ(e.target.value)} />
           </form>
-          <button type="button" className="btn btn-link" lang={lang === "en" ? "hi" : "en"} onClick={() => setLang(lang === "en" ? "hi" : "en")}>{t("NAV-08")}</button>
+          {translatedHere() ? <button type="button" className="btn btn-link" lang={lang === "en" ? "hi" : "en"} onClick={() => setLang(lang === "en" ? "hi" : "en")}>{t("NAV-08")}</button> : null}
           <UserMenu me={me} />
         </div>
       </div>

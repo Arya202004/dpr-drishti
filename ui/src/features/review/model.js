@@ -228,12 +228,13 @@ export function historyRows(events) {
 export function noteTemplate({ review, decision, me, now }) {
   const pos = review.position;
   const { rows, total } = gradeStatusTable(review.observations);
-  const crit = review.observations.filter(o => o.grade.gate === "Critical");
+  const crit = review.observations.filter(o => o.grade.gate === "Critical" && o.status.code !== "dismissed");
+  const who = me.evaluator || !me.name ? "" : ` - ${me.name}`;
   const purpose = /forward/i.test(decision.label) ? "Forwarded for necessary action" : /put up|mark/i.test(decision.label) ? "Put up for kind approval" : "For kind information";
   const certs = Object.values(pos.certificates || {});
   const lines = [
-    `FILE NOTE                                   e-Office file: {no. or "not entered"}`,
-    `From: ${me.role.designation || me.role.title} - ${me.name || "{name}"}`,
+    `FILE NOTE                                   e-Office file: (not entered)`,
+    `From: ${me.role.designation || me.role.title}${who}`,
     `To:   ${decision.label.replace(/^(Forward|Put up) to /, "")}`,
     `Date: ${now}`,
     `Purpose: ${purpose}`,
@@ -245,10 +246,10 @@ export function noteTemplate({ review, decision, me, now }) {
     `2. Observations (all ${total.total}): accepted ${total.accepted} (Critical ${rows.Critical.accepted}, Major ${rows.Major.accepted}),`,
     `   dismissed ${total.dismissed}, re-graded ${total.regraded}, referred ${total.referred}, not decided ${total.to_decide}.`,
     `3. Certificates: ${certs.length ? certs.map(c => `${c.label} (${c.date || "date not entered"})`).join("; ") : "none recorded"}.`,
-    crit.length ? "4. The next level may kindly examine in particular:" : "4. The next level may kindly examine in particular: {text}.",
+    crit.length ? "4. The next level may kindly examine in particular:" : "4. Points for the next level: none recorded.",
     ...crit.map((o, i) => `   (${String.fromCharCode(97 + i)}) ${o.id} (${o.grade.display}): ${o.title.split(":")[0]} (${(o.refs[0] || {}).label || "not sourced"}).`),
     "Enclosures: Annex A documents; Annex B observation list with page references.",
-    `                                                       ${me.name || "{name}"}`,
+    who ? `                                                       ${me.name}` : null,
     `                                                       ${me.role.designation || me.role.title}`,
   ];
   return lines.filter(l => l != null).join("\n");
@@ -276,4 +277,34 @@ export const observationsUrl = (review, patch, item = "") => {
 export function distinctRefs(refs, n = 2) {
   const seen = new Set();
   return (refs || []).filter(r => { const k = `${r.doc_label}|${r.page ?? r.label}`; return seen.has(k) ? false : (seen.add(k), true); }).slice(0, n);
+}
+
+/** A checklist label without its "recorded ..." / "written" tail ("5% test-check certificate recorded (RFP 2017, page 199)" -> "5% test-check certificate"). */
+export const shortLabel = label => String(label || "").replace(/\s+(recorded|written)\b.*$/i, "");
+
+/**
+ * One readable sentence per blocking checklist row: the row's own reason when it names the cause ("3 Critical observations
+ * have no decision"), else the check and its status ("5% test-check certificate not recorded"). Never a bare status word.
+ * @param {{label: string, reason: string, observations?: string[]}} r a row of GET .../decision `checklist`
+ * @returns {string}
+ */
+export function blockerText(r) {
+  const reason = String(r.reason || "").replace(/\.$/, "");
+  if (r.observations || !/^Not /.test(reason)) return (reason || r.label).replace(/\s*\([^)]*\)$/, "");
+  return `${shortLabel(r.label)} ${reason.toLowerCase()}`;
+}
+
+/**
+ * The words of a reason code ("DIS-03" -> "Addressed elsewhere in the submission"); never the code itself.
+ * @param {(object|null)} roles GET /api/v2/roles (`reasons` = lists of {code, label})
+ * @param {string} code
+ * @returns {string}
+ */
+export function reasonLabel(roles, code) {
+  const lists = roles && roles.reasons ? Object.values(roles.reasons) : [];
+  for (const l of lists) {
+    const hit = Array.isArray(l) ? l.find(r => r.code === code) : null;
+    if (hit) return hit.label;
+  }
+  return "";
 }

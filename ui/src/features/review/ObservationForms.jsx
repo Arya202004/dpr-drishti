@@ -20,7 +20,7 @@ import { t } from "../../app/i18n";
 import { GRADES } from "../../app/grades";
 import { Field, ReasonSelect, useFocusOnMount } from "./parts";
 
-const ENDPOINT = { dismiss: "decision", refer: "decision", grade: "grade", remark: "remarks", propose_dismiss: "proposal", propose_grade: "proposal" };
+const ENDPOINT = { accept: "decision", dismiss: "decision", refer: "decision", grade: "grade", remark: "remarks", propose_dismiss: "proposal", propose_grade: "proposal" };
 
 /** Minimum reason length per SEVERITY_FRAMEWORK 4.2 (mirrors the server rule; the server decides). */
 function minGradeText(from, to) {
@@ -53,6 +53,7 @@ export function ObservationForm({ kind, obs, review, lens, roles, onDone, onCanc
   const current = obs.grade.display;
   const id = `of-${kind}`;
   const spec = {
+    accept: { title: t("OBD-40a", { id: obs.id }), submit: t("OBD-40b") },
     dismiss: { title: t("OBD-40", { id: obs.id }), submit: t("OBD-44") },
     grade: { title: t("OBD-30", { id: obs.id }), submit: t("OBD-37") },
     refer: { title: t("OBD-21f", { id: obs.id, level: lens.next_level || "" }), submit: t("OBD-21b") },
@@ -62,6 +63,7 @@ export function ObservationForm({ kind, obs, review, lens, roles, onDone, onCanc
   }[kind];
 
   const body = () => {
+    if (kind === "accept") return { action: "accept", reason_code: code, reason_text: text };
     if (kind === "dismiss") return { action: "dismiss", reason_code: code, reason_text: text };
     if (kind === "refer") return { action: "refer", reason_text: text };
     if (kind === "grade") return { grade, reason_code: code, reason_text: text, dimension: dim };
@@ -70,12 +72,12 @@ export function ObservationForm({ kind, obs, review, lens, roles, onDone, onCanc
     return { grade, reason_text: text };
   };
   const check = () => {
-    if ((kind === "dismiss" || kind === "grade") && !code) return t("ERR-08");
+    if ((kind === "accept" || kind === "dismiss" || kind === "grade") && !code) return t("ERR-08");
     if ((kind === "grade" || kind === "propose_grade") && !grade) return "Choose the new grade.";
     if (kind === "grade" && text.trim().length < minGradeText(current, grade)) return "Write at least 20 characters. A lowered Critical or Major grade needs a reason the next level can check.";
-    if (kind === "dismiss") {
-      const row = reasons.dismiss.find(r => r.code === code);
-      const min = code === "DIS-06" ? 20 : (row && row.min_text) || 5;
+    if (kind === "dismiss" || kind === "accept") {
+      const row = (kind === "accept" ? reasons.accept || [] : reasons.dismiss).find(r => r.code === code);
+      const min = (row && row.min_text) || 5;
       if (text.trim().length < min) return `Write the reason (at least ${min} characters).`;
     }
     if ((kind === "refer" || kind === "remark") && text.trim().length < (kind === "refer" ? 5 : 2)) return kind === "refer" ? t("OBD-21h") : "Write the remark.";
@@ -119,14 +121,14 @@ export function ObservationForm({ kind, obs, review, lens, roles, onDone, onCanc
           ) : null}
         </div>
       ) : null}
-      {kind === "dismiss" || kind === "grade" ? (
+      {kind === "accept" || kind === "dismiss" || kind === "grade" ? (
         <Field label={t("OBD-33")} id={`${id}-code`}>
-          <ReasonSelect id={`${id}-code`} codes={kind === "dismiss" ? reasons.dismiss : reasons.regrade} value={code} onChange={setCode} />
+          <ReasonSelect id={`${id}-code`} codes={kind === "accept" ? reasons.accept || [] : kind === "dismiss" ? reasons.dismiss : reasons.regrade} value={code} onChange={setCode} />
         </Field>
       ) : null}
-      <Field label={kind === "remark" ? t("OBD-23") : t("OBD-35")} id={`${id}-text`} help={kind === "dismiss" ? t("OBD-43") : kind === "grade" ? t("OBD-36") : kind === "refer" ? t("OBD-21h") : undefined} error={err}>
+      <Field label={kind === "remark" ? t("OBD-23") : t("OBD-35")} id={`${id}-text`} error={err}>
         <textarea id={`${id}-text`} className="form-control" rows={3} value={text} onChange={e => setText(e.target.value)}
-          aria-describedby={kind === "dismiss" || kind === "grade" || kind === "refer" ? `${id}-text-help` : undefined} />
+          />
       </Field>
       <div className="rv-form__actions">
         <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? "Saving" : spec.submit}</button>

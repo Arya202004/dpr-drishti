@@ -54,19 +54,17 @@ def test_unsafe_request_id_is_replaced(anon_client):
     assert r.status_code == 200 and "<" not in r.headers["X-Request-Id"] and len(r.headers["X-Request-Id"]) >= 8
 
 
-def test_undeclared_route_is_refused(app, anon_client):
-    @app.get("/api/v2/_undeclared_probe")
+def test_undeclared_route_is_refused():
+    from server.app import create_app
+
+    fresh = create_app()
+
+    @fresh.get("/api/v2/_undeclared_probe")
     def probe():  # pragma: no cover - never reached
         return {"ok": True}
 
-    try:
-        r = anon_client.get("/api/v2/_undeclared_probe")
-        assert r.status_code == 403 and r.json["code"] == "route_not_declared"
-    finally:
-        app.view_functions.pop("probe", None)
-        app.url_map._rules = [x for x in app.url_map._rules if x.rule != "/api/v2/_undeclared_probe"]
-        app.url_map._rules_by_endpoint.pop("probe", None)
-        app.url_map._remap = True
+    r = fresh.test_client().get("/api/v2/_undeclared_probe")
+    assert r.status_code == 403 and r.json["code"] == "route_not_declared"
 
 
 def test_error_shape_is_consistent(client):

@@ -22,9 +22,16 @@ const subs = new Set();
 const emit = () => subs.forEach(fn => fn());
 onContextChange(() => { cache.clear(); emit(); });
 
-/** Read one desk now and publish it to every reader. */
-async function load(state) {
+const inflight = new Map(); // key -> Promise: a read already on its way is joined, never repeated
+
+/** Read one desk now and publish it to every reader (one request at a time per desk and role). */
+function load(state) {
   const key = deskCacheKey(contextKey(), state);
+  if (!inflight.has(key)) inflight.set(key, read(state, key).finally(() => inflight.delete(key)));
+  return inflight.get(key);
+}
+
+async function read(state, key) {
   try {
     const desk = await api.get(deskRequest(state));
     cache.delete(key);

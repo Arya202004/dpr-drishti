@@ -151,6 +151,11 @@ def depth(reqs: List[Dict[str, Any]]) -> int:
     return max(d or [0])
 
 
+def repeats(reqs: List[Dict[str, Any]]) -> List[str]:
+    """URLs that crossed the network more than once (answers from the browser's own memory cache have 0 bytes and do not count)."""
+    return [u for u, n in Counter(r["url"] for r in reqs if r["bytes"] > 0 and r["method"] == "GET").items() if n > 1]
+
+
 def one_run(browser, base: str, profile: str) -> Dict[str, Any]:
     """Run ENTRY, J1 and J2 once in a new context; return the metrics."""
     p = PROFILES[profile]
@@ -193,7 +198,7 @@ def one_run(browser, base: str, profile: str) -> Dict[str, Any]:
     pages = [r for r in j2 if "/pages/" in r["url"]]
     m.update(j2_bytes=sum(r["bytes"] for r in j2), j2_requests=len(j2), page_urls=[r["url"].split("?")[0] for r in pages],
              page_bytes=[r["bytes"] for r in pages], page_renders=sum(1 for r in pages if r.get("page_cache") == "render"),
-             j2_repeats=[u for u, n in Counter(r["url"] for r in j2).items() if n > 1], j1_repeats=[u for u, n in Counter(r["url"] for r in j1).items() if n > 1])
+             j2_repeats=repeats(j2), j1_repeats=repeats(j1))
     m["long_max_ms"] = max([d for _t, d in pm["long"]] or [0])
     m["errors"] = errors[:3]
     ctx.close()

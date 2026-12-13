@@ -1,0 +1,37 @@
+{
+ "runs": 3,
+ "median": {
+  "throttled": {
+   "entry_s": 0.605,
+   "fcp_s": 1.088,
+   "lcp_s": 1.088,
+   "cls": 0,
+   "entry_bytes": 103091,
+   "click_s": 1.985,
+   "j1_bytes": 161010,
+   "j1_requests": 33,
+   "j1_depth": 9,
+   "image_s": 2.704,
+   "j2_bytes": 252785,
+   "j2_requests": 8,
+   "page_renders": 0,
+   "long_max_ms": 51
+  },
+  "broadband": {
+   "entry_s": 0.091,
+   "fcp_s": 0.112,
+   "lcp_s": 0.112,
+   "cls": 0,
+   "entry_bytes": 103091,
+   "click_s": 0.245,
+   "j1_bytes": 161008,
+   "j1_requests": 32,
+   "j1_depth": 9,
+   "image_s": 0.136,
+   "j2_bytes": 315804,
+   "j2_requests": 9,
+   "page_renders": 0,
+   "long_max_ms": 0
+  }
+ }
+}

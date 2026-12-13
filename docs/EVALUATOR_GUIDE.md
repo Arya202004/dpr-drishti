@@ -1,5 +1,9 @@
 # DPR Drishti - evaluator guide (five minutes)
 
+> Version 2 note: the fastest path now is `/evaluate` (see the README, "Try it in sixty seconds") and the criteria map in
+> [REVIEWER_GUIDE.md](REVIEWER_GUIDE.md). The walk below describes the first-generation sample project and is kept for
+> the features it covers.
+
 A guided path through the product for a judge, with what to click, what you should see, and where it is weaker than it
 looks. Everything here works without an AI key and without signing in beyond the one-click evaluator sign-in.
 

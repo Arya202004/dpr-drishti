@@ -16,6 +16,13 @@ Foundation of the redesign.
 - The analyst-verified NH-753B analysis is the pinned sample review; source pages are read from
   `DRISHTI_DATASET_DIR` and open with the quoted text boxed. Each evaluator gets an own copy and can reset it.
 - Fixed: the pinned sample no longer reports an altered record after deployment on another server.
+- First minute: the first screen states the result and offers one button, "Open the NH-753B review"; a role click opens
+  that level's copy of the sample on its Overview; the Overview lists the Critical observations with their sources first;
+  the evaluator bar is a compact stepper ("Guided route - step n of N") shown to evaluators only.
+- Public pages: `/guide`, `/llms.txt`, `/robots.txt`, `/sitemap.xml`, `/docs`, `/api/v2/evaluator/summary` (one precomputed
+  file, whitelisted fields) and `/evaluate[/<screen>]`; real 404 and 405 answers; per-screen titles and descriptions.
+- Documentation: `docs/README.md` (index), `docs/REVIEWER_GUIDE.md`; counts in the README and the guide are generated from
+  the analysed data and tested.
 - Interface rebuilt on one light token file and Bootstrap-semantics components; the theme switch, the second
   colour scheme, gradients, glow and count-up figures are removed.
 

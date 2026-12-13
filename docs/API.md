@@ -293,7 +293,7 @@ Query (all optional): `view` = `inbox` (default) | `sent` | `closed` | `all`; `t
             "cells": {"to_decide": {"to_decide": 29, "total": 41}, "critical_to_decide": 2, "certificates": {"n": 0, "of": 2}}}]},
   "insights": [{
     "key": "critical_undecided", "label": "Critical observations without a decision", "value": 2, "unit": "observations",
-    "text": "2 Critical observations in 1 review have no decision; forwarding is blocked until each has one.",
+    "text": "3 Critical observations in 1 review have no decision; forwarding is blocked until each has one.",
     "review_ids": ["..."], "observation_ids": ["RS-04"],
     "source": {"definition": "Observations whose grade for gating is Critical and whose status at your level is To decide.",
                "data": ["review record", "observations"], "basis": "", "status": "computed"},
@@ -367,3 +367,19 @@ Needs the `export` permission. Binary responses have `Cache-Control: private, no
 | GET | `/api/v2/admin/roles` | Administrator only. `{roles[], matrix[], read_only: true}`. |
 | GET | `/api/v2/admin/status` | Administrator only. `{ai{...}, jobs{...}, reviews_kept, store{...}, record_check{reviews, checked_at_utc, checked_at, altered[{review_id, broken_at}]}}` (ADM-07, ADM-08). |
 | GET | `/api/v2/admin/trail/export?fmt=jsonl\|csv&scope=access\|reviews` | Administrator only. The access log (default) or every review's record; the export itself is logged. |
+
+## Public pages and the evaluator summary (`server/public.py`, `server/shell.py`)
+
+No token. All `GET`, all declared in the public list of `server/middleware.py`; `tests/test_front_door.py` checks that
+no other non-API route exists and that every one refuses other methods.
+
+| Route | Returns |
+|---|---|
+| `/api/v2/evaluator/summary` | JSON, schema `dpr-drishti/evaluator-summary/1`: counts, levels, the Critical observations with page references, deep links, limits. Read from `server/showcase/evaluator_summary.json`; whitelisted fields only; the same bytes for every caller. `Cache-Control: public, max-age=300`. |
+| `/guide` | The same facts as server-rendered HTML without JavaScript. |
+| `/llms.txt`, `/robots.txt`, `/sitemap.xml` | Plain text for machines; only public pages are named. |
+| `/docs`, `/docs/<name>` | Markdown files of `docs/` only, rendered with raw HTML escaped. |
+| `/evaluate`, `/evaluate/<screen>[?as=pd\|ro\|hq\|appraisal]` | Signs the visitor in as the evaluator on their own copy of the sample (reused on later visits) and redirects to the screen, for example `/evaluate/observations/F-02` (source pane open) or `/evaluate/corridor?ch=119700`. The token travels in the URL fragment, which the app removes at once. Not indexed (`X-Robots-Tag`); 20 new copies per hour per client, then 429. |
+
+Any other path that is not an app screen is a real 404 (HTML, or JSON under `/api`); a method not allowed on a real API
+route is a 405.

@@ -31,6 +31,15 @@ or an independent security assessment.
 - **Known limit:** anyone can sign in with any role, so roles are attribution, not strong access control, until real SSO is
   used; the per-visitor id is a convenience for isolation, not an identity.
 
+## Public pages (no token)
+
+`/guide`, `/llms.txt`, `/robots.txt`, `/sitemap.xml`, `/docs` and `/api/v2/evaluator/summary` are public on purpose.
+They serve one precomputed file of the NHAI sample (titles, counts, grades, page numbers) and the `docs/` folder; they
+read no review, session or store, ignore the query string, and return the same bytes to every caller. Quotes, page
+images and any evaluator's copy are not in that file. `/evaluate` signs a visitor in as the evaluator on their own copy;
+it is rate limited per client and the token is handed over in the URL fragment so it never reaches a server log. See
+`tests/test_front_door.py`.
+
 ## Rate limits and AI allowance
 
 - Rate-limit keys are the token subject (visitor id, else role id) plus the client IP. The IP comes from the last

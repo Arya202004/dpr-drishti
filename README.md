@@ -1,31 +1,46 @@
 # DPR Drishti
 
-**Evidence-linked review of Detailed Project Reports for highway projects. The officer decides.**
+**Detailed Project Report review for National Highways. Every observation opens onto the page, the quoted text and the
+figure it rests on. The officer decides.**
 
-*Drishti* means vision. A Section Officer uploads a Detailed Project Report (DPR) together with its technical
-schedules, bill of quantities, drawings and surveyed alignment, and gets a ranked list of observations: arithmetic
-and chainage errors, values that contradict each other, structures that disagree between documents, and deviations
-from a reference standard. **Every observation opens onto the page, the quoted text and the recomputed value it
-rests on.** The tool assists. Accepting, dismissing and approving stay human decisions, recorded in a tamper-evident
-log across four approval levels.
+- [Open the NH-753B review](#try-it-in-sixty-seconds): the live site at `/evaluate` (one click, no sign-in)
+- [Plain-text guide](#try-it-in-sixty-seconds): `/guide` on the live site, readable without JavaScript
+- Demo video: URL in `server/data/public_links.json` (placeholder until the recording is published)
+- [Reviewer guide](docs/REVIEWER_GUIDE.md): each judging criterion mapped to a screen, a document, code and a test
 
-Built for the NHAI Innovation Hackathon 8.0. English and Hindi interface.
+<!-- counts:start -->
+NH-753B sample review (NH-753B Sagbara-Netrang - Draft DPR R1): **87 observations** - 3 Critical, 22 Major, 42 Minor, 20 Advisory - from 15 documents.
+215 structures compared; 345 quotes confirmed on their page; 37 checks with no observation; 24 not checked.
+<!-- counts:end -->
 
-![Review overview](docs/img/02-review-overview.png)
+Run locally in 3 commands (Python 3.11 or newer; `ui/dist` is included, Node is not needed):
 
-## Try it in two minutes
+```sh
+pip install -r requirements.txt
+python -m server.app
+# open http://localhost:8080/guide, then http://localhost:8080/evaluate
+```
 
-1. Start the server (see [Quick start](#quick-start)) and open <http://localhost:8080>.
-2. Press **Try a sample DPR**. A fictional 12 km four-laning project is analysed in a few seconds: a 16-page DPR, a
-   technical schedule, a bill of quantities, a three-sheet drawing set and an alignment file.
-3. Open a Critical observation. The evidence drawer shows the page image with the offending row boxed, the quote, and
-   the arithmetic recomputed.
-4. Open **Map** (red and orange pins on a satellite or street map) and **3D corridor**.
-5. Follow [docs/EVALUATOR_GUIDE.md](docs/EVALUATOR_GUIDE.md) for a five-minute guided path, including the approval
-   levels and what the tool cannot do.
+*Drishti* means vision. A reviewing officer gets a ranked list of observations on a Detailed Project Report (DPR):
+arithmetic and chainage errors, values that contradict each other, structures that disagree between documents, and
+deviations from a reference standard. The tool assists. Accepting, dismissing and approving stay human decisions,
+recorded in a tamper-evident log across four review levels (PIU scrutiny, RO vetting, HQ technical scrutiny, Appraisal
+desk). English and Hindi interface. Built for the NHAI Innovation Hackathon 8.0.
 
-Nothing needs an AI key: every check runs in rules-only mode. Two pre-computed "saved analyses" of the sample ship with
-the repository so the full output can be inspected even with no network or quota.
+## Try it in sixty seconds
+
+1. Start the server and open `/evaluate`. You are signed in as the evaluator on your own copy of the NH-753B
+   Sagbara-Netrang review, on its Overview. The Critical observations are listed first, each with its source pages.
+2. Press a source button (for example "DPR p. 27"). The page opens with the quoted text boxed.
+3. Use the evaluator bar at the top to view the same review as each of the four levels; the screen keeps its place.
+4. `/evaluate/observations/F-02` opens one finding directly; `/evaluate/corridor?ch=119700` opens the corridor at a
+   chainage.
+5. [docs/EVALUATOR_GUIDE.md](docs/EVALUATOR_GUIDE.md) is a longer guided path; [docs/README.md](docs/README.md) lists all
+   documents.
+
+The source PDFs of the NH-753B submission are not in this repository. Without them every observation, quote and count
+still appears; the page image is replaced by a plain notice. Point `DRISHTI_DATASET_DIR` at the folder to see the
+pages ([docs/OPERATIONS.md](docs/OPERATIONS.md)). Nothing needs an AI key: every check runs rules-only.
 
 ## What it does
 
@@ -79,7 +94,7 @@ Read [docs/ETHICS.md](docs/ETHICS.md) for the full statement. In short:
   only if the operator sets `AI_SEND_IMAGES=1`) go to Google's Gemini API to read hard pages, word observations or
   summarise a report. With AI off or paused nothing is sent. Exactly what is sent is
   listed in [docs/ETHICS.md](docs/ETHICS.md#privacy-what-leaves-the-server).
-- **Sign-in is a demonstration.** Role and name, no password; roles are attribution, not access control, until
+- **Sign-in is a demonstration.** A role, no password; roles are attribution, not access control, until
   single sign-on is added ([docs/SECURITY.md](docs/SECURITY.md)).
 
 ## Architecture
@@ -133,7 +148,7 @@ pip install -r requirements.txt
 Optional AI wording: `export GEMINI_API_KEY=...` before starting. The key is read from the environment only; it is
 never written to disk or sent to the browser.
 
-Demonstration sign-in: pick a level, a role and a name (no password).
+Demonstration sign-in: pick a role on the first screen (no name, no password); it opens that level's copy of the sample review.
 
 Rebuild the UI: `NODE_PATH=<dir with react, react-dom, react-icons, esbuild, three> ESBUILD=<esbuild binary> sh ui/build.sh`.
 
@@ -174,6 +189,8 @@ Designed for one small VM (AWS t3.medium, single gunicorn worker, no database or
 ```sh
 pip install -r requirements-dev.txt
 python -m pytest tests -q
+node --test ui/tests/*.test.mjs
+DRISHTI_E2E=1 python -m pytest tests/test_first_minute_browser.py   # opt-in: Chrome and Playwright
 python tests/benchmark.py        # seeded-error sample benchmark, see docs/BENCHMARK.md
 ```
 
@@ -183,7 +200,8 @@ The suite runs against an isolated temporary store with the offline AI double an
 
 | For | Read |
 |---|---|
-| Judges | [docs/EVALUATOR_GUIDE.md](docs/EVALUATOR_GUIDE.md) |
+| Judges | [docs/REVIEWER_GUIDE.md](docs/REVIEWER_GUIDE.md), [docs/EVALUATOR_GUIDE.md](docs/EVALUATOR_GUIDE.md) |
+| All documents | [docs/README.md](docs/README.md) |
 | Section Officers, per approval level | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) |
 | Responsible use, privacy, bias, misuse | [docs/ETHICS.md](docs/ETHICS.md) |
 | Questions people ask | [docs/FAQ.md](docs/FAQ.md) |

@@ -3,34 +3,69 @@
 All notable changes to DPR Drishti. The version shown in the app footer is kept in step with this file
 (`ui/src/app/version.js`). Dates are release dates.
 
-## [2.0.0] - unreleased (branch v2)
+## [2.0.0] - unreleased (branch v2; the date is set at deployment)
 
-Foundation of the redesign.
+The redesign: one reviewed submission end to end, from the PIU to the Appraisal desk, with every observation linked to its source.
 
-- Speed (docs/PERFORMANCE.md): cited page images are prepared once as right-sized WebP (`python -m server.prepare`) and served
-  from a bounded disk cache with validators; the interface is built with content-hashed names, pre-compressed copies, preload
-  links and a server-rendered entry screen; the Overview reads a slim bundle and the first click is one request
-  (`POST /api/v2/enter`); the parsed-review cache has a memory cap (`RUN_CACHE_MB`); new visitors are cheaper to create;
-  `deploy/Caddyfile` serves the built files directly. Opt-in perf budget test: `tests/test_perf_budget_browser.py`.
+### Added
 
-- Roles with NHAI titles and four review levels (Level 1 - PIU scrutiny, Level 2 - RO vetting, Level 3 - HQ
-  technical scrutiny, Level 4 - Appraisal desk); a server-side permission matrix on every mutating route.
-- Review record: append-only, signed events for every decision, grade change, remark, movement, certificate, export
-  and archive; UTC stored, IST shown; filters per review and per observation.
-- Officer re-grade with reason code and text; lowering a Critical or Major grade is provisional until a later level
-  countersigns. Dismissal needs a coded reason for every grade. Return to the consultant for compliance.
-- The analyst-verified NH-753B analysis is the pinned sample review; source pages are read from
-  `DRISHTI_DATASET_DIR` and open with the quoted text boxed. Each evaluator gets an own copy and can reset it.
-- Fixed: the pinned sample no longer reports an altered record after deployment on another server.
-- First minute: the first screen states the result and offers one button, "Open the NH-753B review"; a role click opens
-  that level's copy of the sample on its Overview; the Overview lists the Critical observations with their sources first;
-  the evaluator bar is a compact stepper ("Guided route - step n of N") shown to evaluators only.
-- Public pages: `/guide`, `/llms.txt`, `/robots.txt`, `/sitemap.xml`, `/docs`, `/api/v2/evaluator/summary` (one precomputed
-  file, whitelisted fields) and `/evaluate[/<screen>]`; real 404 and 405 answers; per-screen titles and descriptions.
-- Documentation: `docs/README.md` (index), `docs/REVIEWER_GUIDE.md`; counts in the README and the guide are generated from
-  the analysed data and tested.
-- Interface rebuilt on one light token file and Bootstrap-semantics components; the theme switch, the second
-  colour scheme, gradients, glow and count-up figures are removed.
+- **The NH-753B review.** The analyst-verified analysis (`data/nh753b/FINAL_ANALYSIS.json`: observations, structure register,
+  checks with no observation, checks not run) is imported as the pinned, read-only sample review by
+  `python -m server.showcase.import_analysis`. It is not recomputed by the engine and calls no language model. Each evaluator
+  and each role sign-in receives an owned copy, with "Reset the sample".
+- **Source on every fact.** One `SourceRef` shape (document, page or sheet range or slide, quote, box). The source button opens
+  the page with the quote boxed; a fact without a source is shown as "not sourced". Evidence values are tested against their
+  quotes; values computed from quoted figures are marked as derived.
+- **Corridor and Register.** A line diagram, map, 3D view and sheet view of the corridor, and a register of 215 structures with
+  every document's claim and an agreement state. Existing and design chainage are kept apart and mapped by a stated
+  interpolation; an observation is placed on the corridor only where a source states one design chainage.
+- **Roles, levels and desks.** NHAI titles; Level 1 PIU scrutiny, Level 2 RO vetting, Level 3 HQ technical scrutiny, Level 4
+  Appraisal desk; sanction as an external outcome. A permission matrix and a route policy table on the server (a route without a
+  policy is refused); one desk per role built from counted records.
+- **Review record.** Append-only, HMAC-chained events for every decision, grade change, remark, movement, certificate, export
+  and archive; chain heads anchored outside the run file; a signed access log of every mutation and denial. UTC stored, IST shown.
+- **Grades with a basis.** Consequence class, magnitude, materiality (1 percent of civil cost), stage and the reason on every card;
+  all grades provisional and labelled so on the card, in Help and in every printed footer. Officer re-grade needs a code and a
+  reason; lowering a Critical or Major stays provisional until a later level countersigns. Dismissal needs a coded reason for
+  every grade.
+- **Submission flow.** Receipt form for the Project Director, progress through six stages, a graded review in the inbox
+  (basis "Rule-based check"), project materiality from the cost found.
+- **Standards and Help.** A page of 38 catalogued documents by availability (10 in use, 25 held but not read, 3 not available), 66
+  rules with clause and page, and a version gate for the MoRTH Specifications sixth revision; Help topics for grades, sources,
+  limits and keyboard use.
+- **Evaluator mode.** `/evaluate` signs in as the evaluator in one click; the Evaluator bar shows where the file is, switches role
+  without losing the place, and offers the guided route through all four levels (step n of N from the route data).
+- **Public pages.** `/guide`, `/llms.txt`, `/robots.txt`, `/sitemap.xml`, `/docs`, `/api/v2/evaluator/summary` (one precomputed
+  file with whitelisted fields, the same bytes for every caller); real 404 and 405 answers; per-screen titles.
+- **Print and export.** A4 note for file, decision record, review summary and observation list; `observations.xlsx`,
+  `register.xlsx` and `corridor.kmz`.
+- **Documentation.** Concept note, validation logic, accuracy and limitations, architecture, evaluator guide, future work, FAQ for
+  reviewers, documentation index and reviewer guide; the counts in the README and the guides are generated from the data and
+  tested (`tests/test_front_door.py`, `tests/test_gate2_docs.py`).
+- **Licence.** All rights reserved, evaluation use permitted.
+
+### Changed
+
+- **Interface rebuilt** on one light token file and Bootstrap-semantics components; single light theme; keyboard map with a
+  setting to turn single keys off; the entry screen and Help in English and draft Hindi (other screens English only).
+- **Speed** ([docs/PERFORMANCE.md](docs/PERFORMANCE.md)): cited page images prepared once as right-sized WebP
+  (`python -m server.prepare`) and served from a bounded disk cache; content-hashed interface files with pre-compressed copies;
+  server-rendered entry screen; a slim Overview bundle; one request to enter (`POST /api/v2/enter`); a parsed-review cache with a
+  memory cap (`RUN_CACHE_MB`); cheaper new visitors; opt-in budget test `tests/test_perf_budget_browser.py`.
+- **Gate fixes.** A crashed cross-check is recorded as "not checked" with its reason and shown; spreadsheet views are bounded
+  (strict A1 ranges, size caps); sample copies are pruned by count, age and size; a ceiling on model requests per analysis.
+- **Runs on Python 3.10** as well as 3.12 (separate lock file; compatibility tests); deploy files are safe for a shared host.
+
+### Removed
+
+- The theme switch, the second colour scheme, gradients, glow and count-up figures.
+- Counts typed by hand and the earlier project name, from every document; counts now come from the data.
+
+### Known limits
+
+See [docs/ACCURACY_AND_LIMITATIONS.md](docs/ACCURACY_AND_LIMITATIONS.md): the 87 observations are an analyst-verified import; the
+engine has been measured only on constructed material; grades use draft rules; demonstration sign-in; the NHAI documents are not in
+the repository; the production host has not been measured.
 
 ## [1.2.0] - 2026-12-13
 

@@ -162,8 +162,8 @@ def test_dismiss_with_a_reason_and_see_it_in_history(page):
     form.locator("select").select_option("DIS-03")
     form.locator("textarea").fill("Settled by the land plan in Volume III, page 12.")
     form.get_by_role("button", name="Record dismissal").click()
-    page.get_by_text("F-02 dismissed. Reason: DIS-03.").wait_for()
-    page.locator(".od__status", has_text="Dismissed by Evaluator").wait_for()
+    page.get_by_text("F-02 dismissed. Reason: Addressed elsewhere in the submission.").wait_for()
+    page.locator(".od__status", has_text="Dismissed by Project Director").wait_for()
     _open(page, "/history", ".hi__table")
     row = page.locator(".hi__table tr", has_text="Dismissed")
     row.wait_for()
@@ -188,7 +188,11 @@ def test_documents_and_viewer(page):
 def _act_as(pg, role):
     """Switch the evaluator's role in the evaluator bar and wait until the session names it."""
     pg.get_by_label("Act as").select_option(role)
-    pg.wait_for_function("r => fetch('/api/v2/me', {headers: {Authorization: 'Bearer ' + localStorage.getItem('drishti.token')}}).then(x => x.json()).then(j => j.act_as === r)", arg=role)
+    # each role views its own copy of the review at its level (created on the first switch, which takes a moment)
+    pg.wait_for_function("""async r => { const h = {headers: {Authorization: 'Bearer ' + localStorage.getItem('drishti.token')}};
+        const me = await (await fetch('/api/v2/me', h)).json(); if (me.act_as !== r) return false;
+        const rv = await (await fetch('/api/v2/reviews/' + me.sample_id, h)).json(); return !!rv.lens && rv.lens.role === r; }""", arg=role, timeout=60000)
+    pg.rid = pg.evaluate("fetch('/api/v2/me',{headers:{Authorization:'Bearer '+localStorage.getItem('drishti.token')}}).then(r=>r.json()).then(j=>j.sample_id)")
 
 
 def test_act_as_changes_lens_gate_and_actions_without_reload(page):

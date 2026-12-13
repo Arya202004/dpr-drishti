@@ -43,13 +43,14 @@ for an officer ("For officer review"), never a decision.
 ## Regenerate
 
 ```
-python scripts/engine_eval.py run   --dataset "<NH-753B folder>" --save results/engine_after.json
-python scripts/engine_eval.py score --before results/engine_before.json --after results/engine_after.json \
-       --truth data/nh753b/FINAL_ANALYSIS.json --md results/engine_eval.md
+python scripts/engine_eval.py run   --dataset "<NH-753B folder>" --save "%TEMP%\engine_eval\engine_after.json"
+python scripts/engine_eval.py score --before "%TEMP%\engine_eval\engine_before.json" --after "%TEMP%\engine_eval\engine_after.json" \
+       --truth data/nh753b/FINAL_ANALYSIS.json --md "%TEMP%\engine_eval\engine_eval.md"
 ```
 
-`engine_before.json` is the same `run` on the commit before this branch (`9cbb419`). The tables below are the
-output of the second command, unedited.
+`engine_before.json` is the same `run` on the commit before this branch (`9cbb419`). Keep the saved runs and the
+scratch store outside the repository: they hold text of the documents (the script refuses a path inside the repo).
+The tables below are the output of the second command, unedited.
 
 ## Results (generated)
 
@@ -70,13 +71,13 @@ output of the second command, unedited.
 | | Before | After |
 |---|---|---|
 | Critical + Major findings | 17 | 1 |
-| True positive | 2 | 1 |
+| True positive | 1 | 1 |
 | Duplicate of a real finding | 0 | 0 |
 | False positive | 11 | 0 |
-| Unverifiable | 4 | 0 |
+| Unverifiable | 5 | 0 |
 | Unlabelled (counted as not true) | 0 | 0 |
-| Precision, strict (TP / all) | 12 % | 100 % |
-| Precision, decided only (TP / (TP + FP)) | 15 % | 100 % |
+| Precision, strict (TP / all) | 6 % | 100 % |
+| Precision, decided only (TP / (TP + FP)) | 8 % | 100 % |
 
 #### Before: every Critical and Major finding
 
@@ -94,7 +95,7 @@ output of the second command, unedited.
 | XV-005 | Major | `chainage.length_mismatch` | Length ≠ chainage difference (120+620–121+220) | UNV | barrier rows list a per-side length shorter than the reach; no source says it must equal the reach |
 | XV-006 | Major | `chainage.length_mismatch` | Length ≠ chainage difference (124+360–124+600) | UNV | barrier rows list a per-side length shorter than the reach; no source says it must equal the reach |
 | XV-007 | Major | `chainage.gap_overlap` | Chainage gap of 130 m between 122+790 and 122+920 | UNV | list of separate reaches in a facilities schedule; a gap may be deliberate |
-| XV-008 | Major | `arith.column_total` | Column total does not equal sum of items (p. Mes-Drain) | TP | the total formula contains a typed deduction, so it is not the sum of its rows; real, but a minor typed-override issue, not a Major |
+| XV-008 | Major | `arith.column_total` | Column total does not equal sum of items (p. Mes-Drain) | UNV | the total formula contains a typed deduction, so the total is not the sum of its rows (read from the cell formula); the analyst did not record this sheet, so it is engine-only and a minor typed-override at most, not a Major |
 | XV-009 | Major | `schedule.chainage_shift` | 1 structure(s) sit at a different chainage in the schedule and in NH 753B Draft DPR (Main  | FP | a flyover with its slip road is listed as a reach in the schedule; the report places the flyover inside that reach |
 | XV-010 | Major | `schedule.type_mismatch` | 1 structure(s) have a different type in the schedule and in NH 753B Draft DPR (Main Report | FP | compares a culvert of the existing-site Schedule A with a new underpass of the report |
 | XV-011 | Major | `schedule.missing` | 143 structure(s) in the Technical Schedule are not found in NH 753B Draft DPR (Main Report | FP | the report lists only the major structures and the schedule set includes the existing-site inventory |
@@ -124,7 +125,7 @@ The analyst recorded 87 findings (Critical 3, Major 22, Minor 42, Advisory 20). 
 |---|---|---|---|---|
 | Formula errors (#REF!, #N/A) in the cost workbook | F-20, F-21, F-27 | XV-001 | exact |  |
 | Hidden sheets that carry other-project content | F-50 | XV-038 | partial | engine reports that sheets are hidden, not what they contain |
-| Typed overrides inside workbook formulas | F-27 | XV-029, XV-036 | partial | the Mes-Drain total carries a typed deduction; reported as a total that differs from its rows |
+| Typed overrides inside workbook formulas | F-27 | XV-029 | partial | engine counts formulas with embedded constants; the analyst's examples are other cells |
 | Cost build-up: sub-total / total labelled with formulas | F-64 | OBS-013 | partial | after the fix this is a question to the officer, not a claim of two different project costs |
 | Other-project text in the report (regression of another state) | F-76 | OBS-033 | exact | one of the points in the analyst finding Needs: pavement (not in run). |
 | Design subgrade CBR 10 % (design value stated) | F-78 | OBS-031 | partial | engine compares with a reference baseline; the analyst's point is the unsupported 13 % borrow layer Needs: pavement (not in run). |
@@ -141,16 +142,16 @@ The analyst recorded 87 findings (Critical 3, Major 22, Minor 42, Advisory 20). 
 
 ## What these numbers do and do not say
 
-- **Precision went from 2 true in 17 to 1 true in 1, and the second number is small.** Seven kinds of Critical and
-  Major false positive are gone (a GST line read as civil cost, a printed sub-total read as a second project cost,
-  a workbook civil total compared with the report's project total, side-specific lengths, a ratio read as a total,
-  existing-site Schedule A against proposed works, a reach row matched to a point). The remaining Critical or Major
-  count is one finding, so "100 %" is not a rate to quote. The honest summary is: on these files the top of the
-  list no longer contains a known false claim.
-- **Nothing real was dropped from the list.** The two true findings (the formula errors; the Mes-Drain total that
-  hides a typed deduction) are still there, the second now at Minor "needs officer check". The audit that preceded
-  this work counted only one true finding in the 17; the Mes-Drain total was reopened here by reading its cell
-  formula and found to be a real, if small, typed override (analyst F-27).
+- **Precision of Critical and Major went from 1 true in 17 to 1 true in 1; the second number is tiny.** Seven kinds
+  of Critical and Major false positive are gone (a GST line read as civil cost, a printed sub-total read as a second
+  project cost, a workbook civil total compared with the report's project total, side-specific lengths, a ratio
+  read as a total, existing-site Schedule A against proposed works, a reach row matched to a point). Only one
+  Critical or Major finding is left, so "100 %" is not a rate to quote. The honest summary is: on these files the
+  top of the list no longer contains a known false claim. It is in-sample (see above).
+- **Nothing real was dropped from the list.** The one true Critical or Major finding (the formula errors) is
+  kept, now at Major because the error cells are in item abstracts and not in the recap sheet. One more observation
+  was reopened by reading its cell formula: the Mes-Drain total hides a typed deduction. It is real but not
+  recorded by the analyst (engine-only, labelled unverifiable) and it is now a Minor "needs officer check".
 - **Recall is low and was not improved.** The engine reproduces 4 of the analyst's 87 findings exactly and 3 more in
   part. It finds none of the three Critical findings (forest area, land requirement, bituminous-concrete
   thickness). Reasons, per topic, are in the table above: the engine has no check that compares areas (ha) across
@@ -164,11 +165,16 @@ The analyst recorded 87 findings (Critical 3, Major 22, Minor 42, Advisory 20). 
   the difference (109 s and 70 s) is not a speed-up. The audit measured about 115 s for the same six files.
 - **Not triaged.** The 49 Minor and 31 Advisory findings after the fixes were not individually judged, except
   the ones the audit and this work looked at. The residual false-positive risk is highest in: schedule matching
-  (tables read by pattern; a register read from a differently laid out schedule), column totals in workbooks
+  (tables read by pattern; a register read from a differently laid out schedule),
+  the cost-line guard (a real cost written after a levy word within 28 characters, such as "incl. 18% GST, the
+  total civil cost is Rs X", would now be dropped), column totals in workbooks
   (derived columns such as rates), and length checks where the "length" column is not the reach length. Findings
   that compare with the built-in baseline (`param.*`, `code.*`, `table.*`) are Advisory by design and say so.
 - **One project.** Nothing here shows how the engine behaves on another DPR. The self-made benchmark
-  (`docs/BENCHMARK.md`) is unchanged by this work: all planted defects it contains are still found.
+  (`docs/BENCHMARK.md`, `python tests/corpus/score.py`) is unchanged by this work: 46 of 48 planted defects found,
+  0 false-positive documents, the same two known misses (design speed and design life given two values). One
+  planted defect in the bundled sample (three wrong widening lengths) was lost by an earlier, stricter version of the
+  length guard and is found again.
 
 ## How an officer should read an engine finding
 

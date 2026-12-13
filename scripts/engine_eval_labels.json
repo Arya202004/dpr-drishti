@@ -11,7 +11,7 @@
     {"run": "before", "check": "^chainage\\.length_mismatch$", "title": "120\\+620|124\\+360", "verdict": "UNV", "reason": "barrier rows list a per-side length shorter than the reach; no source says it must equal the reach"},
     {"run": "before", "check": "^chainage\\.gap_overlap$", "verdict": "UNV", "reason": "list of separate reaches in a facilities schedule; a gap may be deliberate"},
     {"run": "before", "check": "^arith\\.column_total$", "title": "Culvert", "verdict": "FP", "reason": "the 'total' in that column is a cost per running metre (a ratio), not a sum"},
-    {"run": "before", "check": "^arith\\.column_total$", "title": "Mes-Drain", "verdict": "TP", "analyst": ["F-27"], "reason": "the total formula contains a typed deduction, so it is not the sum of its rows; real, but a minor typed-override issue, not a Major"},
+    {"run": "before", "check": "^arith\\.column_total$", "title": "Mes-Drain", "verdict": "UNV", "reason": "the total formula contains a typed deduction, so the total is not the sum of its rows (read from the cell formula); the analyst did not record this sheet, so it is engine-only and a minor typed-override at most, not a Major"},
     {"run": "before", "check": "^schedule\\.chainage_shift$", "verdict": "FP", "reason": "a flyover with its slip road is listed as a reach in the schedule; the report places the flyover inside that reach"},
     {"run": "before", "check": "^schedule\\.type_mismatch$", "verdict": "FP", "reason": "compares a culvert of the existing-site Schedule A with a new underpass of the report"},
     {"run": "before", "check": "^schedule\\.missing$", "verdict": "FP", "reason": "the report lists only the major structures and the schedule set includes the existing-site inventory"},

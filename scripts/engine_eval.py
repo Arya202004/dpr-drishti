@@ -5,12 +5,14 @@ Two modes.
 
 Run the engine (no AI, no network) on a folder of the sample documents and save the run::
 
-    python scripts/engine_eval.py run --dataset "<folder with the NH-753B files>" --save results/engine_after.json
+    python scripts/engine_eval.py run --dataset "<folder with the NH-753B files>" --save "<temp dir>/engine_after.json"
 
 Score saved runs (the "before" run was saved from the unmodified engine, the "after" run from this branch)::
 
-    python scripts/engine_eval.py score --before results/engine_before.json --after results/engine_after.json \
-        --truth data/nh753b/FINAL_ANALYSIS.json --md results/engine_eval.md --json results/engine_eval.json
+    python scripts/engine_eval.py score --before "<temp dir>/engine_before.json" --after "<temp dir>/engine_after.json" \
+        --truth data/nh753b/FINAL_ANALYSIS.json --md "<temp dir>/engine_eval.md"
+
+Saved runs contain quotes from the documents: keep them outside the repository.
 
 What is measured
   * Precision of the engine's Critical and Major findings. Each one was opened and judged against the analyst's
@@ -33,6 +35,7 @@ import os
 import pathlib
 import re
 import sys
+import tempfile
 import time
 from collections import Counter
 from typing import Any, Dict, List, Optional, Tuple
@@ -52,8 +55,8 @@ TOPICS: List[Dict[str, Any]] = [
      "check": r"^xlsx\.hidden$", "text": r"", "level": "partial",
      "note": "engine reports that sheets are hidden, not what they contain"},
     {"topic": "Typed overrides inside workbook formulas", "analyst": ["F-27"],
-     "check": r"^xlsx\.hardcoded$|^arith\.column_total$", "text": r"hard-coded|Mes-Drain", "level": "partial",
-     "note": "the Mes-Drain total carries a typed deduction; reported as a total that differs from its rows"},
+     "check": r"^xlsx\.hardcoded$", "text": r"hard-coded", "level": "partial",
+     "note": "engine counts formulas with embedded constants; the analyst's examples are other cells"},
     {"topic": "Cost build-up: sub-total / total labelled with formulas", "analyst": ["F-64"],
      "check": r"^consistency\.project_cost$", "text": r"A\+ii|sub-total", "level": "partial",
      "note": "after the fix this is a question to the officer, not a claim of two different project costs"},
@@ -284,7 +287,10 @@ def cmd_score(a: argparse.Namespace) -> int:
 
 def cmd_run(a: argparse.Namespace) -> int:
     """Run the engine (rules only) on the main report, Schedules A-D and the cost workbook of a folder."""
-    store = pathlib.Path(a.store or (ROOT / "store" / "engine_eval")).resolve()
+    # The staged copies of the documents and the saved run hold the document text: keep both outside the repository.
+    store = pathlib.Path(a.store or tempfile.mkdtemp(prefix="engine_eval_")).resolve()
+    if ROOT in store.parents or ROOT in pathlib.Path(a.save).resolve().parents:
+        raise SystemExit("--store and --save must be outside the repository (they hold text of the documents)")
     os.environ["DRISHTI_STORE"] = str(store)
     for k in ("GEMINI_API_KEY", "GOOGLE_API_KEY"):
         os.environ.pop(k, None)
@@ -333,7 +339,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     r = sub.add_parser("run", help="run the engine on the sample documents and save the run")
     r.add_argument("--dataset", required=True, help="folder that holds the NH-753B files (searched recursively)")
     r.add_argument("--save", required=True, help="where to write the run JSON")
-    r.add_argument("--store", help="scratch store directory (default: store/engine_eval)")
+    r.add_argument("--store", help="scratch store directory outside the repository (default: a new temporary directory)")
     r.set_defaults(fn=cmd_run)
     s = sub.add_parser("score", help="score a before and an after run against the analyst findings")
     s.add_argument("--before", required=True)

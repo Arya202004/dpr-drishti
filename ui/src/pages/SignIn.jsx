@@ -94,14 +94,14 @@ export default function SignIn() {
     <>
       <a className="skip-link" href="#main">{t("NAV-14")}</a>
       <header className="navbar">
-        <Link to="/" className="navbar-brand"><img src="/favicon.svg" width="22" height="22" alt="" />{t("NAV-01")}</Link>
+        <Link to="/" className="navbar-brand"><img src="/favicon.svg" width="20" height="20" alt="" />{t("NAV-01")}</Link>
         <nav className="navbar-utility" aria-label={t("SGN-38")}>
           <a href="/guide">{t("SGN-29")}</a>
           <button type="button" className="btn btn-link" lang={lang === "en" ? "hi" : "en"} onClick={() => setLang(lang === "en" ? "hi" : "en")}>{t("NAV-08")}</button>
         </nav>
       </header>
       <main id="main" className="container signin" tabIndex={-1}>
-        <h1 className="signin__title">{t("NAV-01")}</h1>
+        <h1 className="signin__title"><img className="signin__mark" src="/icon.svg" width="48" height="48" alt="" />{t("NAV-01")}</h1>
         <p className="signin__tag">{t("SGN-20")}</p>
         {error ? <Alert kind="danger">{error}</Alert> : null}
         <section className="signin__sample" aria-labelledby="sg-sample">

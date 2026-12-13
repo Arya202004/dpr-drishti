@@ -24,7 +24,7 @@ from urllib.parse import quote
 
 from flask import Blueprint, Response, jsonify, redirect, request
 
-from . import access, auth, config, ratelimit, roles
+from . import access, auth, config, origin, ratelimit, roles
 from .showcase import build_summary, links
 
 bp = Blueprint("public", __name__)
@@ -76,7 +76,7 @@ def _li(items: List[str]) -> str:
     return "".join(f"<li>{i}</li>" for i in items)
 
 
-def render_guide(s: Dict[str, Any], origin: str = "") -> str:
+def render_guide(s: Dict[str, Any], site: str = "") -> str:
     """The ``/guide`` page: headings in a fixed order, real counts from the summary, links that work without scripts."""
     c, g, sub = s["counts"], s["counts"]["by_grade"], s["submission"]
     d = s["deep_links"]
@@ -133,14 +133,15 @@ def render_guide(s: Dict[str, Any], origin: str = "") -> str:
         sec("levels", "The four levels", f"<ol>{levels}</ol>"),
         sec("results", f"{_esc(s['sample']['title'])}: results", f"<table><caption class=\"sr\">Observations by grade and coverage</caption><tbody>{table}</tbody></table>"
             f"<h3>Critical observations</h3><ul>{crit}</ul>"),
+        sec("provenance", "Where the results come from", f"<p>{_esc(s['provenance'])}</p>"),
         sec("screens", "Go to a screen", f"<ul>{go}</ul>"),
         sec("verify", "How to verify", f"<ol>{verify}</ol>"),
         sec("limits", "Limits", f"<ul>{limits}</ul>"),
         sec("also", "Also submitted", f"<ul>{also}</ul>"),
         sec("machines", "For machines", f"<ul>{machines}</ul>"),
     ])
-    return _page(TITLE["guide"], desc, f"<h1>DPR Drishti: evaluator guide (plain text)</h1><p class=\"meta\">Generated from the analyst-verified review of NH-753B (data build {_esc(s['data_build'])}). "
-                 f"No sign-in needed to read this page.</p>{body}", canonical=f"{origin}/guide", alternate=f"{origin}/api/v2/evaluator/summary", links_=sub)
+    return _page(TITLE["guide"], desc, f"<h1>DPR Drishti: evaluator guide (plain text)</h1><p class=\"meta\">Generated from the reference analysis of NH-753B (data build {_esc(s['data_build'])}). "
+                 f"No sign-in needed to read this page.</p>{body}", canonical=f"{site}/guide", alternate=f"{site}/api/v2/evaluator/summary", links_=sub)
 
 
 _CSS = (
@@ -165,7 +166,7 @@ def _page(title: str, desc: str, main: str, canonical: str = "", alternate: str 
         f"<title>{_esc(title)}</title><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
         f"<meta name=\"description\" content=\"{_esc(desc)}\"><meta name=\"robots\" content=\"{_esc(robots)}\">"
         f"<meta property=\"og:title\" content=\"{_esc(title)}\"><meta property=\"og:description\" content=\"{_esc(desc)}\">{canon}{alt}"
-        f"<style>{_CSS}</style></head><body><a class=\"skip\" href=\"#main\">Skip to main content</a>"
+        f"{origin.head_tags(title, desc, canonical)}<style>{_CSS}</style></head><body><a class=\"skip\" href=\"#main\">Skip to main content</a>"
         "<header class=\"bar\"><a class=\"brand\" href=\"/\">DPR Drishti</a><nav aria-label=\"Primary\"><a href=\"/evaluate\">Open the NH-753B review</a><a href=\"/\">Sign in</a></nav></header>"
         f"<main id=\"main\" class=\"wrap\">{main}</main>"
         "<footer><nav aria-label=\"Reviewer links and help\"><a href=\"/help\">Help</a> &middot; <a href=\"/help/privacy\">Privacy</a> &middot; "
@@ -178,7 +179,7 @@ def _page(title: str, desc: str, main: str, canonical: str = "", alternate: str 
 @bp.get("/guide")
 def guide() -> Response:
     """The plain-text guide: server-rendered, no scripts, counts computed from the analyst-verified review."""
-    return _public(Response(render_guide(summary(), request.host_url.rstrip("/")), mimetype="text/html"))
+    return _public(Response(render_guide(summary(), origin.base()), mimetype="text/html"))
 
 
 @bp.get("/evaluate-text")
@@ -195,7 +196,8 @@ def render_llms(s: Dict[str, Any]) -> str:
         f"> {s['product']['purpose']}. Finds contradictions and gaps in a Detailed Project Report and links each observation to its source page. "
         f"Sample: {s['sample']['title'].split(' - ')[0]}, {c['observations']} observations ({g['Critical']} Critical, {g['Major']} Major, {g['Minor']} Minor, "
         f"{g['Advisory']} Advisory) in {c['documents']} documents.", "",
-        "Open the sample without signing in. Every page of the sample comes from one analyst-verified review; the counts here are generated from it.", "",
+        "Open the sample without signing in. Every page of the sample comes from one reference analysis; the counts here are generated from it.", "",
+        f"Provenance: {s['provenance']}", "",
         "## Start",
         f"- [Open the NH-753B review]({d['entry']}): signs in as Evaluator, lands on Overview",
         f"- [Evaluator guide, plain text]({d['text_guide']}): levels, results, deep links, limits",
@@ -220,7 +222,8 @@ def render_llms(s: Dict[str, Any]) -> str:
 @bp.get("/llms.txt")
 def llms() -> Response:
     """Markdown index for language-model readers (plain text, never HTML)."""
-    return _public(Response(render_llms(summary()), mimetype="text/plain"))
+    body = render_llms(summary()).replace("](/", f"]({origin.base()}/")
+    return _public(Response(body, mimetype="text/plain"))
 
 
 @bp.get("/robots.txt")
@@ -228,7 +231,7 @@ def robots() -> Response:
     """Crawler rules: the public pages are open; the API and the signed-in app are not for crawlers."""
     body = "\n".join([
         "User-agent: *", "Allow: /$", "Allow: /guide", "Allow: /llms.txt", "Allow: /docs", "Allow: /api/v2/evaluator/summary",
-        "Disallow: /api/", "Disallow: /reviews", "Disallow: /evaluate", "Disallow: /admin", "", f"Sitemap: {request.host_url}sitemap.xml", "",
+        "Disallow: /api/", "Disallow: /reviews", "Disallow: /evaluate", "Disallow: /admin", "", f"Sitemap: {origin.base()}/sitemap.xml", "",
     ])
     return _public(Response(body, mimetype="text/plain"))
 
@@ -237,7 +240,7 @@ def robots() -> Response:
 def sitemap() -> Response:
     """The public pages only (the signed-in screens are session-bound and are not listed)."""
     paths = ["/", "/guide", "/docs", "/docs/REVIEWER_GUIDE", "/help", "/llms.txt"]
-    urls = "".join(f"<url><loc>{_esc(request.host_url.rstrip('/') + p)}</loc></url>" for p in paths)
+    urls = "".join(f"<url><loc>{_esc(origin.base() + p)}</loc></url>" for p in paths)
     return _public(Response(f"<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">{urls}</urlset>", mimetype="application/xml"))
 
 

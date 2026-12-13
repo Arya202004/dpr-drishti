@@ -23,7 +23,7 @@ import re
 import threading
 from typing import Any, Dict, List, Tuple
 
-from . import boot
+from . import boot, origin
 from .api.state import UI_DIR
 from .showcase import build_summary
 
@@ -103,7 +103,8 @@ def render(path: str) -> str:
     e = html.escape
     page = re.sub(r"<title>.*?</title>", f"<title>{e(title)}</title>", page, flags=re.S)
     meta = (f"<meta name=\"description\" content=\"{e(desc, quote=True)}\"><meta name=\"robots\" content=\"{'index,follow' if indexable else 'noindex'}\">"
-            f"<meta property=\"og:title\" content=\"{e(title, quote=True)}\"><meta property=\"og:description\" content=\"{e(desc, quote=True)}\">")
+            f"<meta property=\"og:title\" content=\"{e(title, quote=True)}\"><meta property=\"og:description\" content=\"{e(desc, quote=True)}\">"
+            + origin.head_tags(title, desc, origin.base() + (path if path.startswith("/") else "/" + path), icons=False))
     page = re.sub(r"<meta name=\"description\"[^>]*>", lambda _m: meta, page)
     nos = (f"<noscript><h1>DPR Drishti</h1><p>{e(desc)} The interface needs JavaScript; the same facts are available without it.</p>"
            "<ul><li><a href=\"/guide\">Plain-text guide</a></li><li><a href=\"/llms.txt\">llms.txt</a></li>"
@@ -124,7 +125,7 @@ def render(path: str) -> str:
 def not_found_page() -> str:
     """The 404 page: what happened and the ways back (no scripts)."""
     return ("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Page not found - DPR Drishti</title>"
-            "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex\"></head>"
+            "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><meta name=\"robots\" content=\"noindex\">" + origin.head_tags("Page not found - DPR Drishti", "Detailed Project Report review for National Highways") + "</head>"
             "<body style=\"font:16px/1.5 system-ui,Segoe UI,Arial,sans-serif;max-width:640px;margin:48px auto;padding:0 24px;color:#1d2733\">"
             "<main><h1>Page not found</h1><p>There is no page at this address.</p>"
             "<ul><li><a href=\"/\">DPR Drishti start page</a></li><li><a href=\"/guide\">Plain-text guide</a></li><li><a href=\"/evaluate\">Open the NH-753B review</a></li></ul></main></body></html>")

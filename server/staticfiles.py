@@ -38,13 +38,13 @@ HASHED = re.compile(r"-[A-Z0-9]{8}\.(?:js|css)$")
 #: Encodings in order of preference with their sidecar suffix.
 ENCODINGS = (("br", ".br"), ("zstd", ".zst"), ("gzip", ".gz"))
 #: Suffixes worth compressing.
-TEXT = {".js", ".css", ".svg", ".html", ".json", ".txt", ".map", ".mjs"}
+TEXT = {".js", ".css", ".svg", ".html", ".json", ".txt", ".map", ".mjs", ".webmanifest"}
 #: Smallest body worth compressing (bytes).
 MIN_COMPRESS = 1024
 IMMUTABLE = "public, max-age=31536000, immutable"
 REVALIDATE = "public, max-age=86400"
 MEDIA = {".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml",
-         ".json": "application/json", ".html": "text/html; charset=utf-8", ".webp": "image/webp", ".png": "image/png"}
+         ".json": "application/json", ".html": "text/html; charset=utf-8", ".webp": "image/webp", ".png": "image/png", ".webmanifest": "application/manifest+json"}
 
 _LOCK = threading.Lock()
 #: (path, mtime_ns, size, encoding) -> body for files compressed on the fly; bounded.

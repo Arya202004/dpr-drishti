@@ -14,6 +14,7 @@
 #                        ./$SERVICE.service.new and printed) unless OVERWRITE_UNIT=1
 #   ENV_FILE=$HOME/$SERVICE.env   plain KEY=value lines (no quotes, systemd 249 keeps them); created 0600 if missing
 #   DATASET_DIR=         folder with the 15 cited source documents (sets DRISHTI_DATASET_DIR); optional
+#   PUBLIC_BASE_URL=     public origin for absolute URLs (default https://drishti.3-111-119-33.sslip.io); DRISHTI_TRUST_PROXY=1 is written too (loopback proxy only)
 #   STORE_DIR=$APP_DIR/store
 #   MEMORY_MAX=1500M     cgroup limit of the unit
 #   PREPARE_AT_BOOT=0    DRISHTI_PREPARE in the env file: 0 = prepare by hand first (recommended, see docs/OPERATIONS.md), 1 = the service does it
@@ -73,6 +74,8 @@ if [ "$DRY_RUN" != 1 ]; then
   ensure DRISHTI_SECRET "$("$PYTHON" -c 'import secrets;print(secrets.token_hex(32))')"
   ensure DRISHTI_STORE "$STORE_DIR"
   ensure DRISHTI_PREPARE "$PREPARE_AT_BOOT"
+  ensure PUBLIC_BASE_URL "${PUBLIC_BASE_URL:-https://drishti.3-111-119-33.sslip.io}"
+  ensure DRISHTI_TRUST_PROXY 1
   ensure AI_SEND_IMAGES 0
   ensure AI_CALLS_PER_RUN 12
   [ -z "${DATASET_DIR:-}" ] || ensure DRISHTI_DATASET_DIR "$DATASET_DIR"

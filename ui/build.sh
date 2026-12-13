@@ -18,7 +18,9 @@ rm -rf "$OUT" && mkdir -p "$OUT" && OUT=$(cd "$OUT" && pwd)
 "$ESBUILD" src/main.jsx --bundle --splitting --format=esm --minify --jsx=automatic --loader:.js=jsx \
   --entry-names=main-[hash] --chunk-names=chunks/[name]-[hash] --define:process.env.NODE_ENV='"production"' \
   --target=es2020 --outdir="$OUT" --metafile="$OUT/.meta.json" --log-level=warning || exit 1
-cp src/index.html src/favicon.svg "$OUT/"
+cp src/index.html src/favicon.svg src/icon.svg src/site.webmanifest "$OUT/"
+# brand icons (favicons, apple-touch-icon, app icons, maskable icon, link-preview image): unhashed, served with the daily revalidation rule
+cp src/brand/*.png "$OUT/"
 [ -d src/vendor ] && cp -r src/vendor "$OUT/vendor"
 [ -n "$VENDOR_DIR" ] && [ -d "$VENDOR_DIR" ] && mkdir -p "$OUT/vendor" && cp -r "$VENDOR_DIR"/. "$OUT/vendor/"
 # server-rendered entry screen (needs python and the repository's server package; skipped with a warning when absent)

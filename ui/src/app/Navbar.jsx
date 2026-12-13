@@ -36,7 +36,7 @@ export function Navbar({ me, route, inbox }) {
   const cur = route.name === "review" || route.name === "submission" ? "reviews" : route.name;
   return (
     <header className="navbar">
-      <Link to="/reviews" className="navbar-brand"><img src="/favicon.svg" width="22" height="22" alt="" />{t("NAV-01")}</Link>
+      <Link to="/reviews" className="navbar-brand"><img src="/favicon.svg" width="20" height="20" alt="" />{t("NAV-01")}</Link>
       <button type="button" className="btn btn-link navbar-toggle" aria-expanded={open} aria-controls="navbar-collapse" onClick={() => setOpen(!open)}>{t("NAV-13")}</button>
       <div id="navbar-collapse" className={`navbar-collapse${open ? " is-open" : ""}`}>
         <nav aria-label="Main">

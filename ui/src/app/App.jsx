@@ -91,5 +91,5 @@ function Shell({ me, route }) {
 
 /** Navbar of the signed-out Help page. */
 function SignedOutBar() {
-  return <header className="navbar"><Link to="/" className="navbar-brand"><img src="/favicon.svg" width="22" height="22" alt="" />{t("NAV-01")}</Link><div className="navbar-utility"><Link to="/">{t("SGN-02")}</Link></div></header>;
+  return <header className="navbar"><Link to="/" className="navbar-brand"><img src="/favicon.svg" width="20" height="20" alt="" />{t("NAV-01")}</Link><div className="navbar-utility"><Link to="/">{t("SGN-02")}</Link></div></header>;
 }

@@ -92,6 +92,8 @@ own copy on sign-in ("Reset the sample" archives it and makes a new one).
 | `SHEET_VIEW_MAX_ROWS` / `_COLS` / `_CELLS` | 400 / 60 / 12000 | largest cell range of a spreadsheet view for a range the review cites (`POST /api/page/view`); any other range may be `SHEET_SLICE_MAX_ROWS` x `_COLS` (60 x 30); larger is a 400 `range_too_large` |
 | `SHEET_VIEW_MAX_KB` | 2048 | largest spreadsheet view answer |
 | `SHEET_CACHE_MAX_MB` / `SHEET_SLICE_CACHE_MAX_MB` | 64 / 16 | byte caps (least recently used first) of the prepared views and of other ranges |
+| `PUBLIC_BASE_URL` | unset | public origin used for every absolute URL (`/guide`, `/llms.txt`, `/sitemap.xml`, `robots.txt`, `og:url`, `og:image`, `twitter:image`), for example `https://drishti.3-111-119-33.sslip.io`; no trailing slash; ignored when it is not a plain `http(s)` address. Set it behind a reverse proxy |
+| `DRISHTI_TRUST_PROXY` | 0 | `1` lets `X-Forwarded-Proto` and `X-Forwarded-Host` set the origin when `PUBLIC_BASE_URL` is unset, and only for a connection from the loopback address (the local Caddy); the same headers from any other address are ignored |
 | `DRISHTI_UI_DIR` | `ui/dist` | folder of the built interface (tests and measurements) |
 | `DRISHTI_SECRET` | generated | HMAC secret for tokens and audit chain; persisted at `store/.secret` if not supplied |
 | `DRISHTI_ALLOW_HEADER_AUTH` | 0 | `1` trusts `X-Officer` headers (tests / local development only, never in production) |

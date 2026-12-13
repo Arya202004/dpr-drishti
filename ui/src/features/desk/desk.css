@@ -8,7 +8,8 @@
  * desk table have a fixed 56 px height so the table can window itself without layout shift.
  */
 .signin { max-width: 1352px; padding-top: var(--s-7); }
-.signin__title { font-size: var(--fs-32); margin: 0; }
+.signin__title { font-size: var(--fs-32); margin: 0; display: flex; align-items: center; gap: 12px; }
+.signin__mark { flex: none; width: 48px; height: 48px; }
 .signin__tag { margin: var(--s-1) 0 var(--s-6); font-size: var(--fs-16); color: var(--ink-2); }
 .navbar > nav.navbar-utility { align-items: center; }
 .signin__head { display: flex; align-items: baseline; gap: var(--s-4); margin-bottom: var(--s-4); }

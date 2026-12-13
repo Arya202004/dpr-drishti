@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/assets/logo-lockup.svg" alt="DPR Drishti" width="260"></p>
+
 # DPR Drishti
 
 **Detailed Project Report review for National Highways. Every observation opens onto the page, the quoted text and the

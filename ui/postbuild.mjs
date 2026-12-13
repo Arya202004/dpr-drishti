@@ -58,7 +58,7 @@ fs.writeFileSync(path.join(out, "index.html"), html);
 fs.rmSync(path.join(out, ".meta.json"));
 
 // pre-compressed copies of every text file
-const TEXT = new Set([".js", ".css", ".svg", ".html", ".json"]);
+const TEXT = new Set([".js", ".css", ".svg", ".html", ".json", ".webmanifest"]);
 let n = 0, raw = 0, br = 0;
 (function walk(d) {
   for (const e of fs.readdirSync(d, { withFileTypes: true })) {

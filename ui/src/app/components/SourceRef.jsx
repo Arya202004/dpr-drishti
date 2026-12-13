@@ -181,10 +181,6 @@ export function SourceView({ ref_: ref, width = 900 }) {
       pageUrl({ rid, docId: ref.doc_id, page: ref.page, width, hl: [ref.ref_id] })
         .then(u => { url = u; done({ img: u }); })
         .catch(e => done({ error: e.message }));
-    } else if (ref.kind === "pdf" && ref.page) {
-      api.blob("/api/page", { docid: ref.doc_id, page: ref.page, width, boxes: ref.bbox ? [{ box: ref.bbox, role: "quote" }] : [] })
-        .then(b => { url = URL.createObjectURL(b); done({ img: url }); })
-        .catch(e => done({ error: e.message }));
     } else if (["xlsx", "pptx", "kmz"].includes(ref.kind)) {
       const loc = ref.locator || {};
       api.post("/api/page/view", { docid: ref.doc_id, ...loc })

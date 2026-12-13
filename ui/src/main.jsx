@@ -14,6 +14,11 @@ import "./styles/base.css";
 import "./styles/components.css";
 import "./features/review/review.css";
 import "./features/corridor/corridor.css";
+import "./features/desk/desk.css";
+import "./features/evaluator/evaluator.css";
+import "./features/submission/submission.css";
+import "./features/info/info.css";
+import "./features/export/export.css";
 import App from "./app/App.jsx";
 
 createRoot(document.getElementById("root")).render(<App />);

@@ -4,7 +4,7 @@
  * @stability stable
  *
  * Sheet view of the Corridor (COPY_DECK B7.4): the drawing sheet that covers the chosen chainage, rendered by the
- * existing page endpoint (POST /api/page, cached per document and page on the server), with a vertical line at that
+ * authenticated page route (GET /api/v2/reviews/<rid>/pages/<doc>/<n>, app/pageImage: width buckets, ETag, cached per document and page), with a vertical line at that
  * chainage when the sheet's chainage axis was calibrated at import (server/corridor/extract.py `fit_axis`); otherwise
  * the sheet opens plain with the note "position on sheet not calibrated" (VIZ_SPEC 9.2).
  *
@@ -12,7 +12,7 @@
  * the chainage. The title block range of each sheet is its SourceRef.
  */
 import { useEffect, useState } from "react";
-import { api } from "../../app/api";
+import { pageUrl } from "../../app/pageImage";
 import { Link, Segmented, Skeleton } from "../../app/components";
 import { chainage, chainageRange } from "../../app/format";
 import { t } from "../../app/i18n";
@@ -40,8 +40,8 @@ export default function SheetView({ data, ch, rid, onCursor }) {
     let url = null;
     let live = true;
     setImg({ loading: true });
-    api.blob("/api/page", { docid: sheet.doc_id, page: sheet.page, width: 1400 })
-      .then(b => { url = URL.createObjectURL(b); if (live) setImg({ src: url }); })
+    pageUrl({ rid, docId: sheet.doc_id, page: sheet.page, width: 1400 })
+      .then(u => { url = u; if (live) setImg({ src: u }); })
       .catch(e => live && setImg({ error: e.message }));
     return () => { live = false; if (url) URL.revokeObjectURL(url); };
   }, [sheet?.doc_id, sheet?.page]); // eslint-disable-line react-hooks/exhaustive-deps

@@ -18,17 +18,22 @@
  *     selectedKey={key}                      // highlighted row (inspector selection)
  *     selectable bulkActions={sel => <Button .../>}   // tri-state header checkbox + bulk bar
  *     empty={<EmptyState .../>} loading
+ *     rowHeight={56}                         // fixed row height in px: lists over 100 rows render only the visible slice
+ *     stepRows                               // J / K and Up / Down move a highlighted row; Enter opens it (desk lists)
  *   />
  */
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Icon from "./Icon";
 import { Skeleton } from "./basic";
 import { reorder } from "../motion";
+import { onRowStep } from "../useKeys";
+import { useWindowed } from "../useWindowed";
 
-export default function Table({ caption, columns, rows, rowKey = r => r.id, dense = false, defaultSort, onRowClick, selectedKey, selectable = false, bulkActions, empty, loading, maxHeight }) {
+export default function Table({ caption, columns, rows, rowKey = r => r.id, dense = false, defaultSort, onRowClick, selectedKey, selectable = false, bulkActions, empty, loading, maxHeight, rowHeight, stepRows = false }) {
   const [sort, setSort] = useState(defaultSort || null);
   const [sel, setSel] = useState(() => new Set());
   const body = useRef(null);
+  const [active, setActive] = useState(null);
 
   const sorted = useMemo(() => {
     if (!sort) return rows;
@@ -44,6 +49,23 @@ export default function Table({ caption, columns, rows, rowKey = r => r.id, dens
     return sort.dir === "desc" ? out.reverse() : out;
   }, [rows, sort, columns]);
 
+  const win = useWindowed({ count: sorted.length, rowHeight: rowHeight || 40, scroller: useCallback(() => window, []), anchor: useCallback(() => body.current, []), threshold: rowHeight ? 100 : Infinity });
+  const shown = sorted.slice(win.start, win.end);
+
+  const activeIndex = active == null ? -1 : sorted.findIndex(r => rowKey(r) === active);
+  const step = useCallback(d => {
+    if (!sorted.length) return;
+    const i = Math.max(0, Math.min(sorted.length - 1, activeIndex < 0 ? (d > 0 ? 0 : sorted.length - 1) : activeIndex + d));
+    const k = rowKey(sorted[i]);
+    setActive(k);
+    requestAnimationFrame(() => {
+      const el = body.current && Array.from(body.current.children).find(c => c.dataset.key === String(k));
+      if (el) el.focus({ preventScroll: false });
+      else if (rowHeight) window.scrollTo({ top: (body.current ? body.current.getBoundingClientRect().top + window.scrollY : 0) + i * rowHeight - 120 });
+    });
+  }, [sorted, activeIndex, rowKey, rowHeight]);
+  useEffect(() => (stepRows ? onRowStep(step) : undefined), [stepRows, step]);
+
   const toggleSort = id => reorder(body.current, () => setSort(s => (s && s.id === id ? { id, dir: s.dir === "asc" ? "desc" : "asc" } : { id, dir: "asc" })));
   const keys = sorted.map(rowKey);
   const all = selectable && keys.length > 0 && keys.every(k => sel.has(k));
@@ -52,6 +74,11 @@ export default function Table({ caption, columns, rows, rowKey = r => r.id, dens
 
   const onKey = e => {
     if (!onRowClick || !sorted.length) return;
+    if (stepRows) {
+      if (e.key === "ArrowDown") { e.preventDefault(); step(1); }
+      if (e.key === "ArrowUp") { e.preventDefault(); step(-1); }
+      return;
+    }
     const i = keys.indexOf(selectedKey);
     if (e.key === "ArrowDown" && i < keys.length - 1) { e.preventDefault(); onRowClick(sorted[i + 1], { replace: true }); }
     if (e.key === "ArrowUp" && i > 0) { e.preventDefault(); onRowClick(sorted[i - 1], { replace: true }); }
@@ -93,12 +120,13 @@ export default function Table({ caption, columns, rows, rowKey = r => r.id, dens
             </tr>
           </thead>
           <tbody ref={body}>
+            {win.before ? <tr aria-hidden="true" className="table__spacer" style={{ height: win.before }}><td colSpan={columns.length + (selectable ? 1 : 0)} /></tr> : null}
             {loading
               ? [0, 1, 2, 3, 4].map(i => <tr key={i}>{(selectable ? [{ id: "_s" }, ...columns] : columns).map(c => <td key={c.id}><Skeleton h={12} /></td>)}</tr>)
-              : sorted.map(r => {
+              : shown.map(r => {
                   const k = rowKey(r);
                   return (
-                    <tr key={k} data-key={k} aria-selected={k === selectedKey ? "true" : undefined} className={onRowClick ? "clickable" : undefined}
+                    <tr key={k} data-key={k} aria-selected={k === selectedKey || k === active ? "true" : undefined} className={onRowClick ? "clickable" : undefined}
                       tabIndex={onRowClick ? 0 : undefined} onClick={onRowClick ? () => onRowClick(r) : undefined}
                       onKeyDown={onRowClick ? e => { if (e.key === "Enter") onRowClick(r); } : undefined}>
                       {selectable ? (
@@ -110,6 +138,7 @@ export default function Table({ caption, columns, rows, rowKey = r => r.id, dens
                     </tr>
                   );
                 })}
+            {win.after ? <tr aria-hidden="true" className="table__spacer" style={{ height: win.after }}><td colSpan={columns.length + (selectable ? 1 : 0)} /></tr> : null}
           </tbody>
         </table>
         {!loading && !sorted.length && empty ? empty : null}

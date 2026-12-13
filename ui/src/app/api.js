@@ -12,6 +12,8 @@
  *   api.del(path)            -> JSON
  *   api.blob(path, body)     -> Blob (POST; legacy page renders)
  *   api.getBlob(path)        -> Blob (GET; review page images)
+ *   api.getFile(path)        -> {blob, name, type} (GET; print views and downloads, file name from Content-Disposition)
+ *   api.upload(path, form, onProgress) -> JSON (multipart POST with upload progress 0..1)
  *
  * Token and visitor id live in localStorage (`drishti.token`, `drishti.visitor`). The visitor id makes the reviews
  * an evaluator or officer creates theirs alone (server/access.py).
@@ -67,6 +69,44 @@ async function request(method, path, body, asBlob = false) {
   return r.status === 204 ? null : r.json();
 }
 
+/** File name from a Content-Disposition header ("" when absent). */
+const fileName = h => {
+  const m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(h || "");
+  return m ? decodeURIComponent(m[1]) : "";
+};
+
+/** GET a file with the bearer token; returns its bytes, name and type. */
+async function getFile(path) {
+  const t = getToken();
+  const r = await fetch(path, { headers: t ? { Authorization: `Bearer ${t}` } : {} });
+  if (!r.ok) {
+    let b = null;
+    try { b = await r.json(); } catch { /* not JSON */ }
+    throw new ApiError(r.status, b);
+  }
+  return { blob: await r.blob(), name: fileName(r.headers.get("Content-Disposition")), type: r.headers.get("Content-Type") || "" };
+}
+
+/** Multipart POST through XMLHttpRequest, because fetch cannot report upload progress. `onProgress(0..1)`. */
+function upload(path, form, onProgress) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open("POST", path);
+    const t = getToken();
+    if (t) x.setRequestHeader("Authorization", `Bearer ${t}`);
+    x.setRequestHeader("Accept", "application/json");
+    if (onProgress) x.upload.onprogress = e => e.lengthComputable && onProgress(e.loaded / e.total);
+    x.onerror = () => reject(new ApiError(0, { error: "The connection was lost. Nothing was recorded." }));
+    x.onload = () => {
+      let b = null;
+      try { b = JSON.parse(x.responseText); } catch { /* not JSON */ }
+      if (x.status >= 200 && x.status < 300) resolve(b);
+      else reject(new ApiError(x.status, b));
+    };
+    x.send(form);
+  });
+}
+
 export const api = {
   get: p => request("GET", p),
   post: (p, b = {}) => request("POST", p, b),
@@ -74,4 +114,6 @@ export const api = {
   del: p => request("DELETE", p),
   blob: (p, b = {}) => request("POST", p, b, true),
   getBlob: p => request("GET", p, undefined, true),
+  getFile,
+  upload,
 };

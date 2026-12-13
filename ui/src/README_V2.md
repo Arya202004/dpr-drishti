@@ -125,3 +125,19 @@ event types with officer labels (HIS-15) and grade definitions.
 NODE_PATH=<node_modules with react, react-dom, esbuild> sh ui/build.sh     # writes ui/dist
 python -m pytest                                                            # includes tests/test_v2_reviews.py
 ```
+
+
+## 6. Desks, evaluator mode, receipt, print (builder C2)
+
+| Path | What it is |
+|---|---|
+| `pages/SignIn.jsx` | level diagram; each role row signs in as that role; "Explore as evaluator" |
+| `features/desk/` | `Desk` (tabs, filter tiles, role columns, insights), `Insights`, `AppraisalHome` (mockup 12, reuses `features/review/Brief`), `useDesk` (stale-while-revalidate cache per acting role), `model.js` |
+| `features/evaluator/` | `EvaluatorBar` (stepper, "View as", guided route n / N), `useGuide`, `model.js` |
+| `features/submission/` | `Receipt` (upload with progress), `Progress` (named stages, "Not checked" apart), `model.js` |
+| `features/export/` | Print / export menu and `printArtefact` / `downloadArtefact` (token-fetched, printed from a hidden `srcdoc` frame) |
+| `features/info/` | Standards, Help (flow, glossary, grades, keyboard map, limits), Administration (roles, trail export, status) |
+| `app/keymap.js`, `app/useKeys.js`, `app/components/KeyLegend.jsx` | keyboard map, single-key switch, legend on `?` |
+
+Page images only through `app/pageImage.js`; `ui/tests/no_legacy_routes.test.mjs` guards against `POST /api/page`.
+Browser checks: `tests/smoke_desks_chrome.py`.

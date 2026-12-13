@@ -32,6 +32,9 @@ const COPY = {
   "NAV-07p": { en: "NH number, section, stage or e-Office file number", hi: "एनएच संख्या, खंड, चरण या ई-ऑफिस फ़ाइल संख्या" },
   "NAV-08": { en: "हिन्दी", hi: "English" },
   "NAV-12": { en: "Sign out", hi: "साइन आउट करें" },
+  "NAV-14": { en: "Skip to main content", hi: "मुख्य सामग्री पर जाएँ" },
+  "NAV-15": { en: "Page not found", hi: "पृष्ठ नहीं मिला" },
+  "NAV-16": { en: "Close", hi: "बंद करें" },
   "NAV-13": { en: "Menu", hi: "मेनू" },
   "EVB-02": { en: "Act as", hi: "इस रूप में कार्य करें" },
   "EVB-03": { en: "Evaluator guide", hi: "मूल्यांकनकर्ता मार्गदर्शिका" },
@@ -54,9 +57,8 @@ const COPY = {
     en: "This sign-in records your name and role; it does not check a password. It is a demonstration: sign-in through NHAI single sign-on is planned and not yet connected.",
     hi: "यह साइन-इन आपका नाम और भूमिका दर्ज करता है; यह पासवर्ड की जाँच नहीं करता। यह एक प्रदर्शन है: एनएचएआई सिंगल साइन-ऑन से साइन-इन की योजना है, अभी जुड़ा नहीं है।",
   },
-  "SGN-09": { en: "Sign in as an evaluator", hi: "मूल्यांकनकर्ता के रूप में साइन इन करें" },
-  "SGN-10": { en: "Help - Version 2.0.0", hi: "सहायता - संस्करण 2.0.0" },
-  "ERR-01": { en: "Enter your name. It is recorded with every decision.", hi: "अपना नाम दर्ज करें। यह हर निर्णय के साथ दर्ज होता है।" },
+  "SGN-09": { en: "Explore as evaluator", hi: "मूल्यांकनकर्ता के रूप में देखें" },
+    "ERR-01": { en: "Enter your name. It is recorded with every decision.", hi: "अपना नाम दर्ज करें। यह हर निर्णय के साथ दर्ज होता है।" },
   "ERR-02": { en: "Select your role.", hi: "अपनी भूमिका चुनें।" },
   "INB-01": { en: "Reviews", hi: "समीक्षाएँ" },
   "INB-02-inbox": { en: "Inbox", hi: "इनबॉक्स" },
@@ -99,6 +101,16 @@ const extra = [];
 /** Add a module's own string table (same shape as COPY). */
 export const register = table => extra.push(table);
 
+/** True when a string with this row id is registered (lets a screen fall back to the server's label). */
+export const has = id => Boolean(COPY[id] || extra.some(tb => tb[id]));
+
+/**
+ * The string for a COPY_DECK row id in the current language, placeholders filled from `vars`.
+ * @param {string} id row id; an unknown id is returned unchanged
+ * @param {object} [vars] values for `{name}` placeholders
+ * @param {string} [l] language override ("en" | "hi")
+ * @returns {string}
+ */
 export function t(id, vars = {}, l = lang) {
   const row = COPY[id] || extra.reduce((f, tb) => f || tb[id], null);
   let s = row ? row[l] ?? row.en : id;

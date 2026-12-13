@@ -8,7 +8,7 @@
  *   <Modal title="Forward to Regional Office?" onClose confirmLabel="Forward to Regional Office" onConfirm busy>
  *     body </Modal>
  *       Confirmation dialog for acts that leave the officer's hands (COPY_DECK C1); primary first, then Cancel.
- *       Focus moves into the dialog and returns to the trigger; Esc cancels.
+ *       `cancelLabel` renames the dismiss button (the shortcut legend uses "Close"). Focus moves into the dialog and returns to the trigger; Esc cancels.
  *   <Drawer title onClose label>body</Drawer>       side pane sliding in from the right (240 ms); Esc closes
  *   <ToastProvider> ... </ToastProvider>; const toast = useToast(); toast("F-04 accepted.", {undo: fn})
  *       Bottom-left, 6 s, Undo for 10 s when given (NTF-02, PAT-08). aria-live polite.
@@ -16,7 +16,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
 
-export function Modal({ title, children, onClose, onConfirm, confirmLabel, confirmVariant = "primary", busy = false }) {
+export function Modal({ title, children, onClose, onConfirm, confirmLabel, confirmVariant = "primary", cancelLabel = "Cancel", busy = false }) {
   const box = useRef(null);
   useEffect(() => {
     const prev = document.activeElement;
@@ -32,7 +32,7 @@ export function Modal({ title, children, onClose, onConfirm, confirmLabel, confi
         <div className="modal-body">{children}</div>
         <div className="modal-footer">
           {onConfirm ? <button type="button" className={`btn btn-${confirmVariant}`} disabled={busy} onClick={onConfirm}>{confirmLabel}</button> : null}
-          <button type="button" className="btn btn-link" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn btn-link" onClick={onClose}>{cancelLabel}</button>
         </div>
       </div>
     </div>

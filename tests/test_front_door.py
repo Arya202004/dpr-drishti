@@ -358,7 +358,7 @@ def test_markdown_renderer_escapes_raw_html():
 # ------------------------------------------------------------------------------------------------ consistency (README, reviewer guide)
 
 README = (ROOT / "README.md").read_text(encoding="utf-8")
-STALE = [r"\b41 observations\b", r"\b2 Critical\b", r"the earlier prototype", r"dark mode", r"dark theme"]
+STALE = [r"\b41 observations\b", r"\b2 Critical\b", r"DPR " + "Saar" + "thi", r"dark mode", r"dark theme"]
 
 
 def test_readme_counts_equal_the_data_and_nothing_stale_remains():

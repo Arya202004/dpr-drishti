@@ -190,7 +190,7 @@ function DecisionPage({ review, me, reload, data, roles, sent, setSent }) {
         {!handedOff && perms.includes("return_for_compliance") ? (
           <details className="rv-section dp__ret">
             <summary><strong>{t("DEC-RET-01")}</strong><span className="rv-meta">{t("DEC-RET-02", { n: accepted.length })}</span></summary>
-            <p className="dp__help">{accepted.length} accepted observations will be issued to the consultant: {byGrade.map(([g, n]) => `${n} ${g}`).join(", ")}. Compliance due 7 days from issue.</p>
+            <p className="dp__help">{accepted.length} accepted {accepted.length === 1 ? "observation" : "observations"} will be issued to the consultant: {byGrade.map(([g, n]) => `${n} ${g}`).join(", ")}. Compliance due 7 days from issue.</p>
             <Field label={t("OBD-33")} id="ret-code"><ReasonSelect id="ret-code" codes={roles.reasons.return} value={ret.code} onChange={v => setRet({ ...ret, code: v })} /></Field>
             <Field label={t("OBD-35")} id="ret-text"><textarea id="ret-text" className="form-control" rows={2} value={ret.text} onChange={e => setRet({ ...ret, text: e.target.value })} /></Field>
             <button type="button" className="btn btn-secondary" disabled={!accepted.length} onClick={() => setModal({ kind: "return_consultant" })}>{t("DEC-RET-06")}</button>
@@ -229,7 +229,7 @@ function DecisionPage({ review, me, reload, data, roles, sent, setSent }) {
       {modal && modal.kind === "return_consultant" ? (
         <Modal title={t("CNF-12", { n: accepted.length })} onClose={() => setModal(null)} confirmLabel={t("DEC-RET-06")}
           onConfirm={() => move("return_for_compliance", { reason_code: ret.code, reason_text: ret.text })}>
-          <p>{accepted.length} accepted observations will be issued to the consultant: {byGrade.map(([g, n]) => `${n} ${g}`).join(", ")}. Reason: {(roles.reasons.return.find(r => r.code === ret.code) || {}).label || "not selected"}. Compliance due 7 days from issue.</p>
+          <p>{accepted.length} accepted {accepted.length === 1 ? "observation" : "observations"} will be issued to the consultant: {byGrade.map(([g, n]) => `${n} ${g}`).join(", ")}. Reason: {(roles.reasons.return.find(r => r.code === ret.code) || {}).label || "not selected"}. Compliance due 7 days from issue.</p>
           {modal.error ? <p className="rv-err" role="alert">{modal.error}</p> : null}
         </Modal>
       ) : null}

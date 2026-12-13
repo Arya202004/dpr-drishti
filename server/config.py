@@ -44,6 +44,7 @@ from __future__ import annotations
 import os
 import pathlib
 import threading
+import time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -128,4 +129,11 @@ def write_atomic(path: pathlib.Path, text: str) -> None:
     """
     tmp = path.with_name(path.name + f".{os.getpid()}.{threading.get_ident()}.tmp")
     tmp.write_text(text, encoding="utf-8")
-    os.replace(tmp, path)
+    for attempt in range(40):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:  # Windows refuses to replace a file that a reader has open for a moment; try again
+            if attempt == 39:
+                raise
+            time.sleep(0.025)

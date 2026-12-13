@@ -16,6 +16,7 @@ reaches the check progress page; the print view is A4 and carries the PRT header
 that bypasses the page CSP only to inject axe); no console errors under the real CSP.
 """
 import json
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -25,6 +26,15 @@ from playwright.sync_api import sync_playwright
 OUT, BASE, AXE = sys.argv[1], sys.argv[2].rstrip("/"), sys.argv[3]
 LEVELS = [("Project Director", "pd"), ("Regional Officer", "ro"), ("Principal DPR Expert", None), ("Member (Chair, PATSC/IAC)", "appraisal")]
 errors, failures = [], []
+
+
+def sign_in_as(title):
+    """Accessible-name pattern of a role's "Sign in as ..." button.
+
+    Playwright sends a regex to the browser as ``/source/``, so a ``/`` in the role title ("PATSC/IAC") must be escaped
+    as well; ``re.escape`` leaves it alone.
+    """
+    return re.compile(r"^Sign in as " + re.escape(title).replace("/", r"\/"))
 
 
 def check(cond, msg):
@@ -79,13 +89,13 @@ with sync_playwright() as p:
         ctx, pg = new()
         pg.goto(BASE + "/")
         pg.get_by_role("heading", name="Sign in").wait_for()
-        pg.get_by_role("button", name=__import__("re").compile(r"^Sign in as " + __import__("re").escape(title))).click()
+        pg.get_by_role("button", name=sign_in_as(title)).click()
         pg.get_by_text("Enter your name. It is recorded with every decision.").wait_for()
         pg.get_by_label("Name").fill("K. Patel")
         with pg.expect_response(lambda r: "/api/v2/me/desk" in r.url and r.status == 200) as r:
-            pg.get_by_role("button", name=__import__("re").compile(r"^Sign in as " + __import__("re").escape(title))).click()
+            pg.get_by_role("button", name=sign_in_as(title)).click()
         desks[title] = r.value.json()
-        pg.get_by_role("heading", name="Reviews").wait_for()
+        pg.get_by_role("heading", name="Reviews", exact=True).wait_for()
         pg.wait_for_timeout(500)
         pg.screenshot(path=f"{OUT}/02_desk_{desks[title]['desk']['id']}.png")
         check(pg.locator(".evb").count() == 0, f"{title}: no evaluator bar for an officer login")
@@ -119,7 +129,7 @@ with sync_playwright() as p:
     check(pg.locator(".evb__count").count() == 0, "guided route can be switched off")
     pg.screenshot(path=f"{OUT}/14_evaluator_mode.png")
     pg.goto(BASE + "/reviews")
-    pg.get_by_role("heading", name="Reviews").wait_for()
+    pg.get_by_role("heading", name="Reviews", exact=True).wait_for()
     pg.keyboard.press("g")
     pg.keyboard.press("h")
     pg.wait_for_url("**/help")
@@ -149,7 +159,7 @@ with sync_playwright() as p:
     ctx2, pd = new()
     pd.goto(BASE + "/")
     pd.get_by_label("Name").fill("K. Patel")
-    pd.get_by_role("button", name=__import__("re").compile(r"^Sign in as Project Director")).click()
+    pd.get_by_role("button", name=sign_in_as("Project Director")).click()
     pd.wait_for_url("**/reviews")
     pd.get_by_role("link", name="Record receipt of a submission").click()
     pd.get_by_role("heading", name="Record receipt of a submission").wait_for()
@@ -158,7 +168,7 @@ with sync_playwright() as p:
     f = Path(tempfile.gettempdir()) / "DPR Vol 1.pdf"
     f.write_bytes(pdf_bytes())
     pd.locator("input[type=file]").set_input_files(str(f))
-    pd.get_by_role("cell", name="DPR Vol 1.pdf").wait_for()
+    pd.get_by_role("cell", name="DPR Vol 1.pdf", exact=True).wait_for()
     pd.screenshot(path=f"{OUT}/15_receipt.png")
     pd.get_by_role("button", name="Record receipt and start checks").click()
     pd.wait_for_url("**/reviews/new?job=*")

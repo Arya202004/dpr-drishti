@@ -81,7 +81,7 @@ export function visitorId() {
 }
 
 async function request(method, path, body, asBlob = false) {
-  const headers = { Accept: asBlob ? "image/png,application/json" : "application/json" };
+  const headers = { Accept: asBlob ? "image/webp,image/png,application/json" : "application/json" };
   const t = getToken();
   if (t) headers.Authorization = `Bearer ${t}`;
   if (body !== undefined) headers["Content-Type"] = "application/json";

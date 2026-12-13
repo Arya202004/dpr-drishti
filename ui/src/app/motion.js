@@ -31,7 +31,7 @@ const mq = typeof window !== "undefined" && window.matchMedia ? window.matchMedi
 export const reducedMotion = () => Boolean(mq && mq.matches);
 /** The reduced-motion preference as React state (re-renders when it changes). */
 export const useReducedMotion = () =>
-  useSyncExternalStore(cb => (mq ? (mq.addEventListener("change", cb), () => mq.removeEventListener("change", cb)) : () => {}), reducedMotion);
+  useSyncExternalStore(cb => (mq ? (mq.addEventListener("change", cb), () => mq.removeEventListener("change", cb)) : () => {}), reducedMotion, () => false);
 
 /** Animate a ghost from `fromEl` to `toEl` (both visible) - spatial continuity for a shared selection. */
 export function flyTo(fromEl, toEl, { duration = DUR.slow } = {}) {

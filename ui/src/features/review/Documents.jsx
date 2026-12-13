@@ -22,7 +22,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../app/api";
 import { EmptyState, GradeMark, Link, ObsLink, Skeleton, SourceView, useToast } from "../../app/components";
 import { t, useLang } from "../../app/i18n";
-import { pageUrl, prefetchPage } from "../../app/pageImage";
+import { pageUrl, paneWidth, prefetchPage } from "../../app/pageImage";
 import { navigate, setQuery } from "../../app/router";
 import { filterQuery, refsByPage, revisionFromName } from "./model";
 
@@ -169,11 +169,11 @@ function PdfPage({ review, doc, page, hl, refs, zoom }) {
     let live = true;
     let own = null;
     setState({ url: null, error: null });
-    pageUrl({ rid: review.id, docId: doc.id, page, width: 1200 }).then(
+    pageUrl({ rid: review.id, docId: doc.id, page, width: paneWidth() }).then(
       u => { own = u; if (live) setState({ url: u, error: null }); else URL.revokeObjectURL(u); },
       e => live && setState({ url: null, error: e.message }),
     );
-    [page - 1, page + 1].filter(n => n >= 1 && n <= Number(doc.pages)).forEach(n => prefetchPage({ rid: review.id, docId: doc.id, page: n, width: 1200 }));
+    [page - 1, page + 1].filter(n => n >= 1 && n <= Number(doc.pages)).forEach(n => prefetchPage({ rid: review.id, docId: doc.id, page: n, width: paneWidth() }));
     return () => { live = false; if (own) URL.revokeObjectURL(own); };
   }, [review.id, doc.id, doc.pages, page]);
   const boxed = refs.filter(r => r.bbox && r.page_size);

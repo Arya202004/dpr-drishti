@@ -10,8 +10,10 @@
  */
 import { useEffect, useState } from "react";
 import { api } from "./api";
+import { bootData } from "./boot";
 
-let rolesPromise = null;
+const boot = bootData();
+let rolesPromise = boot ? Promise.resolve(boot.roles) : null;
 
 /** Role catalogue, fetched once; null until it arrives. */
 export function useRoles() {

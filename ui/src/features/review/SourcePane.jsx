@@ -9,7 +9,7 @@
  * box. Spreadsheet, slide and KMZ sources use the shared viewer (app/components SourceView).
  *
  *   <SourcePane review refs index onIndex onClose onShown />   right-hand pane (desktop)
- *   <SourceCrop review ref_ onShown />                         a crop of the page around the quote (mobile, 13)
+ *   <SourceCrop review ref_ onShown />                         a crop of the page around the quote (mobile, 13; not mounted on desktop)
  *
  * Data in: SourceRefs of one observation; page images from app/pageImage (cached per doc/page, ETag on the server).
  * Side effects: `onShown(ref)` once the page or view of a ref is on screen (the OBD-24 "source opened" gate);
@@ -19,14 +19,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon, Link, Skeleton, SourceView, useToast } from "../../app/components";
 import { t } from "../../app/i18n";
-import { pageUrl } from "../../app/pageImage";
+import { pageUrl, paneWidth } from "../../app/pageImage";
+import { useNarrow } from "../../app/useMedia";
 import { DUR, EASE, reducedMotion } from "../../app/motion";
 
 const ZOOMS = [1, 1.5, 2, 3];
-const PANE_WIDTH = 1200;
 
-/** Load the plain page image of a PDF ref (no boxes drawn on the server; boxes are overlaid here). */
-function usePage(review, ref, width = PANE_WIDTH) {
+/** Load the plain page image of a PDF ref (no boxes drawn on the server; boxes are overlaid here) at the shared source-image width. */
+function usePage(review, ref, width = paneWidth()) {
   const [state, setState] = useState({ url: null, error: null });
   const pdf = ref && ref.kind === "pdf" && ref.page && ref.doc_id;
   useEffect(() => {
@@ -146,8 +146,9 @@ export function SourcePane({ review, refs, index, onIndex, onClose, onShown }) {
  * @param {{review: object, ref_: object, onShown?: (ref: object) => void}} props  `onShown` when the crop is on screen
  */
 export function SourceCrop({ review, ref_: ref, onShown }) {
-  const pdf = ref && ref.kind === "pdf" && ref.bbox && ref.page_size;
-  const { url } = usePage(review, pdf ? ref : null, 800);
+  const narrow = useNarrow();
+  const pdf = narrow && ref && ref.kind === "pdf" && ref.bbox && ref.page_size;
+  const { url } = usePage(review, pdf ? ref : null);
   if (!pdf) return null;
   const frac = ref.bbox[1] / ref.page_size[1];
   return (

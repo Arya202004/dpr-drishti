@@ -11,27 +11,27 @@
  * sign-in is "<role> (demonstration)". Every first click lands on a populated screen. On a narrow screen the levels are
  * an accordion with Level 1 open.
  *
- * Data: GET /api/v2/evaluator/summary (public; counts, example row, submission links, version), GET /api/v2/roles
- * (levels, roles); POST /api/login via app/session. Links are real addresses (`/evaluate...`, `/guide`): a plain
+ * Data: the boot data embedded in the page (app/boot: the summary and the role catalogue), else GET /api/v2/evaluator/summary
+ * (public; counts, example row, submission links, version) and GET /api/v2/roles (levels, roles); POST /api/login via app/session.
+ * The server renders this screen into the HTML from the same data (ui/ssr.mjs), and the browser takes it over without a
+ * visible change. Links are real addresses (`/evaluate...`, `/guide`): a plain
  * click opens the visitor's own copy at once, no page load; a reader without scripts follows them to the server.
  */
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../app/api";
+import { bootData } from "../app/boot";
 import { Alert, Icon, Link, Skeleton } from "../app/components";
 import { t, useLang, setLang } from "../app/i18n";
 import { navigate } from "../app/router";
-import { actAs, signIn, signInEvaluator } from "../app/session";
+import { useNarrow } from "../app/useMedia";
+import { enterEvaluator } from "../app/enter";
+import { actAs, signIn } from "../app/session";
 import { appPath, defaultName, landing, levelKey, levelOf, sampleName } from "./entry";
 import { roleForLevel } from "../features/evaluator/model";
 import "../features/desk/strings";
 
 /** Roles that sign in from the diagram: the working roles of a level, listed in catalogue order. */
 const inLevel = (cat, n) => cat.roles.filter(r => r.level === n && ["officer", "external"].includes(r.kind));
-const narrowQuery = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(max-width: 767px)") : null;
-const subscribeNarrow = cb => { if (narrowQuery) narrowQuery.addEventListener("change", cb); return () => narrowQuery && narrowQuery.removeEventListener("change", cb); };
-/** True below the tablet breakpoint (the levels become an accordion). */
-const useNarrow = () => useSyncExternalStore(subscribeNarrow, () => Boolean(narrowQuery && narrowQuery.matches));
-
 /** A translated sentence with `{name}` slots replaced by elements (the figures are set in bold). */
 const rich = (text, slots) => text.split(/(\{\w+\})/).map((p, i) => (/^\{\w+\}$/.test(p) ? <span key={i}>{slots[p.slice(1, -1)]}</span> : p));
 
@@ -42,15 +42,16 @@ const rich = (text, slots) => text.split(/(\{\w+\})/).map((p, i) => (/^\{\w+\}$/
 export default function SignIn() {
   const lang = useLang();
   const narrow = useNarrow();
-  const [cat, setCat] = useState(null);
-  const [sum, setSum] = useState(null);
+  const boot = bootData();
+  const [cat, setCat] = useState(boot ? boot.roles : null);
+  const [sum, setSum] = useState(boot ? boot.summary : null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { document.title = t("SGN-01b"); }, [lang]);
   useEffect(() => {
-    api.get("/api/v2/roles").then(setCat).catch(() => setCat({ levels: [], roles: [] }));
-    api.get("/api/v2/evaluator/summary").then(setSum).catch(() => setSum(null));
-  }, []);
+    if (!cat) api.get("/api/v2/roles").then(setCat).catch(() => setCat({ levels: [], roles: [] }));
+    if (!sum) api.get("/api/v2/evaluator/summary").then(setSum).catch(() => setSum(null));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const run = async go => {
     setError(null);
@@ -62,8 +63,10 @@ export default function SignIn() {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
     run(async () => {
-      const r = await signInEvaluator();
       const level = levelOf(url);
+      const toOverview = appPath(url, "x").endsWith("/x/overview");
+      // one round trip: sign-in, who I am, the Overview bundle and the Decision data (only when the first screen is the Overview)
+      const r = await enterEvaluator({ prime: toOverview && !level ? "overview" : "none" });
       if (level) await actAs(roleForLevel(cat && cat.roles, level));
       return appPath(url, r.sample.review_id);
     });

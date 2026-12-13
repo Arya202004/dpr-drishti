@@ -10,6 +10,7 @@
  *
  *   reviewVersion(review)                     -> "rid:entries:role"
  *   useDecisionPage(review, action?)          -> {data, error}   GET /api/v2/reviews/<rid>/decision[?action=]
+ *   primeDecision(review, data)               -> stores the decision data that came with a sign-in
  *   useObservationDetail(review, oid)         -> {data, error}   GET /api/v2/reviews/<rid>/observations/<oid>
  *   prefetchObservation(review, oid)          -> warms the detail cache (J/K stepping ahead)
  *   useHistory(review, params)                -> {data, error, loading}  GET .../history?<params>
@@ -48,6 +49,12 @@ function useEntry(key, path) {
   useEffect(() => { if (key) load(key, path); }, [key, path]);
   const entry = useSyncExternalStore(cb => (subs.add(cb), () => subs.delete(cb)), () => (key ? store.get(key) : undefined));
   return { data: entry?.data || null, error: entry?.error || null, loading: Boolean(key) && !entry?.data && !entry?.error };
+}
+
+/** Store Decision page data that arrived with a sign-in (POST /api/v2/enter) for `review`'s version. */
+export function primeDecision(review, data) {
+  store.set(`dec|${reviewVersion(review)}|`, { data, error: null, promise: Promise.resolve(data) });
+  emit();
 }
 
 /** Decision page data for the caller's (or the given) action; null key when the review has no primary action. */

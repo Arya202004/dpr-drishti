@@ -139,4 +139,4 @@ export function setLang(l) {
   localStorage.setItem(KEY, lang);
   sync();
 }
-export const useLang = () => useSyncExternalStore(cb => (subs.add(cb), () => subs.delete(cb)), getLang);
+export const useLang = () => useSyncExternalStore(cb => (subs.add(cb), () => subs.delete(cb)), getLang, getLang);

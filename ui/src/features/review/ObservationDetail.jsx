@@ -26,7 +26,7 @@ import { api } from "../../app/api";
 import { GradeMark, Link, SourceRefs, useSource, useToast } from "../../app/components";
 import { t } from "../../app/i18n";
 import { pulse } from "../../app/motion";
-import { prefetchPage } from "../../app/pageImage";
+import { paneWidth, prefetchPage } from "../../app/pageImage";
 import { navigate, setQuery } from "../../app/router";
 import { distinctRefs, filterLabel, firstSentence, reasonLabel } from "./model";
 import { ObservationForm } from "./ObservationForms";
@@ -83,7 +83,7 @@ export default function ObservationDetail({ review, list, filter, obs, route, re
     if (!next) return;
     prefetchObservation(review, next.id);
     const r = next.refs.find(x => x.kind === "pdf" && x.page);
-    if (r) prefetchPage({ rid: review.id, docId: r.doc_id, page: r.page, width: 1200 });
+    if (r) prefetchPage({ rid: review.id, docId: r.doc_id, page: r.page, width: paneWidth() });
   }, [review, next]);
 
   // keep the selected row visible in the list

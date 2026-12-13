@@ -43,14 +43,20 @@ export default function App() {
   }, [me, loading, route.name]);
 
   if (loading && !me) return <Fallback />;
-  if (!me) {
-    return (
-      <ToastProvider>
-        <Suspense fallback={<Fallback />}>{route.name === "help" ? <><SignedOutBar /><Help route={route} /></> : <SignIn />}</Suspense>
-      </ToastProvider>
-    );
-  }
+  if (!me) return <SignedOut page={route.name === "help" ? <><SignedOutBar /><Help route={route} /></> : <SignIn />} />;
   return <Shell me={me} route={route} />;
+}
+
+/**
+ * The signed-out frame around a page. Exported so the build's server-side render (ui/ssr.mjs) produces exactly the tree
+ * the browser builds, which is what lets the browser take the server-rendered entry screen over without a visible change.
+ */
+export function SignedOut({ page }) {
+  return (
+    <ToastProvider>
+      <Suspense fallback={<Fallback />}>{page}</Suspense>
+    </ToastProvider>
+  );
 }
 
 /** Everything after sign-in. */

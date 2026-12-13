@@ -71,7 +71,7 @@ const snapshot = () => {
   return last.val;
 };
 
-export const useRoute = () => useSyncExternalStore(cb => (subs.add(cb), () => subs.delete(cb)), snapshot);
+export const useRoute = () => useSyncExternalStore(cb => (subs.add(cb), () => subs.delete(cb)), snapshot, snapshot);
 
 /** Go to `path`. `replace` for stepping and live filters, push for everything Back should undo. */
 export function navigate(path, { replace = false } = {}) {

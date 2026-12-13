@@ -54,7 +54,8 @@ export default function Review({ route, me }) {
   useLang();
   const rid = route.params.rid;
   const tab = route.params.tab;
-  const { review, error, reload } = useReview(rid);
+  // the Overview reads a reduced bundle (about 60 KB); every other screen reads the observations, so it needs the full one
+  const { review, error, ready, reload } = useReview(rid, !tab || tab === "overview" ? "overview" : "full");
   const head = useRef(null);
 
   useEffect(() => { if (!tab && review) navigate(`/reviews/${rid}/${defaultTab(review)}${window.location.search}`, { replace: true }); }, [rid, tab, review]);
@@ -131,7 +132,7 @@ export default function Review({ route, me }) {
           </Alert>
         ) : null}
         <Suspense fallback={<Skeleton h={240} />}>
-          {Mod ? <Mod review={review} route={route} me={me} reload={reload} /> : <EmptyState title="Page not found" action={<Link to={`/reviews/${rid}`}>Open the review</Link>}>This address does not match a section of the review.</EmptyState>}
+          {!ready ? <Skeleton h={240} /> : Mod ? <Mod review={review} route={route} me={me} reload={reload} /> : <EmptyState title="Page not found" action={<Link to={`/reviews/${rid}`}>Open the review</Link>}>This address does not match a section of the review.</EmptyState>}
         </Suspense>
       </main>
     </>

@@ -8,6 +8,7 @@
  *
  *   signIn(roleId, name)   demonstration sign-in (no password; COPY_DECK SGN-08)
  *   signInEvaluator()      evaluator mode; the server creates the evaluator's own copy of the sample (Q-17)
+ *   adopt(token, me)       take over a sign-in that already carries `me` (app/enter)
  *   actAs(roleId)          evaluator only: switch the role acted as (EVB-02); a new signed token is issued
  *   signOut()
  *   refresh()              re-read /api/v2/me (after reset of the sample, for example)
@@ -30,6 +31,7 @@ const ctxSubs = new Set();
 const keyOf = me => (me ? `${me.id}|${me.role.id}|${me.sample_id || ""}` : "anon");
 let ctx = "anon";
 const set = patch => {
+  if (Object.keys(patch).every(k => state[k] === patch[k])) return; // nothing changed: do not disturb a screen that is still hydrating
   state = { ...state, ...patch };
   const k = keyOf(state.me);
   if (k !== ctx) {
@@ -45,7 +47,7 @@ export const contextKey = () => ctx;
 /** Subscribe to changes of the session context; returns an unsubscribe function. */
 export const onContextChange = fn => (ctxSubs.add(fn), () => ctxSubs.delete(fn));
 /** The session context key as React state. */
-export const useContextKey = () => useSyncExternalStore(subscribe, contextKey);
+export const useContextKey = () => useSyncExternalStore(subscribe, contextKey, contextKey);
 
 export async function refresh() {
   if (!getToken()) return set({ me: null, loading: false });
@@ -65,6 +67,15 @@ export async function signIn(id, name) {
 }
 
 export const signInEvaluator = () => signIn("evaluator", "");
+
+/**
+ * Take over a sign-in whose `me` the server already sent (POST /api/v2/enter, app/enter): the token is stored and the
+ * session is set without the GET /api/v2/me round trip. Data caches key on the new context, so prime them after this call.
+ */
+export function adopt(token, me) {
+  setToken(token);
+  set({ me, loading: false, error: null });
+}
 
 /**
  * Evaluator: act as another role. The server answers with that role's own copy of the sample (at the role's level);
@@ -92,5 +103,5 @@ export function useSession() {
   useEffect(() => {
     if (!started) { started = true; refresh(); onToken(t => { if (!t) set({ me: null, loading: false }); }); }
   }, []);
-  return useSyncExternalStore(subscribe, () => state);
+  return useSyncExternalStore(subscribe, () => state, () => state);
 }

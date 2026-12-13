@@ -107,6 +107,42 @@ one-page brief, L4 concludes (`approve`, `approve_with_conditions`, `reject`).
 content-hash response cache). `retention.py` keeps the disk bounded. `/api/system/status` reports both. See
 [OPERATIONS.md](OPERATIONS.md) for settings and cost.
 
+## Request middleware
+
+Every `/api/*` request passes one `before_request` layer, `server/middleware.py`, in a fixed order: request id, rate limit
+(`ratelimit.py`), identity (`auth.py`), role, route policy, permission matrix (`roles.py`), data scope (`access.py`). The route
+policy table `middleware.POLICY` is keyed by `(method, flask rule)`; a route absent from it is refused with
+`403 route_not_declared`, and `tests/test_middleware.py` fails when a rule has no policy, when a policy has no route, when any
+route outside the sign-in allow-list answers anonymously, and when a role gets a different answer than the matrix says. Handlers
+carry no permission logic of their own for the gates the matrix names; finer level and scope rules stay in `reviews.py` next to
+the state they read. `finish()` adds `X-Request-Id`, puts the id in every JSON error body (one error shape) and appends every
+mutation and every 401/403 to the access log `store/audit/access.jsonl` (`audit.py`, HMAC-chained, exportable by the Administrator).
+A change to a review is also an event in that review's record (`trail.py`), carrying the same request id in `extra`.
+
+## Desks
+
+`server/desks/` builds `GET /api/v2/me/desk`. A desk is data: `base.Desk` (question, roles, tiles, columns, insight functions)
+declared in one module per family (`piu`, `ro`, `hq`, `external`, `appraisal`, `reserved`) and registered by role in
+`registry.py`; a test fails when a role in `roles.ROLES` has no desk. An insight is a function `(Ctx) -> list` that returns an
+empty list when there is nothing to say, builds its sentence from counted records, and states its definition, data and basis
+(`computed`, `verified` or `interpreted`); there are no hard-coded numbers and no decorative figures. A tile is a predicate
+over inbox rows: the same predicate counts it and filters the table (`?tile=`), so a tile's value always equals the caption.
+
+Costs: `snapshot.get(rid)` derives observations, counts, domains, compact record events and cost once per review version (file
+signature) in a bounded LRU; per request only the caller-dependent row (window, holder, next move) is computed. The finished
+payload is cached per (role, caller, query, versions of the reviews, day) and served with a weak ETag per role through
+`httpcache.finalize_json` (`as_of` is left out of the hash, so an unchanged desk answers `304`).
+
+## Submissions, print and export
+
+`submissions.py` validates the receipt form, saves the uploads and runs one background job through six progress stages (read,
+extract, checks, compare, grade, record): the existing rule engine, `ingest_support` and cross-validation, then the project cost
+and the grading basis (`grading.py`: materiality is 1 percent of civil cost; every grade is provisional) and the receipt event
+in the review record. The language model sees uploaded documents only, inside the caller's daily allowance; the sample review
+is never sent to it. `printing.py` renders A4 HTML from `templates/print.html` (print CSS, `@page` margin boxes for the footer,
+text sources instead of links); `exports.py` writes the workbooks with openpyxl and the corridor KMZ from items that have both a
+source and a position on the alignment.
+
 ## Saved and showcase analyses
 
 `server/showcase/*.json` are pre-computed runs built from the bundled sample (`python -m server.showcase.build`). On start

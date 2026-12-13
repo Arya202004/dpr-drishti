@@ -1,0 +1,958 @@
+{
+ "generated": "2026-12-13",
+ "evidence_key": {
+  "VERIFIED": "text or page image read",
+  "INFERRED": "my reading or general GoI file practice"
+ },
+ "roles": [
+  {
+   "id": "R1",
+   "title": "DPR Consultant (Team Leader)",
+   "kind": "external",
+   "level": null,
+   "citations": [
+    {
+     "circular": "RFP 2017 (2_RFP_GB.pdf)",
+     "date": "Aug 2017",
+     "where": "p.84",
+     "quote": "completed and signed off by the consultant",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "RFP 2017",
+     "date": "Aug 2017",
+     "where": "p.125",
+     "quote": "No payment shall be made",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 12.26/2022",
+     "date": "27.05.2022",
+     "where": "p.3, p.6",
+     "quote": "DPR Consultant shall certify regarding the same",
+     "status": "VERIFIED"
+    }
+   ],
+   "duties": [
+    "submit draft/final per stage with signed checklist",
+    "file compliance report on client observations",
+    "incorporate Peer Review and RSA recommendations",
+    "include road safety provisions in Schedule B & C"
+   ],
+   "may_decide": [
+    "nothing on acceptance"
+   ],
+   "must_not": [
+    "claim payment without checklist",
+    "move to next stage before client satisfied (RFP p.199)"
+   ],
+   "receives": [
+    "observations of Client",
+    "expert comments",
+    "peer review and RSA reports"
+   ],
+   "hands_over": [
+    "draft/final DPR",
+    "checklist",
+    "compliance report"
+   ],
+   "timelines": {
+    "draft_DPR_day": 180,
+    "client_comments_day": 210,
+    "final_DPR_day": 240
+   },
+   "status": "VERIFIED"
+  },
+  {
+   "id": "R2",
+   "title": "Project Director (PIU)",
+   "kind": "officer",
+   "level": 1,
+   "citations": [
+    {
+     "circular": "RFP 2017",
+     "date": "Aug 2017",
+     "where": "p.125",
+     "quote": "comment and acceptance by PD/RO",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "RFP 2017",
+     "date": "Aug 2017",
+     "where": "p.199",
+     "quote": "ensure and certify at least 5% test check",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 18.55/2020",
+     "date": "08.10.2020",
+     "where": "p.2 Annex-A",
+     "quote": "All options to be inspected before sending to RO",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 18.55/2020",
+     "date": "08.10.2020",
+     "where": "p.1",
+     "quote": "Mere mention in the inspection report does not mean that the proposal was approved",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 10.2.31/2022",
+     "date": "18.05.2022",
+     "where": "p.1",
+     "quote": "PD concerned (iii) DPR Consultant",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 12.26/2022",
+     "date": "27.05.2022",
+     "where": "pp.4-6",
+     "quote": "Acceptance/ non-acceptance of the Safety Audit recommendations",
+     "status": "VERIFIED"
+    }
+   ],
+   "duties": [
+    "scrutinise deliverables",
+    "issue comments / accept / return",
+    "certify 5% test check",
+    "inspect alignment options and project facilities before sending to RO",
+    "run RSA commencement/completion meetings",
+    "check alignments on Gati Shakti portal (PC 7.1.82 p.3)"
+   ],
+   "may_decide": [
+    "accept or comment on deliverables within RFP window",
+    "accept/not accept RSA recommendations with consultant"
+   ],
+   "must_not": [
+    "treat inspection remark as approval",
+    "approve alignment or cost (LAC/Member/MoRTH)"
+   ],
+   "receives": [
+    "deliverables",
+    "RSA report"
+   ],
+   "hands_over": [
+    "comments to consultant",
+    "forward file + inspection report to RO"
+   ],
+   "timelines": {
+    "inception_days": 7,
+    "draft_FSR_days": 15,
+    "draft_LA_days": 15,
+    "draft_DPR_days": 30,
+    "final_each_days": 7,
+    "draft_tech_schedules_days": 30
+   },
+   "status": "VERIFIED"
+  },
+  {
+   "id": "R3",
+   "title": "PIU Technical Officer (Dy. Manager / Manager / DGM, PIU)",
+   "kind": "officer",
+   "level": 1,
+   "citations": [
+    {
+     "circular": "PC 18.55/2020",
+     "date": "08.10.2020",
+     "where": "p.2 Annex-A",
+     "quote": "Dy. Manager/ Manager/DGM (PIU)",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 18.55/2020",
+     "date": "08.10.2020",
+     "where": "p.1",
+     "quote": "issue their inspection reports with prior approval of PD",
+     "status": "VERIFIED"
+    }
+   ],
+   "duties": [
+    "monthly check consultant team mobilised vs contract",
+    "witness LiDAR, traffic, borings, quarries, utility joint inspection"
+   ],
+   "may_decide": [
+    "observations to PD only"
+   ],
+   "must_not": [
+    "issue inspection report without PD approval",
+    "forward (INFERRED; current code allows)"
+   ],
+   "status": "VERIFIED (duties); INFERRED (forward ban)"
+  },
+  {
+   "id": "R4",
+   "title": "Regional Officer (GM/CGM) and RO staff (GM/DGM of RO)",
+   "kind": "officer",
+   "level": 2,
+   "citations": [
+    {
+     "circular": "RFP 2017",
+     "date": "Aug 2017",
+     "where": "p.125",
+     "quote": "PD/RO",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 18.55/2020",
+     "date": "08.10.2020",
+     "where": "p.2",
+     "quote": "Regional Officer or GM/ DGM of RO",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 12.26/2022",
+     "date": "27.05.2022",
+     "where": "p.6",
+     "quote": "To appoint Road Safety Consultants",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 7.1.87/2025",
+     "date": "06.07.2025",
+     "where": "p.1",
+     "quote": "approval shall be accorded by the Concerned Member",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 7.4.12/2023",
+     "date": "12.07.2023",
+     "where": "p.1",
+     "quote": "Regional Officers must ensure active coordination",
+     "status": "VERIFIED"
+    }
+   ],
+   "duties": [
+    "accept/return PD-forwarded deliverables",
+    "inspect preferred alignment before stakeholder consultation",
+    "appoint RSA and approve method",
+    "coordinate Joint Advisor and DPR Consultant"
+   ],
+   "may_decide": [
+    "forward/return of PD file",
+    "RSA appointment",
+    "limited financial powers (utility estimates up to Rs 30 Cr per division, NPV/CA up to Rs 10 Cr, FOB/PUP) - not DPR approval"
+   ],
+   "must_not": [
+    "approve greenfield / large realignment alignments",
+    "approve DPR cost"
+   ],
+   "receives": [
+    "PD file",
+    "RSA copy"
+   ],
+   "hands_over": [
+    "to HQ Technical Division / DPR Cell (INFERRED order)"
+   ],
+   "status": "VERIFIED"
+  },
+  {
+   "id": "R5",
+   "title": "Joint Advisor (Environment & Plantation), RO",
+   "kind": "officer",
+   "level": 2,
+   "citations": [
+    {
+     "circular": "PC 7.4.12/2023",
+     "date": "12.07.2023",
+     "where": "p.2",
+     "quote": "scrutiny of all proposals",
+     "status": "VERIFIED"
+    }
+   ],
+   "duties": [
+    "scrutiny of FC Act, Wildlife Act, EP Act, CRZ proposals",
+    "oversee EIA/EMP quality",
+    "assist EDS replies"
+   ],
+   "may_decide": [
+    "advisory only"
+   ],
+   "must_not": [
+    "approve (no clause)"
+   ],
+   "status": "VERIFIED"
+  },
+  {
+   "id": "R6",
+   "title": "Technical Division HQ: Technical Officer, GM(T), CGM(T)",
+   "kind": "officer",
+   "level": 3,
+   "citations": [
+    {
+     "circular": "PC 11.63/2024",
+     "date": "25.10.2024",
+     "where": "pp.1-2",
+     "quote": "Technical Division will take up the formulated Project to respective Appraisal Committee",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 18.21/2017",
+     "date": "18.01.2017",
+     "where": "p.1",
+     "quote": "Technical level at which appraisal for the project to be accorded",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 10.2.31/2022",
+     "date": "18.05.2022",
+     "where": "p.1",
+     "quote": "Technical Officer of HQ nominated by CGM (T)",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 10.2.24/2020",
+     "date": "22.07.2020",
+     "where": "p.2",
+     "quote": "assigned by Member (Proj.) through concerned CGM (T)",
+     "status": "VERIFIED"
+    }
+   ],
+   "duties": [
+    "draft RFP and award DPR consultant",
+    "forward alignment options to DPR Cell",
+    "technical appraisal by cost band",
+    "take project to appraisal committee",
+    "Member Secretary of PATSC"
+   ],
+   "may_decide": [
+    "technical appraisal: GM(T) up to Rs100 Cr; CGM(T) over 100 up to 1000 Cr; Member over 1000 Cr (civil cost)"
+   ],
+   "must_not": [
+    "exceed band"
+   ],
+   "hands_over": [
+    "project + 24-point checklist + certificate to appraisal"
+   ],
+   "status": "VERIFIED"
+  },
+  {
+   "id": "R7",
+   "title": "DPR Cell, NHAI HQ (CGM/GM leads; under Member (Projects))",
+   "kind": "officer",
+   "level": 3,
+   "citations": [
+    {
+     "circular": "PC 1.7.1.22/2024",
+     "date": "24.05.2024",
+     "where": "p.1",
+     "quote": "to bring uniformity in review mechanism",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 1.7.1.22/2024",
+     "date": "24.05.2024",
+     "where": "p.2",
+     "quote": "DPR cell would be established under Member (Projects)",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 11.63/2024",
+     "date": "25.10.2024",
+     "where": "p.2",
+     "quote": "Thoroughly review draft DPR Report, final DPR Report, documents and drawings",
+     "status": "VERIFIED"
+    }
+   ],
+   "duties": [
+    "review draft/final DPR and drawings",
+    "review cost estimate, rate analysis, pre-construction cost",
+    "review bid documents and technical schedules",
+    "review Schedule B&C deviations from IRC",
+    "review adequacy of testing",
+    "HIMS, central repository"
+   ],
+   "may_decide": [
+    "advises ROs/PDs; Principal DPR Expert certifies final DPR suitability"
+   ],
+   "must_not": [
+    "award consultancy or run appraisal"
+   ],
+   "timelines": {
+    "expert_review_days": null,
+    "note": "no period stated in SoP"
+   },
+   "status": "VERIFIED"
+  },
+  {
+   "id": "R8",
+   "title": "Principal DPR Expert and domain experts",
+   "kind": "officer (retainer)",
+   "level": 3,
+   "citations": [
+    {
+     "circular": "PC 1.7.1.22/2024",
+     "date": "24.05.2024",
+     "where": "Annexure B",
+     "quote": "Senior Highway Expert; Road Safety Expert; Traffic Expert; Environment/ Forest; Land Acquisition; Geotechnical; Bridge; Tunnel (OCR role names)",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 11.63/2024",
+     "date": "25.10.2024",
+     "where": "pp.3-5",
+     "quote": "Check the Typical Cross Sections and its suitability",
+     "status": "VERIFIED"
+    }
+   ],
+   "duties": [
+    "review by domain per ToR",
+    "site visits",
+    "present deliverables to CGM/GM DPR Cell, CGM(T)",
+    "certify final DPR (Principal)"
+   ],
+   "volume_map": {
+    "alignment_geometrics_TCS": [
+     "Senior Highway Expert (INFERRED)"
+    ],
+    "pavement": [
+     "Senior Highway Expert (INFERRED)"
+    ],
+    "structures_GAD_ROB_RUB_tunnel": [
+     "Bridge Expert",
+     "Tunnel Expert (INFERRED)"
+    ],
+    "traffic": [
+     "Traffic Expert"
+    ],
+    "geotech": [
+     "Geotechnical Expert"
+    ],
+    "land_utilities_trees_environment": [
+     "Land Acquisition Expert",
+     "Environment/Forest Specialist"
+    ],
+    "cost_BOQ_Schedule_BC": [
+     "DPR Cell with experts (PC 11.63 p.2)"
+    ],
+    "road_safety": [
+     "Road Safety Expert"
+    ]
+   },
+   "status": "VERIFIED (roles); INFERRED (volume assignment)"
+  },
+  {
+   "id": "R9",
+   "title": "Peer Review Consultant (retired CE-level)",
+   "kind": "external",
+   "level": 3,
+   "citations": [
+    {
+     "circular": "PC 10.2.24/2020",
+     "date": "22.07.2020",
+     "where": "p.2",
+     "quote": "expected to be reviewed in 15 days",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 10.2.24/2020",
+     "date": "22.07.2020",
+     "where": "p.2",
+     "quote": "Not more than two DPR packages",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "RFP 2017",
+     "date": "Aug 2017",
+     "where": "p.93",
+     "quote": "scrutinize the draft DPR within 15 days of submission",
+     "status": "VERIFIED"
+    }
+   ],
+   "duties": [
+    "review per Annex-A ToR",
+    "site inspection with PD",
+    "attend presentation to Member"
+   ],
+   "may_decide": [
+    "none; observations must be complied with"
+   ],
+   "must_not": [
+    "review a DPR they prepared",
+    "hold more than two packages"
+   ],
+   "timelines": {
+    "days": 15,
+    "penalty_after_days": 30
+   },
+   "status": "VERIFIED"
+  },
+  {
+   "id": "R10",
+   "title": "Road Safety Consultant / Auditor and Road Safety Cell",
+   "kind": "external + HQ cell",
+   "level": 3,
+   "citations": [
+    {
+     "circular": "PC 12.26/2022",
+     "date": "27.05.2022",
+     "where": "p.1",
+     "quote": "independent of the design, construction and day-to-day supervision",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 12.26/2022",
+     "date": "27.05.2022",
+     "where": "p.3",
+     "quote": "shall be incorporated in the Final Detailed Project Report",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "RFP 12.28/2022 TOR",
+     "date": "Jul 2022",
+     "where": "pdf p.84",
+     "quote": "submitted to the Project Director, NHAI, with copies",
+     "status": "VERIFIED"
+    }
+   ],
+   "duties": [
+    "audit draft DPR (Stage 2)",
+    "report to PD with copies to RO, DPR Consultant, Technical Division, Road Safety Cell"
+   ],
+   "must_not": [
+    "redesign the project",
+    "rate it good or bad (PC 12.26 p.1)"
+   ],
+   "status": "VERIFIED"
+  },
+  {
+   "id": "R11",
+   "title": "Member (Projects / Technical / PPP), Chairman of PATSC / IAC",
+   "kind": "officer",
+   "level": 4,
+   "citations": [
+    {
+     "circular": "PC 3.6.21/2026",
+     "date": "26.05.2026",
+     "where": "pp.1-2",
+     "quote": "Chairman ... Member Secretary",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 3.6.12/2023",
+     "date": "19.09.2023",
+     "where": "p.2",
+     "quote": "duties of Standing Cost Committees (SCC) shall be performed by the respective PATSCs",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 7.1.87/2025",
+     "date": "06.07.2025",
+     "where": "p.1",
+     "quote": "accorded by the Concerned Member",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 18.21/2017",
+     "date": "18.01.2017",
+     "where": "p.1",
+     "quote": "Member concerned",
+     "status": "VERIFIED"
+    }
+   ],
+   "may_decide": [
+    "appraisal recommendation (PATSC/IAC)",
+    "brownfield alignment",
+    "technical appraisal above Rs1000 Cr"
+   ],
+   "must_not": [
+    "sanction where approval vests in MoRTH/Minister/CCEA"
+   ],
+   "status": "VERIFIED"
+  },
+  {
+   "id": "R12",
+   "title": "PATSC / IAC / CGM (Finance)",
+   "kind": "committee",
+   "level": 4,
+   "citations": [
+    {
+     "circular": "PC 3.6.21/2026",
+     "date": "26.05.2026",
+     "where": "p.1",
+     "quote": "Project Appraisal and Technical Scrutiny Committees (PATSC)",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 3.6.21/2026",
+     "date": "26.05.2026",
+     "where": "p.2",
+     "quote": "Internal Appraisal Committee (IAC) for appraisal of EPC Projects upto Rs.500 Cr",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 3.6.15/2024",
+     "date": "08.03.2024",
+     "where": "p.1",
+     "quote": "exclusive PAT SC (BOT) has been set up",
+     "status": "VERIFIED"
+    }
+   ],
+   "composition_2026": [
+    "Member (chair)",
+    "CGM(T)",
+    "CGM(F)",
+    "CGM(T)/GM(T) Member Secretary",
+    "Advisor(Tech)"
+   ],
+   "status": "VERIFIED"
+  },
+  {
+   "id": "R13",
+   "title": "Land Acquisition Committee (LAC)",
+   "kind": "committee",
+   "level": 4,
+   "citations": [
+    {
+     "circular": "PC 7.1.87/2025",
+     "date": "06.07.2025",
+     "where": "p.1",
+     "quote": "comprising the Chairman, Concerned Member and Member (A)",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 7.1.78/2023",
+     "date": "03.11.2023",
+     "where": "p.2",
+     "quote": "no changes in LAP shall be allowed",
+     "status": "VERIFIED"
+    }
+   ],
+   "timelines": {
+    "3A_after_MoM_working_days": 15,
+    "LAC_approval_by": "30 June (from FY2024-25)"
+   },
+   "status": "VERIFIED"
+  },
+  {
+   "id": "R14",
+   "title": "Chairman / Executive Committee / Board, NHAI",
+   "kind": "officer",
+   "level": 4,
+   "citations": [
+    {
+     "circular": "PC 18.92/2023",
+     "date": "03.11.2023",
+     "where": "p.1",
+     "quote": "appraisal & approval power vests with the Authority",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "PC 1.7.1.22/2024",
+     "date": "24.05.2024",
+     "where": "p.2",
+     "quote": "Chairman would also be competent to engage an Expert",
+     "status": "VERIFIED"
+    }
+   ],
+   "may_decide": [
+    "COS bands (Chairman up to 10%, EC to 15%, Board above)",
+    "LAC",
+    "DPR Cell panel"
+   ],
+   "must_not": [
+    "none stated; no circular read gives Chairman DPR approval"
+   ],
+   "status": "VERIFIED (powers); INFERRED (DPR approval absence)"
+  },
+  {
+   "id": "R15",
+   "title": "MoRTH / SFC / EFC / PPPAC / CCEA (external)",
+   "kind": "external",
+   "level": null,
+   "citations": [
+    {
+     "circular": "MoF DEA OM 1/22/2012-PPP",
+     "date": "12.03.2015",
+     "where": "pp.1-3",
+     "quote": "Appraisal By MoRTH / SFC chaired by Secretary (RTH) / PPPAC",
+     "status": "VERIFIED"
+    },
+    {
+     "circular": "MoF OM 24/35/PFII/2012 (PC 3.6.1/2013)",
+     "date": "17.04.2013",
+     "where": "p.1",
+     "quote": "EFC/PIB chaired by Secretary (Expenditure)",
+     "status": "VERIFIED"
+    }
+   ],
+   "thresholds_PPP_NH_2015": [
+    {
+     "cost_cr": "<25",
+     "appraisal": "MoRTH",
+     "approval": "Secretary (RTH)"
+    },
+    {
+     "cost_cr": "25 to <1000",
+     "appraisal": "SFC chaired by Secretary (RTH)",
+     "approval": "Minister (RTH)"
+    },
+    {
+     "cost_cr": ">=1000",
+     "appraisal": "PPPAC",
+     "approval": "CCEA"
+    }
+   ],
+   "thresholds_public_funded_2013_may_be_superseded": [
+    {
+     "cost_cr": "<=25",
+     "appraisal": "MoRTH",
+     "approval": "Secretary (RTH)"
+    },
+    {
+     "cost_cr": ">25 to <500",
+     "appraisal": "SFC/EFC chaired by Secretary (RTH)",
+     "approval": "Minister (RTH)"
+    },
+    {
+     "cost_cr": ">=500",
+     "appraisal": "EFC/PIB chaired by Secretary (Expenditure)",
+     "approval": "CCEA/CCI"
+    }
+   ],
+   "status": "VERIFIED (as dated); current thresholds INFERRED"
+  },
+  {
+   "id": "R16",
+   "title": "State authorities (Chief Engineer, Nodal Officer)",
+   "kind": "external",
+   "level": null,
+   "citations": [
+    {
+     "circular": "PC 10.2.6/2008",
+     "date": "03.03.2008",
+     "where": "p.1",
+     "quote": "prior to finalization of DPRs, participation of State Authorities should be ensured",
+     "status": "VERIFIED"
+    }
+   ],
+   "status": "VERIFIED"
+  },
+  {
+   "id": "R17",
+   "title": "Authority Engineer / Independent Engineer / PMC",
+   "kind": "not part of DPR review",
+   "level": null,
+   "citations": [
+    {
+     "circular": "PC 12.26/2022",
+     "date": "27.05.2022",
+     "where": "p.4",
+     "quote": "for Stage 3,4 and 5 Audit",
+     "status": "VERIFIED"
+    }
+   ],
+   "note": "AE/IE are construction/O&M stage. 'PMC' appears in no circular read.",
+   "status": "INFERRED"
+  }
+ ],
+ "levels_current": [
+  {
+   "n": 1,
+   "name": "Scrutiny desk / Submission & Field Check",
+   "office": "PIU",
+   "roles": [
+    "Manager",
+    "DGM",
+    "Project Director (PD)"
+   ],
+   "final": "PD"
+  },
+  {
+   "n": 2,
+   "name": "Technical review / Regional Vetting",
+   "office": "RO",
+   "roles": [
+    "Technical Officer",
+    "Regional Officer (CGM/GM)"
+   ],
+   "final": "RO"
+  },
+  {
+   "n": 3,
+   "name": "Decision brief / Specialized Audit",
+   "office": "DPR Cell & Technical Division (HQ)",
+   "roles": [
+    "Domain Expert",
+    "DGM (DPR Cell)",
+    "GM / CGM (Tech)"
+   ],
+   "final": "GM / CGM (Tech)"
+  },
+  {
+   "n": 4,
+   "name": "Sanction console / Final Sanction",
+   "office": "Apex (HQ)",
+   "roles": [
+    "Member (Projects/Tech)",
+    "Chairman"
+   ],
+   "final": "Chairman"
+  }
+ ],
+ "levels_proposed": [
+  {
+   "n": 1,
+   "name": "PIU scrutiny desk",
+   "logins": [
+    "Project Director",
+    "PIU Technical Officer (Dy. Manager/Manager/DGM)"
+   ],
+   "outputs": [
+    "observations to consultant",
+    "accept/return for compliance",
+    "5% test-check certificate",
+    "inspection report",
+    "forward to RO"
+   ]
+  },
+  {
+   "n": 2,
+   "name": "RO vetting",
+   "logins": [
+    "Regional Officer (GM/CGM)",
+    "GM/DGM (RO)",
+    "Joint Advisor (Environment & Plantation)"
+   ],
+   "outputs": [
+    "RO view",
+    "RSA arrangement",
+    "forward to HQ"
+   ]
+  },
+  {
+   "n": 3,
+   "name": "HQ technical scrutiny (Technical Division and DPR Cell)",
+   "logins": [
+    "Principal DPR Expert",
+    "Domain Expert",
+    "CGM/GM (DPR Cell)",
+    "CGM(T)/GM(T)",
+    "Peer Review Consultant (external)",
+    "Road Safety Consultant (external)"
+   ],
+   "outputs": [
+    "observations by volume",
+    "Principal DPR Expert certification",
+    "technical appraisal note + 24-point checklist + certificate"
+   ]
+  },
+  {
+   "n": 4,
+   "name": "Appraisal desk (PATSC/IAC)",
+   "logins": [
+    "Member (chair)",
+    "CGM(T)/GM(T) Member Secretary",
+    "CGM(Finance)",
+    "Advisor (Tech)"
+   ],
+   "outputs": [
+    "recommend / recommend with conditions / return / not recommended"
+   ],
+   "note": "Sanction by MoRTH/PPPAC/CCEA recorded as external outcome; Chairman acts only on Authority-reserved matters"
+  }
+ ],
+ "permission_current_code_facts": {
+  "accept_dismiss_server_gate": "none beyond run access (UI greys only)",
+  "grade_regrade": "not implemented",
+  "comment": "not implemented",
+  "delete": "owner or routed officer; no audit entry",
+  "forward_L1": "any L1 role",
+  "return": "one level back only; never to consultant",
+  "conditions": "final stage only",
+  "dismiss_reason": "Critical/Major only, min 5 chars; bulk default 'bulk decision'",
+  "export": "any with run access",
+  "decision_history": "overwritten; only latest decision kept",
+  "timestamps": "server-local, no zone"
+ },
+ "review_windows_days": {
+  "source": "RFP 2017 p.125; PC 11.57/2024 OCR p.160",
+  "inception": 7,
+  "draft_FSR": 15,
+  "final_FSR": 7,
+  "draft_LA": 15,
+  "final_LA": 7,
+  "draft_DPR": 30,
+  "final_DPR": 7,
+  "draft_tech_schedules": 30,
+  "final_tech_schedules": 7,
+  "peer_review": 15,
+  "RSA_inception_after_agreement": 20
+ },
+ "cost_bands_technical_appraisal_PC_18_21_2017": [
+  {
+   "civil_cost_cr": "up to 100",
+   "authority": "GM(T)"
+  },
+  {
+   "civil_cost_cr": "above 100 up to 1000",
+   "authority": "CGM(T)"
+  },
+  {
+   "civil_cost_cr": "above 1000",
+   "authority": "Member concerned"
+  }
+ ],
+ "reason_codes": {
+  "RC-RSA-NC": "PC 12.26/2022 p.3",
+  "RC-CHK-INC": "RFP p.125",
+  "RC-ALN": "PC 11.63 p.2",
+  "RC-COST": "PC 11.63 p.2",
+  "RC-PRECON": "PC 7.1.73/2021",
+  "RC-LAND-UTIL-TREE": "PC 11.63 p.3",
+  "RC-TESTFREQ": "PC 11.63 p.2",
+  "RC-SCH-BC": "PC 11.63 p.2",
+  "RC-DATA": "PC 11.63 p.4",
+  "RC-GAD": "PC 11.63 p.4",
+  "RC-FACILITY-INSPECTION": "PC 10.2.31/2022",
+  "RC-PEER": "RFP p.93",
+  "RC-OUT-OF-DELEGATION": "PC 18.21/2017; 7.1.87/2025",
+  "RC-OTHER": "free text mandatory"
+ },
+ "event_types": [
+  "comment",
+  "observation_issued",
+  "grade_change",
+  "accept",
+  "dismiss",
+  "escalate",
+  "forward",
+  "return_for_compliance",
+  "return_to_level",
+  "recommend",
+  "approve",
+  "approve_with_conditions",
+  "reject",
+  "not_recommended",
+  "condition_added",
+  "condition_cleared",
+  "document_replaced",
+  "certificate_recorded",
+  "export"
+ ],
+ "event_fields": [
+  "event_id",
+  "seq_in_run",
+  "at_ist",
+  "at_utc",
+  "who{role_title,person,office,login_id}",
+  "what",
+  "on{object_type,object_id,chainage,page}",
+  "before",
+  "after",
+  "why{reason_code,reason_text}",
+  "to_whom",
+  "basis{circular,clause,status}",
+  "clock{window_days,due_at}",
+  "prev_hash",
+  "hash"
+ ],
+ "gaps": [
+  "No circular read states DPR approval authority at PD/RO",
+  "2016 DoE OM table unread; 2013 OM may be superseded",
+  "24-point checklist form not found",
+  "PC 11.57 read by keyword OCR on 295 of 443 pages",
+  "volume-to-expert map inferred",
+  "demo sign-in has no password"
+ ]
+}

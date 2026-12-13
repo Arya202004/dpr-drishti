@@ -15,9 +15,9 @@ shipped file, is re-installed from the shipped file (the trusted source). This r
 snapshot built on another machine showed "Log tampered at entry 1" (AUDIT problem 3).
 
 Evaluators never act on the pinned review: each gets an owned copy (:func:`server.clone.make_sample_copy`). A copy
-records the showcase version it was made from (``content_version``); when the shipped file is newer, the copy's
-analyst content (observations, refs, register, corridor, facts) is refreshed once on load by :func:`refresh_copy`,
-keeping the copy's own record, workflow and officer observations.
+records the showcase version it was made from (``content_version``). A copy is never rewritten on read: it keeps the
+content it was made with, and a fresh copy ("Reset the sample") takes the shipped content. Only the pinned showcase
+itself is rewritten from the shipped file, at install time (:func:`install`).
 """
 
 from __future__ import annotations
@@ -38,36 +38,6 @@ def source() -> Optional[Dict[str, Any]]:
     if not _SOURCE and SHOWCASE_FILE.exists():
         _SOURCE.update(json.loads(SHOWCASE_FILE.read_text(encoding="utf-8")))
     return _SOURCE or None
-
-
-#: Parts of a review that come from the analysis (refreshed in copies); the record and workflow are the copy's own.
-CONTENT_KEYS = ("observations", "refs", "structures", "structure_counts", "signs", "crosswalk", "corridor", "facts",
-                "documents", "alignment", "project", "method", "checked_and_ok", "not_checked", "rejected")
-
-
-def stale_copy(run: Dict[str, Any]) -> bool:
-    """True when ``run`` is a copy of the shipped showcase made from an older version of it."""
-    src = source()
-    return bool(src and run.get("cloned_from") == src["id"] and not run.get("showcase")
-                and run.get("content_version") != src.get("showcase_version"))
-
-
-def refresh_copy(run: Dict[str, Any]) -> bool:
-    """Bring a stale copy's analysis content up to the shipped version (in place). Returns True when changed.
-
-    Only copies over the same documents are refreshed (the content cites those document ids); the copy's record,
-    workflow, drafts and officer observations are kept, so every decision stays attached to its observation id.
-    """
-    import copy
-
-    src = source()
-    if not stale_copy(run) or [d["id"] for d in src["documents"]] != [d["id"] for d in run.get("documents") or []]:
-        return False
-    for k in CONTENT_KEYS:
-        if k in src:
-            run[k] = copy.deepcopy(src[k])
-    run["content_version"] = src.get("showcase_version")
-    return True
 
 
 def received_at(run: Dict[str, Any]):

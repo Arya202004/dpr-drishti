@@ -82,18 +82,9 @@ def load_run(rid: str) -> Dict[str, Any]:
     Raises:
         FileNotFoundError: if the run does not exist (mapped to HTTP 404 by the app).
 
-    A copy of the showcase made from an older shipped version is refreshed once, under the run lock, and saved
-    (:func:`server.showcase.refresh_copy`).
+    Reading never writes: an owned copy keeps exactly the content it was made with.
     """
-    from .. import showcase
-
-    run = json.loads(run_path(rid).read_text(encoding="utf-8"))
-    if showcase.stale_copy(run):
-        with run_lock(rid):
-            run = json.loads(run_path(rid).read_text(encoding="utf-8"))
-            if showcase.refresh_copy(run):
-                save_run(rid, run)
-    return run
+    return json.loads(run_path(rid).read_text(encoding="utf-8"))
 
 
 def public_run(run: Dict[str, Any]) -> Dict[str, Any]:

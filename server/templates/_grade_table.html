@@ -1,0 +1,6 @@
+<table>
+  <thead><tr><th>Grade</th><th>Total</th><th>Accepted</th><th>Dismissed</th><th>Referred</th><th>Issued to consultant</th><th>To decide</th></tr></thead>
+  <tbody>
+  {% for r in table %}<tr><td>{{ r.grade }}</td><td>{{ r.total }}</td><td>{{ r.accepted }}</td><td>{{ r.dismissed }}</td><td>{{ r.referred }}</td><td>{{ r.issued }}</td><td>{{ r.to_decide }}</td></tr>{% endfor %}
+  </tbody>
+</table>

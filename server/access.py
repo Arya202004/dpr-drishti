@@ -4,8 +4,8 @@
 @layer    api
 @stability stable
 
-Rules (enforced for every ``/api/runs/<id>/...`` route by one ``before_request`` gate, so no individual route can
-forget them):
+Rules (enforced for every ``/api/runs/<id>/...`` and ``/api/v2/reviews/<id>/...`` route by :func:`gate`, called from
+:mod:`server.middleware`, so no individual route can forget them):
 
 * **Showcase / pinned runs** are readable by everyone, signed in or not, and writable by nobody: no decisions, no
   approvals, no deletion, no re-analysis. ``POST /api/runs/<id>/clone`` gives a signed-in visitor an editable copy.
@@ -28,7 +28,7 @@ import threading
 from dataclasses import dataclass
 from typing import Any, Dict, Iterator, List, Optional, Tuple
 
-from flask import Flask, jsonify, request
+from flask import jsonify, request
 
 from . import auth, config, officers
 
@@ -197,32 +197,45 @@ def visible_ids(p: Optional[Principal], limit: int, v2: bool = False) -> List[st
     return out
 
 
+def sample_id(key: Optional[str]) -> Optional[str]:
+    """Id of the evaluator's live (not archived) copy of the sample owned by ``key``, or None."""
+    if not key:
+        return None
+    for f in sorted((config.STORE / "runs").glob("*.json"), key=lambda p: -p.stat().st_mtime):
+        m = meta(f.stem)
+        if m and m["sample_copy"] and m["owner_key"] == key and not m["archived"] and m["schema"] == "v2":
+            return f.stem
+    return None
+
+
 def _deny(status: int, code: str, message: str):
     resp = jsonify({"error": message, "code": code})
     resp.status_code = status
     return resp
 
 
-def install(app: Flask) -> None:
-    """Attach the run access gate to ``app`` (runs after the authentication gate)."""
+def gate() -> Optional[Any]:
+    """Data-scope check of the middleware (:mod:`server.middleware`) for ``/api/runs/<id>/...`` and ``/api/v2/reviews/<id>/...``.
 
-    @app.before_request
-    def _run_gate():
-        m_ = RUN_PATH.match(request.path) or V2_PATH.match(request.path)
-        if not m_:
-            return None
-        legacy = request.path.startswith("/api/runs/")
-        rid, rest = m_.group(1), (m_.group(2) or "")
-        m = meta(rid)
-        if m is None:
-            return None  # unknown run: the route answers 404 itself
-        if legacy and m["schema"] == "v2" and not (request.method == "DELETE" and rest == ""):
-            return _deny(404, "v2_review", "This review opens through /api/v2/reviews.")
-        p = principal()
-        if not can_access(m, p):
-            if p is None:
-                return _deny(401, "auth_required", "Please sign in to open this analysis.")
-            return _deny(404, "not_found", "That item was not found. It may have been removed.")
-        if request.method in auth.MUTATING and is_readonly(m) and not (request.method == "POST" and rest == "clone") and legacy:
-            return _deny(403, "read_only", READ_ONLY_MESSAGE)
+    Returns:
+        None to let the request through, or a JSON error response: 401 for an anonymous caller on a private run, 404 for a
+        run the caller may not open (its existence is not revealed), 403 ``read_only`` for a change to the showcase.
+    """
+    m_ = RUN_PATH.match(request.path) or V2_PATH.match(request.path)
+    if not m_:
         return None
+    legacy = request.path.startswith("/api/runs/")
+    rid, rest = m_.group(1), (m_.group(2) or "")
+    m = meta(rid)
+    if m is None:
+        return None  # unknown run: the route answers 404 itself
+    if legacy and m["schema"] == "v2" and not (request.method == "DELETE" and rest == ""):
+        return _deny(404, "v2_review", "This review opens through /api/v2/reviews.")
+    p = principal()
+    if not can_access(m, p):
+        if p is None:
+            return _deny(401, "auth_required", "Please sign in to open this analysis.")
+        return _deny(404, "not_found", "That item was not found. It may have been removed.")
+    if request.method in auth.MUTATING and is_readonly(m) and not (request.method == "POST" and rest == "clone") and legacy:
+        return _deny(403, "read_only", READ_ONLY_MESSAGE)
+    return None

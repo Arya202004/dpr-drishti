@@ -33,7 +33,7 @@ import datetime as _dt
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
-from . import dataset, fmt, roles, severity, sourceref, trail
+from . import dataset, fmt, grading, roles, severity, sourceref, trail
 from .roles import PermissionDenied
 
 #: Engine checks that report coverage (pages that could not be read), not defects (SEVERITY_FRAMEWORK 2.7).
@@ -154,7 +154,7 @@ def adapt(run: Dict[str, Any]) -> Dict[str, Any]:
                     "basis": "Rule-based check",
                     "why": f.get("severity_reason", ""),
                     "stage": "Appraisal",
-                    "rules": "Grading rules: draft, not NHAI policy.",
+                    **grading.grade_extras(run.get("project") or {}, f),
                 },
                 "requirement": f.get("requirement") or {},
                 "action": f.get("action", ""),
@@ -1029,13 +1029,11 @@ def archive(run: Dict[str, Any], actor: Actor, owner: bool) -> Dict[str, Any]:
 # --------------------------------------------------------------------------------------------------- inbox
 
 
-def _row(run: Dict[str, Any], actor: Optional[Actor]) -> Dict[str, Any]:
+def row_static(run: Dict[str, Any]) -> Dict[str, Any]:
+    """The inbox-row fields that depend on the review only (not on the caller, not on the clock); cacheable per version."""
     v = adapt(run)
-    pos = position(run, actor)
     obs = observations(run)
     c = counts(run, obs)
-    nxt = "You" if pos["with_you"] else ("Consultant" if pos["status"] == "returned_to_consultant" else ("-" if pos["status"] == "closed" else pos["holder_title"]))
-    certs = pos["certificates"]
     sent_by = None
     lm = (run.get("workflow") or {}).get("last_move")
     if lm:
@@ -1048,7 +1046,32 @@ def _row(run: Dict[str, Any], actor: Optional[Actor]) -> Dict[str, Any]:
         "full_title": v.get("title"),
         "nh": (v.get("project") or {}).get("nh", ""),
         "stage_label": v.get("stage_label"),
+        "stage": v.get("stage"),
         "revision": v.get("revision"),
+        "observations": c["observations"],
+        "to_decide": c["to_decide"],
+        "critical_to_decide": c["critical_to_decide"],
+        "sent_by": sent_by,
+        "sample_copy": bool(run.get("sample_copy")),
+        "showcase": bool(run.get("showcase") or run.get("pinned")),
+        "schema": v.get("schema"),
+    }
+
+
+def row(run: Dict[str, Any], actor: Optional[Actor], static: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """One inbox row: the review's static fields plus where it is for ``actor`` (window, holder, next move).
+
+    Args:
+        run: The review, or its slim form (``id``, ``workflow``, ``approval``, ``archived``, ``created``, ``stage``,
+            ``draft_final``, ``sample_copy``, ``owner_key``): only those keys are read here.
+        actor: The caller (None for an anonymous reader).
+        static: Result of :func:`row_static` when the caller has it cached.
+    """
+    s = static or row_static(run)
+    pos = position(run, actor)
+    nxt = "You" if pos["with_you"] else ("Consultant" if pos["status"] == "returned_to_consultant" else ("-" if pos["status"] == "closed" else pos["holder_title"]))
+    return {
+        **s,
         "received": pos["received"],
         "received_utc": pos["received_utc"],
         "since": pos["since"],
@@ -1063,16 +1086,21 @@ def _row(run: Dict[str, Any], actor: Optional[Actor]) -> Dict[str, Any]:
         "status": pos["status"],
         "with_you": pos["with_you"],
         "next_move": nxt,
-        "observations": c["observations"],
-        "to_decide": c["to_decide"],
-        "critical_to_decide": c["critical_to_decide"],
-        "certificates": sorted(certs),
-        "sent_by": sent_by,
+        "certificates": sorted(pos["certificates"]),
         "opened": pos["opened"],
-        "sample_copy": bool(run.get("sample_copy")),
-        "showcase": bool(run.get("showcase") or run.get("pinned")),
-        "schema": v.get("schema"),
     }
+
+
+def bucket(run: Dict[str, Any], r: Dict[str, Any], actor: Optional[Actor]) -> Optional[str]:
+    """Which inbox view a row belongs to for ``actor``: ``closed``, ``inbox``, ``sent`` or None (visible only under All)."""
+    if r["status"] == "closed":
+        return "closed"
+    if r["with_you"]:
+        return "inbox"
+    lm = (run.get("workflow") or {}).get("last_move") or {}
+    if actor and lm.get("by_key") == actor.key and lm.get("by_role") == actor.role_id:
+        return "sent"
+    return None
 
 
 def inbox(runs: List[Dict[str, Any]], actor: Optional[Actor], view_name: str = "inbox") -> Dict[str, Any]:
@@ -1082,22 +1110,17 @@ def inbox(runs: List[Dict[str, Any]], actor: Optional[Actor], view_name: str = "
     Sent: the caller made the last movement and the review is still open. Closed: no further move expected.
     All: every review the caller can open. Tiles count rows of the Inbox table and carry the filter they apply.
     """
-    rows, buckets = [], {"inbox": [], "sent": [], "closed": [], "all": []}
+    buckets: Dict[str, List[Dict[str, Any]]] = {"inbox": [], "sent": [], "closed": [], "all": []}
     for r in runs:
         if r.get("archived") or r.get("showcase") or r.get("pinned"):
             continue  # the pinned showcase is opened by link only; officers' lists hold real work (AUDIT problem 10)
-        row = _row(r, actor)
-        rows.append(row)
-        buckets["all"].append(row)
-        if row["status"] == "closed":
-            buckets["closed"].append(row)
-            continue
-        lm = (r.get("workflow") or {}).get("last_move") or {}
-        if row["with_you"]:
-            buckets["inbox"].append(row)
-        elif actor and lm.get("by_key") == actor.key and lm.get("by_role") == actor.role_id:
-            row["can_pull_back"] = not row["opened"]
-            buckets["sent"].append(row)
+        rw = row(r, actor)
+        buckets["all"].append(rw)
+        b = bucket(r, rw, actor)
+        if b:
+            if b == "sent":
+                rw["can_pull_back"] = not rw["opened"]
+            buckets[b].append(rw)
     if view_name not in buckets:
         view_name = "inbox"
     items = sorted(buckets[view_name], key=lambda x: (x["due_utc"] or "9999", x["title"] or ""))

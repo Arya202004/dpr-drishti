@@ -98,9 +98,10 @@ def test_header_identity_works_only_with_the_flag(client, monkeypatch):
 
 
 def test_reads_stay_open_for_evaluators(client):
-    assert client.get("/api/history?kind=dpr").status_code == 200
-    assert client.get("/api/system/status").status_code == 200
-    assert client.get("/api/runs").status_code == 200
+    h = login(client)
+    assert client.get("/api/history?kind=dpr", headers=h).status_code == 200
+    assert client.get("/api/system/status", headers=h).status_code == 200
+    assert client.get("/api/runs", headers=h).status_code == 200
 
 
 def test_expired_token_is_rejected(client, rid):
@@ -339,14 +340,16 @@ def test_same_name_uploads_never_collide():
 
 def test_page_width_is_clamped_and_bad_bodies_rejected(client, rid):
     docid = client.get(f"/api/runs/{rid}", headers=login(client)).json["docs"][0]["id"]
-    r = client.post("/api/page", json={"docid": docid, "page": 1, "width": 100000})
+    r = client.post("/api/page", headers=login(client), json={"docid": docid, "page": 1, "width": 100000})
     assert r.status_code == 200 and r.data[:4] == b"\x89PNG"
     from PIL import Image
 
     assert Image.open(io.BytesIO(r.data)).width <= 1800
-    assert client.post("/api/page", json={"docid": docid, "page": "x"}).status_code == 400
-    assert client.post("/api/page", json={"docid": docid, "page": -1}).status_code == 400
-    assert client.post("/api/page", data="[1]", content_type="application/json").status_code == 400
+    h = login(client)
+    assert client.post("/api/page", headers=h, json={"docid": docid, "page": "x"}).status_code == 400
+    assert client.post("/api/page", headers=h, json={"docid": docid, "page": -1}).status_code == 400
+    assert client.post("/api/page", headers=h, data="[1]", content_type="application/json").status_code == 400
+    assert client.post("/api/page", json={"docid": docid, "page": 1}).status_code == 401
 
 
 def test_csv_export_exists_and_neutralises_formulas(client, rid):
@@ -380,7 +383,7 @@ def test_images_are_never_sent_unless_enabled(monkeypatch):
 
 
 def test_status_reports_ai_economy_and_privacy(client):
-    s = client.get("/api/system/status").json
+    s = client.get("/api/system/status", headers=login(client)).json
     assert s["ai"]["calls_per_run"] == config.AI_CALLS_PER_RUN == 12
     assert {"remaining", "analyses_left_estimate", "send_images"} <= set(s["ai"])
     assert s["privacy"]["send_images"] is False and s["privacy"]["sent_to_gemini"]

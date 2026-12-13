@@ -74,16 +74,17 @@ def test_owner_reads_decides_and_deletes(client, me):
 
 def test_lists_show_own_runs_to_the_owner_only(client, anon_client, me, other, mine):
     ids = lambda r: {x["id"] for x in r.json}
-    assert mine not in ids(anon_client.get("/api/runs"))
+    assert anon_client.get("/api/runs").status_code == 401
     assert mine in ids(client.get("/api/runs", headers=me)) and mine not in ids(client.get("/api/runs", headers=other))
     hist = lambda h: {i["id"] for i in client.get("/api/history?kind=all&limit=100", headers=h).json["items"]}
-    assert mine not in hist({}) and mine not in hist(other)
+    assert client.get("/api/history?kind=all", headers={"Authorization": "Bearer x"}).status_code == 401 and mine not in hist(other)
     assert mine in hist(me)
 
 
 def test_dashboard_and_notifications_do_not_leak_other_visitors_runs(client, anon_client, me, other, mine):
     shown = lambda h: {r["id"] for r in client.get("/api/dashboard", headers=h).json["runs"]}
-    assert mine in shown(me) and mine not in shown(other) and mine not in shown({})
+    assert mine in shown(me) and mine not in shown(other)
+    assert anon_client.get("/api/dashboard").status_code == 401
     texts = lambda h: " ".join(n["text"] for n in client.get("/api/notifications", headers=h).json["items"])
     assert "Demo DPR" in texts(me)  # the verdict note for the owner
     assert "Demo DPR" not in texts(other)  # a role-mate does not receive it
@@ -215,7 +216,7 @@ def test_security_headers_on_pages_and_api(client, anon_client):
 
 
 def test_status_exposes_allowed_upload_types_and_they_match_the_server(client, me, tmp_path):
-    lim = client.get("/api/system/status").json["limits"]
+    lim = client.get("/api/system/status", headers=me).json["limits"]
     assert lim["allowed_types"]["dpr"] == ["pdf", "docx", "xlsx"]
     assert "pptx" not in lim["allowed_types"]["dpr"] and "csv" in lim["allowed_types"]["schedules"]
     import io
@@ -227,8 +228,8 @@ def test_status_exposes_allowed_upload_types_and_they_match_the_server(client, m
     assert r.status_code == 400 and "not accepted" in r.json["error"]
 
 
-def test_privacy_statement_is_exact_and_marks_ai_optional(client):
-    p = client.get("/api/system/status").json["privacy"]
+def test_privacy_statement_is_exact_and_marks_ai_optional(client, me):
+    p = client.get("/api/system/status", headers=me).json["privacy"]
     assert p["ai_optional"] is True and p["send_images"] is False
     text = " ".join(p["sent_to_gemini"] + p["not_sent"] + [p["note"]]).lower()
     assert "text excerpts" in text and "nothing at all is sent" in text and "ai_send_images=1" in text

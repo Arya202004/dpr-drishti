@@ -242,3 +242,132 @@ JSON responses of `/api/v2` carry an ETag (`If-None-Match` -> `304`, `Cache-Cont
 Legacy changes: `DELETE /api/runs/<id>` now **archives** (owner only, before any forward; logged). Dismissal on
 `PATCH /api/runs/<id>/findings/<fid>` and `/findings/bulk` needs `reason_code` (DIS-01..06) and a note for every grade.
 Decisions and approval actions are refused (403 / 400 `wrong_role`) for roles the matrix does not allow.
+
+
+## Desks and submissions (`server/middleware.py`, `server/desks/`, `server/api/desks.py`, `server/api/submissions.py`, `server/api/exports.py`)
+
+Contract for the role desks, the submission flow, print and export, the evaluator route, Standards, Help and Administration.
+All routes below sit behind the request middleware.
+
+### Request middleware (every `/api/*` route, legacy `/api/runs` included)
+
+One `before_request` layer (`server/middleware.py`) runs in a fixed order: **request id** -> **rate limit** -> **identity** (signed token, or
+`X-Officer` under `DRISHTI_ALLOW_HEADER_AUTH=1`) -> **role** (the evaluator's "act as" role when set) -> **route policy** (see below) ->
+**permission matrix** (`server/roles.py`) -> **data scope** (`server/access.py`: owner, routed officer, read-only showcase).
+
+- **Deny by default.** Every route must be declared in the policy table (`middleware.POLICY`). A route that exists but is not declared answers
+  `403 {code:"route_not_declared"}`; a path that does not exist answers `404 {code:"not_found"}`. A test fails when a new route has no policy.
+- **Public allow-list** (the only routes without sign-in): `GET /api/health`, `POST /api/login`, `POST /api/logout`, `GET /api/officers`, `GET /api/v2/roles`,
+  and the static interface files. Everything else answers `401 auth_required` without a token (`tests/test_middleware.py` generates this check from `app.url_map`).
+  `POST /api/page` and `POST /api/page/view` (page images) keep their paths: they are signed in, widths snap to 600/900/1200/1800, renders are cached and limited to 240 a minute per token.
+- **Policy kinds**: `public` (no sign-in), `signed_in`, `action:<name>` (the role must hold that action in the matrix; the finer level and
+  scope checks stay in `server/reviews.py`), `evaluator`, `admin`.
+- **Request id**: every response carries `X-Request-Id` (a client-sent `X-Request-Id` of 8-64 safe characters is kept, else one is minted).
+- **Error shape** (all errors, no exception): `{"error": "<plain sentence>", "code": "<machine code>", "request_id": "<id>"}`; `blockers[]` is added by a blocked movement.
+- **Audit**: every mutating request and every denial (401, 403, `route_not_declared`) appends one signed line to the access log
+  (`store/audit/access.jsonl`: `{seq, ts, request_id, method, route, status, outcome: ok|denied|failed, role_id, subject, review_id, reason_code}`, HMAC-chained like the review record).
+  A mutation that changes a review also appends its event to that review's record (`server/trail.py`), whose `extra.request_id` carries the same id.
+  Administrator export: `GET /api/v2/admin/trail/export`.
+
+### `GET /api/v2/me/desk`  (signed in; any role)
+
+The role's home: inbox with counts that filter the table, the role's tiles, columns and insights. One payload per role; it contains only what that role needs.
+
+Query (all optional): `view` = `inbox` (default) | `sent` | `closed` | `all`; `tile` = a tile id from `tiles[].id` (the table then lists exactly the rows the tile counts);
+`stage`; `nh`; `domain` (DPR Cell domain expert only: `pavement`, `structures`, `traffic`, `cost`, `land_environment`; default from the role).
+
+```json
+{
+  "request": {"view": "inbox", "tile": null, "stage": null, "nh": null, "domain": null},
+  "as_of": "13 Dec 2026, 14:05 IST",
+  "role": {"id": "piu-pd", "title": "Project Director", "level": 1, "level_label": "Level 1 - PIU scrutiny", "...": "same as GET /api/v2/me .role"},
+  "desk": {
+    "id": "pd", "copy_id": "B2.1", "title": "Reviews",
+    "question": "Which submission must I accept or return, and by which date?",
+    "who": "Scrutinises deliverables, certifies the 5% test check, forwards the file to the Regional Office (RFP 2017, page 125).",
+    "primary_action": {"id": "record_receipt", "label": "Record receipt of a submission", "path": "/reviews/new"},
+    "who_basis": "RFP 2017, page 125", "note_id": null, "domains": null
+  },
+  "counts": {"inbox": 3, "sent": 2, "closed": 14, "all": 19},
+  "filters": {"stages": ["DPR"], "nhs": ["NH-753B"]},
+  "tiles": [{"id": "with_you", "label": "With you", "value": 3, "scope": "reviews at Level 1 with you", "as_of": "13 Dec 2026, 14:05 IST",
+             "filter": {"tile": "with_you"}, "copy_id": "INB-PD-02"}],
+  "columns": [{"id": "INB-PD-06", "key": "to_decide", "label": "Observations to decide"}],
+  "table": {"caption_n": 3, "view": "inbox", "items": [{"id": "...", "title": "...", "due": "9 Jan 2027", "days_left": 27, "next_move": "You",
+            "cells": {"to_decide": {"to_decide": 29, "total": 41}, "critical_to_decide": 2, "certificates": {"n": 0, "of": 2}}}]},
+  "insights": [{
+    "key": "critical_undecided", "label": "Critical observations without a decision", "value": 2, "unit": "observations",
+    "text": "2 Critical observations in 1 review have no decision; forwarding is blocked until each has one.",
+    "review_ids": ["..."], "observation_ids": ["RS-04"],
+    "source": {"definition": "Observations whose grade for gating is Critical and whose status at your level is To decide.",
+               "data": ["review record", "observations"], "basis": "", "status": "computed"},
+    "link": {"screen": "observations", "params": {"status": "to_decide", "grade": "Critical"}}
+  }],
+  "empty": null,
+  "evaluator": null
+}
+```
+
+- `desk.id` is one of `pd, piu_officer, ro, joint_advisor, domain_expert, dpr_cell, technical_division, peer_review, road_safety, appraisal, chairman, admin`
+  (an evaluator receives the desk of the role chosen in "Act as"). `desk.copy_id` is the COPY_DECK section (B2.1 .. B2.13).
+- Every tile `value` equals `table.caption_n` when that tile is requested (`?tile=<id>`); `counts` always count the unfiltered views.
+- `insights[]`: a labelled, sourced, computed statement; an insight is returned only when its list is non-empty, so there are no zero-count decoration statements.
+  `source.status` is `computed` (counted from this review's record), `verified` (the rule is a verified circular clause, `basis` names it) or `interpreted`
+  (Drishti's reading, e.g. the cost-band authority of PC 18.21/2017 and the volume-to-expert map; shown labelled "Interpreted by Drishti").
+- `desk.who_basis` is the circular and page behind `desk.who`; `desk.note_id` is `INB-MEM-06` for committee members who are not the chair (else null); `desk.domains` lists `[{id, label}]` for the DPR Cell domain expert only.
+- `empty` is `{id: "EMP-01"|"EMP-02"|"EMP-03"|"EMP-04"|"INB-CHR-02"}` when the table is empty, else null.
+- `evaluator` (evaluator mode only) = `{act_as, sample_id, level, flow: [{level, label, state: "done"|"current"|"next"}]}`.
+- Derived insights are cached per review version and role; the response has a weak ETag per role (`304` on repeat), `Vary: Accept-Encoding, Authorization`.
+- Roles: 400 `bad_request` for an unknown `view`/`tile`/`domain`; 401 `auth_required`.
+
+### Submissions (`POST /api/v2/submissions` and helpers)
+
+Only a role holding `record_receipt` (the Project Director) may record receipt (403 `forbidden` otherwise).
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/v2/submissions/options` | `{stages[{id, label, windows{draft, final}}], document_roles[{id, label, category}], max_files, window_basis}` for the receipt form (UPL-03, UPL-04, UPL-11). |
+| GET | `/api/v2/submissions/window?stage=&draft_final=&received=YYYY-MM-DD` | `{days, due, due_utc, basis}` for the "Review window" line (UPL-07). 400 `bad_request` for an unknown stage, `bad_date` for a date in the future. |
+| POST | `/api/v2/submissions` | multipart: `nh`, `section`, `stage`, `draft_final` (`draft`\|`final`), `revision`, `received` (YYYY-MM-DD), `efile_no?`, `files` (1..n), `roles` (one per file, same order; ids from `document_roles`). Returns `202 {submission_id, job, window{days, due, basis}, documents[{name, role, status}], ai{enabled, allowance_left}}`. |
+| GET | `/api/v2/submissions/<submission_id>/progress` | Check progress page (B14.2). |
+
+`POST` errors: 400 `dpr_required` (no "DPR main report"), `bad_file` (type or content), `bad_stage`, `bad_date`, `too_many_files`; 413 `too_large`; 429 `rate_limited`.
+
+Progress response:
+
+```json
+{"state": "queued|running|done|failed", "stage": {"n": 4, "of": 6, "id": "checks", "label": "Running checks"},
+ "stages": [{"n": 1, "id": "read", "label": "Reading documents", "state": "done|current|todo"}],
+ "document": "Schedule B", "page": 31, "pages": 61, "eta_min": 4, "queue_pos": 0, "pct": 0.62,
+ "review_id": null, "error": null, "partial": [{"name": "...", "reason": "..."}],
+ "leave_note": true, "ai": {"used": false, "calls": 0}}
+```
+
+`review_id` is set when `state` is `done`; the review is then in the Project Director's Inbox. The review is in the v2 shape of `GET /api/v2/reviews/<id>`:
+observations are separated from `not_checked` rows, every grade carries `grade.basis` = `"Rule-based check"`, `grade.provisional_basis: true` ("Provisional" appears only in Why-this-grade, Help and the print footer, Q-08),
+and, where the project's civil cost is found in the DPR, `grade.materiality` is a sentence giving 1 percent of civil cost, with `grade.materiality_cr` (number, Rs crore) and `grade.delta_tier` (`Trivial|Small|Material|Gross`, when an amount in doubt is known) (`server/grading.py`, SEVERITY_FRAMEWORK 2.3). Gemini is used only for these uploaded documents,
+inside the caller's daily allowance (`AI_CALLS_PER_TOKEN_DAY`, `AI_CALLS_PER_RUN`); the showcase is never sent to the model.
+
+### Print and export (read only; the interface records the event with `POST /api/v2/reviews/<rid>/exports`)
+
+| Method | Path | Returns |
+|---|---|---|
+| GET | `/api/v2/reviews/<rid>/print/<artefact>` | `text/html`, A4 print CSS. `artefact` = `decision-note` (A4 portrait, `?action=` as the Decision page), `decision-record` (A4 portrait, sections 1-8 of PRT-19), `review-summary` (A4 portrait: counts, facts with sources, coverage), `observation-list` (A4 landscape; `?grade=&status=` filters, recorded in the header). Header lines 1-4 and footer (page x of y, grading note, record check) per COPY_DECK PRT-10 .. PRT-17; the footer carries "Provisional" wording. 404 `not_found` for another artefact. |
+| GET | `/api/v2/reviews/<rid>/export/observations.xlsx` | Observation list workbook (sheets `Observations`, `About`; every row has Document and Page). |
+| GET | `/api/v2/reviews/<rid>/export/register.xlsx` | Register workbook (sheets `Counts`, `Structures`, `About`; one source column per document). |
+| GET | `/api/v2/reviews/<rid>/export/corridor.kmz` | KMZ of structures and observations that have a source (an item without a source or a position is left out; the count left out is in `doc.kml` description). |
+
+Needs the `export` permission. Binary responses have `Cache-Control: private, no-store` and a `Content-Disposition` file name `<nh>-<artefact>.<ext>`.
+
+### Evaluator route and Standards, Help, Administration
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/api/v2/evaluator/route` | Evaluator only (403 otherwise). `{title_id, steps[{n, level, level_label, role_id, role_title, screen, tab, label}], total, current_level, current_step, sample_id}`. `screen` is `desk`\|`review`\|`decision`; `tab` the review tab; `label` is built from the level and role titles and the role's primary action (no purpose text). `current_step` = the first step at the file's current level. |
+| GET | `/api/v2/standards` | `{summary{rules, rule_documents, documents, in_use, held, not_available}, version_gates[{id, rule_id, title, applies_from, status: "announced"\|"in_force", basis, held_edition, note}], items[{id, title, issuer, edition, status: "in_use"\|"held"\|"not_available", class, rules_used, note}], statuses[]}`. Query `status=` filters; `q=` searches the title. |
+| GET | `/api/v2/standards/<id>` | One document with its rules `[{rule_id, clause, page, parameter, text, type}]`; 404 `not_found`. |
+| GET | `/api/v2/help` | `{topics[{id, copy_id}], ai{state}, version, materiality{pct, civil_cost_cr, materiality_cr, source}, grades[{grade, definition, example{review_id, observation_id}|null}], limits[{id}]}` (words stay in the copy deck; this carries ids and computed values). |
+| GET | `/api/v2/help/<topic>` | One topic's ids and values; 404 `not_found`. |
+| GET | `/api/v2/admin/roles` | Administrator only. `{roles[], matrix[], read_only: true}`. |
+| GET | `/api/v2/admin/status` | Administrator only. `{ai{...}, jobs{...}, reviews_kept, store{...}, record_check{reviews, checked_at_utc, checked_at, altered[{review_id, broken_at}]}}` (ADM-07, ADM-08). |
+| GET | `/api/v2/admin/trail/export?fmt=jsonl\|csv&scope=access\|reviews` | Administrator only. The access log (default) or every review's record; the export itself is logged. |

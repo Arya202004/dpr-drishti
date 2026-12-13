@@ -47,24 +47,18 @@ POST     /api/v2/sample/reset                                  evaluator: archiv
 from __future__ import annotations
 
 import functools
-import gzip
-import hashlib
-import json
-import re
 import threading
 from typing import Any, Dict, List, Optional
 
 from flask import Blueprint, Response, abort, jsonify, make_response, request
 from flask.typing import ResponseReturnValue
 
-from .. import access, clone, config, lens, pagecache, reviews, roles, severity, trail
+from .. import access, clone, config, httpcache, lens, pagecache, reviews, roles, severity, trail
 from ..roles import PermissionDenied
 from .state import current_actor, current_officer, load_run, run_lock, save_run
 
 bp = Blueprint("reviews_v2", __name__)
 _SAMPLE_LOCK = threading.Lock()
-#: Smallest JSON body worth compressing (bytes); smaller bodies gain nothing from gzip.
-GZIP_MIN = 1024
 #: Widths the page image route renders (pixels); a requested width is snapped up to the next one, so a page has at
 #: most four renders whatever the callers ask for (M6).
 PAGE_WIDTHS = (600, 900, 1200, 1800)
@@ -75,49 +69,7 @@ PAGE_MAX_AGE = 3600
 PAGE_MAX_HL = 20
 
 
-#: Parts of a JSON body that change on every request without the data changing (the record check's own clock).
-_VOLATILE = re.compile(rb'"checked_at(?:_utc)?":"[^"]*"')
-_VARY = "Accept-Encoding, Authorization"
-
-
-def etag_of(body: bytes) -> str:
-    """Weak ETag value of a JSON body: a hash of the body without its volatile timestamps (M1).
-
-    The same value is sent for the identity and the gzip representation (a weak validator), and the body already
-    carries the caller's role, lens and permissions, so the value differs between roles.
-    """
-    return hashlib.sha1(_VOLATILE.sub(b"", body)).hexdigest()[:24]
-
-
-@bp.after_request
-def _compress(r: Response) -> Response:
-    """Add a weak ETag to JSON GET responses (304 when unchanged) and gzip JSON bodies the client accepts.
-
-    The review bundle is about 0.4 MB of JSON; compressed it is about a fifth of that, and an unchanged bundle is
-    not sent again. ``Cache-Control: no-cache`` makes the browser revalidate every time, so a decision is never
-    hidden behind a stale copy; ``Vary`` (on every JSON response, 304 included) keeps shared caches from mixing
-    encodings or callers.
-    """
-    if r.mimetype != "application/json" or r.direct_passthrough:
-        return r
-    r.headers["Vary"] = _VARY
-    if r.status_code != 200:
-        return r
-    if request.method == "GET":
-        tag = etag_of(r.get_data())
-        r.set_etag(tag, weak=True)
-        r.headers["Cache-Control"] = "private, no-cache"
-        if request.if_none_match.contains_weak(tag):
-            r.status_code = 304
-            r.set_data(b"")
-            r.headers.pop("Content-Length", None)
-            return r
-    if "gzip" in (request.headers.get("Accept-Encoding") or "") and not r.headers.get("Content-Encoding"):
-        body = r.get_data()
-        if len(body) >= GZIP_MIN:
-            r.set_data(gzip.compress(body, compresslevel=5))
-            r.headers["Content-Encoding"] = "gzip"
-    return r
+bp.after_request(httpcache.finalize_json)
 
 
 def _body() -> Dict[str, Any]:
@@ -189,7 +141,7 @@ def v2_me() -> ResponseReturnValue:
             "level": r["level"],
             "evaluator": actor.evaluator,
             "act_as": actor.role_id if actor.evaluator else None,
-            "sample_id": _sample_id(actor.key) if actor.evaluator else None,
+            "sample_id": access.sample_id(actor.key) if actor.evaluator else None,
         }
     )
 
@@ -536,23 +488,12 @@ def v2_page(rid: str, doc_id: str, page: int) -> ResponseReturnValue:
 # --------------------------------------------------------------------------------------------------- evaluator sample
 
 
-def _sample_id(key: Optional[str]) -> Optional[str]:
-    """Id of the evaluator's live (not archived) copy of the sample, or None."""
-    if not key:
-        return None
-    for f in sorted((config.STORE / "runs").glob("*.json"), key=lambda p: -p.stat().st_mtime):
-        m = access.meta(f.stem)
-        if m and m["sample_copy"] and m["owner_key"] == key and not m["archived"] and m["schema"] == "v2":
-            return f.stem
-    return None
-
-
 def ensure_sample(actor) -> Dict[str, Any]:
     """Create the evaluator's own copy of the NH-753B sample once (Q-17). Returns ``{review_id, created}``."""
     from .. import showcase
 
     with _SAMPLE_LOCK:
-        rid = _sample_id(actor.key)
+        rid = access.sample_id(actor.key)
         if rid:
             return {"review_id": rid, "created": False}
         src = showcase.source()
@@ -582,7 +523,7 @@ def v2_sample_reset() -> ResponseReturnValue:
     actor = current_actor()
     if not actor or not actor.evaluator:
         return {"error": "The sample review is available in evaluator mode only.", "code": "forbidden"}, 403
-    old = _sample_id(actor.key)
+    old = access.sample_id(actor.key)
     if old:
         with run_lock(old):
             run = load_run(old)

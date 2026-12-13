@@ -22,6 +22,8 @@ def register_blueprints(app: Flask) -> None:
         approval,
         corridor,
         demo,
+        desks,
+        exports,
         history,
         insights,
         library,
@@ -31,6 +33,7 @@ def register_blueprints(app: Flask) -> None:
         runs,
         reviews,
         structures,
+        submissions,
         support,
         system,
         verify,
@@ -42,6 +45,8 @@ def register_blueprints(app: Flask) -> None:
         officers,
         verify,
         demo,
+        desks,
+        exports,
         runs,
         reviews,
         support,
@@ -52,6 +57,7 @@ def register_blueprints(app: Flask) -> None:
         insights,
         alignment,
         structures,
+        submissions,
         corridor,
     ):
         app.register_blueprint(mod.bp)

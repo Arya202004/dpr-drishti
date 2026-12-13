@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DPR Drishti - {{ name }}</title>
+<style>
+@page {
+  size: A4 {{ orientation }};
+  margin: 24mm 14mm 20mm 14mm;
+  @bottom-left { content: "Page " counter(page) " of " counter(pages); font: 8pt Arial, sans-serif; }
+  @bottom-center { content: "{{ footer|safe }}"; font: 7pt Arial, sans-serif; width: 60%; }
+  @bottom-right { content: "{{ check|safe }}"; font: 7pt Arial, sans-serif; width: 28%; }
+}
+* { box-sizing: border-box; }
+body { font: 10pt/1.35 Arial, Helvetica, sans-serif; color: #000; margin: 0; }
+header.doc { border-bottom: 1px solid #000; margin-bottom: 8px; padding-bottom: 4px; }
+header.doc p { margin: 0 0 2px; }
+header.doc .l1 { font-size: 13pt; font-weight: bold; }
+.screen-footer { margin-top: 14px; border-top: 1px solid #000; padding-top: 4px; font-size: 8pt; }
+.screen-footer span { display: block; }
+@media print { .screen-footer { display: none; } }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #444; padding: 3px 5px; vertical-align: top; text-align: left; }
+th { background: #eee; }
+thead { display: table-header-group; }
+tr { page-break-inside: avoid; }
+h2 { font-size: 11pt; margin: 12px 0 4px; }
+.wm { position: fixed; top: 40%; left: 10%; font: bold 48pt Arial, sans-serif; color: rgba(0, 0, 0, 0.12); transform: rotate(-25deg); }
+.note { white-space: pre-wrap; border: 1px solid #444; padding: 8px; }
+</style>
+</head>
+<body>
+{% if watermark %}<div class="wm">{{ watermark }}</div>{% endif %}
+<header class="doc">
+  <p class="l1">DPR Drishti - {{ name }}</p>
+  <p class="l2">{{ line2 }}</p>
+  <p class="l3">{{ line3 }}</p>
+  {% if line4 %}<p class="l4">{{ line4 }}</p>{% endif %}
+</header>
+<main>
+{% if artefact == "observation-list" %}
+  <table>
+    <thead><tr><th>No.</th><th>Grade</th><th>Observation</th><th>Design chainage</th><th>Source</th><th>Decision by level</th><th>Officer remark</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr><td>{{ r.no }}</td><td>{{ r.grade }}</td><td>{{ r.title }}</td><td>{{ r.chainage }}</td><td>{{ r.sources }}</td><td>{{ r.decisions }}</td><td>{{ r.remark }}</td></tr>
+    {% else %}
+      <tr><td colspan="7">No observation matches the filters.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+{% elif artefact == "decision-note" %}
+  <p>{{ note.meta }}</p>
+  <div class="note">{{ note.text }}</div>
+{% elif artefact == "review-summary" %}
+  <h2>Position</h2>
+  <p>{{ position.level }}.{% if position.project %} {{ position.project }}.{% endif %} {{ plural(total, "observation") }}.</p>
+  <h2>Observations by grade and decision</h2>
+  {% include "_grade_table.html" %}
+  <h2>Facts found, with their sources</h2>
+  <table><thead><tr><th>Fact</th><th>Value</th><th>Source</th></tr></thead><tbody>
+  {% for f in facts %}<tr><td>{{ f.label }}</td><td>{{ f.value }}</td><td>{{ f.source }}</td></tr>{% else %}<tr><td colspan="3">No facts were extracted.</td></tr>{% endfor %}
+  </tbody></table>
+  <h2>Coverage</h2>
+  <p>{{ plural(coverage.documents|length, "document") }} read: {{ coverage.documents|join("; ") }}.</p>
+  <p>{{ plural(coverage.checked_and_ok, "check") }} passed. {{ plural(coverage.not_checked|length, "check") }} could not be run{% if coverage.not_checked %}: {{ coverage.not_checked|join("; ") }}{% endif %}.</p>
+{% elif artefact == "decision-record" %}
+  <h2>1 {{ sections[0] }}</h2><p>{{ decided }}</p>
+  <h2>2 {{ sections[1] }}</h2>{% for s in who_when %}<p>{{ s }}</p>{% else %}<p>No decision is recorded yet.</p>{% endfor %}
+  <h2>3 {{ sections[2] }}</h2>{% for c in conditions %}<p>{{ loop.index }}. {{ c.text if c is mapping else c }}</p>{% else %}<p>No conditions are recorded.</p>{% endfor %}
+  <h2>4 {{ sections[3] }}</h2>{% for c in blocking %}<p>{{ loop.index }}. {{ c.text if c is mapping else c }}</p>{% else %}<p>None.</p>{% endfor %}
+  <h2>5 {{ sections[4] }}</h2>
+  {% include "_grade_table.html" %}
+  <h2>6 {{ sections[5] }}</h2>
+  {% for c in certificates %}<p>{{ c.label }} - recorded {{ c.on }}{% if c.by %} by {{ c.by }}{% endif %}.</p>{% else %}<p>No certificate is recorded.</p>{% endfor %}
+  <h2>7 {{ sections[6] }}</h2><p>{{ check }}</p>
+  <h2>8 {{ sections[7] }}</h2>{% for m in movements %}<p>{{ m }}</p>{% endfor %}
+{% endif %}
+</main>
+<div class="screen-footer"><span>{{ footer }}</span><span>{{ check }}</span></div>
+</body>
+</html>

@@ -26,6 +26,8 @@ Environment variables
 ``UPLOAD_MB_PER_TOKEN_DAY``  Megabytes one visitor may upload in a day (default 600).
 ``STORE_MAX_MB``         Disk budget for the store; oldest unpinned data is pruned beyond it.
 ``KEEP_RUNS``            Recent runs kept by the retention policy (pinned runs are always kept).
+``SAMPLE_COPIES_PER_VISITOR``  Sample copies (evaluator and per-level views) one visitor may hold; older ones are removed.
+``SAMPLE_COPIES_KEPT``   Sample copies kept on the whole server; ``SAMPLE_TTL_HOURS`` removes idle ones; ``SAMPLE_MAX_MB`` is their disk budget.
 ``DRISHTI_SECRET``       Server secret for signing bearer tokens and the audit chain (auto-generated and
                          persisted under the store when absent).
 ``DRISHTI_ALLOW_HEADER_AUTH``  ``1`` accepts ``X-Officer`` headers as identity (tests / local dev only).
@@ -100,6 +102,10 @@ ZIP_MAX_MEMBERS = int(os.environ.get("ZIP_MAX_MEMBERS", "20000"))
 UPLOAD_MB_PER_TOKEN_DAY = int(os.environ.get("UPLOAD_MB_PER_TOKEN_DAY", "600"))
 STORE_MAX_MB = int(os.environ.get("STORE_MAX_MB", "4096"))
 KEEP_RUNS = int(os.environ.get("KEEP_RUNS", "40"))
+SAMPLE_COPIES_PER_VISITOR = max(2, int(os.environ.get("SAMPLE_COPIES_PER_VISITOR", "6")))
+SAMPLE_COPIES_KEPT = max(4, int(os.environ.get("SAMPLE_COPIES_KEPT", "200")))
+SAMPLE_TTL_HOURS = max(1, int(os.environ.get("SAMPLE_TTL_HOURS", "72")))
+SAMPLE_MAX_MB = max(10, int(os.environ.get("SAMPLE_MAX_MB", "1000")))
 MAX_PAGES_PER_RUN = int(os.environ.get("MAX_PAGES_PER_RUN", "3000"))
 
 

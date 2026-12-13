@@ -245,50 +245,119 @@ def _sheet(wb, name: str):
     raise KeyError(f"Sheet {name!r} was not found in this workbook.")
 
 
-def xlsx_view(path: pathlib.Path, sheet: str, rng: str, context: int = 3, max_cols: int = 16) -> Dict[str, Any]:
+def _cache_file(path: pathlib.Path, sheet: str, rng: str, context: int, max_cols: int) -> pathlib.Path:
+    """Where the rendered cell view of one cited range is kept (keyed by file, size, modified time and range)."""
+    import hashlib
+
+    from . import config
+
+    st = path.stat()
+    key = f"{path}|{st.st_size}|{st.st_mtime_ns}|{sheet}|{rng}|{context}|{max_cols}"
+    return config.STORE / "cache" / "xlsx" / (hashlib.sha1(key.encode("utf-8")).hexdigest() + ".json")
+
+
+def _read_window(path: pathlib.Path, sheet: str, row_a: int, row_b: int, col_a: int, col_b: int):
+    """Values and formulas of a window, read from the file's stream (no whole-workbook load, which takes up to a minute)."""
+    import openpyxl
+
+    out = {}
+    hidden = False
+    title = sheet
+    for data_only in (True, False):
+        wb = openpyxl.load_workbook(str(path), read_only=True, data_only=data_only)
+        try:
+            ws = _sheet(wb, sheet)
+            title = ws.title
+            hidden = ws.sheet_state != "visible"
+            for r, row in enumerate(ws.iter_rows(min_row=row_a, max_row=row_b, min_col=col_a, max_col=col_b), start=row_a):
+                for c, cell in enumerate(row, start=col_a):
+                    out[(r, c, data_only)] = getattr(cell, "value", None)
+        finally:
+            wb.close()
+    return out, title, hidden
+
+
+def xlsx_view(path: pathlib.Path, sheet: str, rng: str, context: int = 3, max_cols: int = 40) -> Dict[str, Any]:
     """Rows around a cell range with value and formula per cell (the cell viewer of the source pane).
+
+    The whole cited range is always returned (it is never clipped to the window); the window grows by one column on
+    each side and ``context`` rows above and below. A view is read from the file's stream and kept on disk, so a
+    repeat is a file read (:func:`warm_xlsx` prepares the cited ranges ahead of time).
 
     Args:
         path: Workbook.
         sheet: Sheet name as cited.
         rng: A1 range as cited (``B5:J5``).
         context: Rows shown above and below the range.
-        max_cols: Widest column window returned.
+        max_cols: Widest column window returned (never narrower than the cited range).
 
     Returns:
         ``{sheet, range, hidden, columns:[letters], rows:[{r, cells:[{ref, value, formula, in_range}]}]}``.
     """
+    import json
+
     c0, r0, c1, r1 = parse_range(rng)
-    wb_f = _workbook(path, data_only=False)
-    wb_v = _workbook(path, data_only=True)
-    ws_f, ws_v = _sheet(wb_f, sheet), _sheet(wb_v, sheet)
+    cache = _cache_file(path, sheet, rng, context, max_cols)
+    try:
+        return json.loads(cache.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pass
     col_a = max(1, c0 - 1)
-    col_b = min(max(c1 + 1, col_a), col_a + max_cols - 1)
+    col_b = max(min(c1 + 1, col_a + max(max_cols, c1 - c0 + 3) - 1), c1)
     row_a, row_b = max(1, r0 - context), r1 + context
+    cells_by, title, hidden = _read_window(path, sheet, row_a, row_b, col_a, col_b)
     rows = []
     for r in range(row_a, row_b + 1):
         cells = []
         for c in range(col_a, col_b + 1):
-            fv = ws_f.cell(row=r, column=c).value
-            vv = ws_v.cell(row=r, column=c).value
+            vv = cells_by.get((r, c, True))
+            fv = cells_by.get((r, c, False))
             formula = fv if isinstance(fv, str) and fv.startswith("=") else None
             cells.append(
                 {
                     "ref": f"{_col_letters(c)}{r}",
-                    "value": vv if not isinstance(vv, (bytes,)) else None,
+                    "value": vv if not isinstance(vv, (bytes, bytearray)) else None,
                     "formula": formula,
                     "in_range": c0 <= c <= c1 and r0 <= r <= r1,
                 }
             )
         rows.append({"r": r, "cells": cells})
-    return {
+    out = {
         "kind": "xlsx",
-        "sheet": ws_f.title,
+        "sheet": title,
         "range": rng,
-        "hidden": ws_f.sheet_state != "visible",
+        "hidden": hidden,
         "columns": [_col_letters(c) for c in range(col_a, col_b + 1)],
         "rows": rows,
     }
+    try:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        tmp = cache.with_suffix(".tmp")
+        tmp.write_text(json.dumps(out, default=str), encoding="utf-8")
+        os.replace(tmp, cache)
+    except (OSError, TypeError, ValueError):
+        pass
+    return out
+
+
+def warm_xlsx(refs: List[Tuple[str, str, str]]) -> int:
+    """Prepare the cell views of cited ranges ``(doc_id, sheet, range)`` so the first reader does not wait.
+
+    Returns the number prepared; a range that cannot be read is skipped (it is read on demand instead).
+    """
+    import logging
+
+    done = 0
+    for doc_id, sheet, rng in refs:
+        path = path_of(doc_id)
+        if path is None:
+            continue
+        try:
+            xlsx_view(path, sheet, rng)
+            done += 1
+        except Exception as e:  # one bad cited range must not stop the rest
+            logging.getLogger(__name__).info("xlsx warm-up skipped %s %s!%s: %s", doc_id, sheet, rng, e)
+    return done
 
 
 # --------------------------------------------------------------------------------------------------- PPTX

@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Dict, List, Optional
 
-import re, glob, json, time, collections
+import re, glob, json, time, collections, logging
 from .. import config
 from ..ingest import ingest_file
 from ..intel.analyze import analyze_doc, analyze_cached, content_mix
@@ -25,6 +25,8 @@ from .common import Ctx, ev, add, numclose
 from . import checks_integrity as I, checks_estimate as E
 from .schedule_match import register_items, match_registers
 from .evidence import enrich, verify_quotes, attach_reason
+
+log = logging.getLogger(__name__)
 
 CATEGORIES = [
     (
@@ -393,7 +395,6 @@ def cross_cost(ctx: Ctx, dpr: List[Dict[str, Any]], supports: List[tuple]) -> No
         tv = _total_vals(s)
         if not tv:
             continue
-        scales = (1.0, 100.0, 1e7 / 1e7 * 1e7 / 1e0 if False else 1e7, 1e5, 1e3 * 1.0)
         match = any(
             numclose(v / sc, cr, 0.02)
             for v, _, _ in tv
@@ -1103,30 +1104,38 @@ def cross_validate(
     ctx = Ctx(profile, dpr + [s for s, _ in supports], intel)
     matrix = []
     sched_info = {}
+    not_checked: List[Dict[str, str]] = []  # a check that crashed is "not checked" with its reason, never "checked, nothing found"
+    n_run = 0
+
+    def _failed(name: str, e: Exception) -> None:
+        log.warning("check %s did not run: %s: %s", name, type(e).__name__, e, exc_info=True)
+        not_checked.append({"check": name, "reason": f"The check stopped with an error ({type(e).__name__}); its result is not part of this review."})
+
     try:
+        n_run += 1
         supports = cross_identity(ctx, dpr, supports)
     except Exception as e:
-        print("identity check failed", e)
-    for fn in (
-        lambda c: cross_facts(c, dpr, supports, matrix),
-        lambda c: cross_extent(c, dpr, supports),
-        lambda c: cross_cost(c, dpr, supports),
-        lambda c: cross_coverage(c, dpr, supports),
-        lambda c: cross_drawings(c, dpr, supports),
-        lambda c: cross_dimensions(c, dpr, supports),
-        lambda c: cross_geo(c, dpr, supports),
-        lambda c: cross_schedule(c, dpr, supports, sched_info),
-        I.check_register,
+        _failed("identity", e)
+    for name, fn in (
+        ("facts", lambda c: cross_facts(c, dpr, supports, matrix)),
+        ("extent", lambda c: cross_extent(c, dpr, supports)),
+        ("cost", lambda c: cross_cost(c, dpr, supports)),
+        ("coverage", lambda c: cross_coverage(c, dpr, supports)),
+        ("drawings", lambda c: cross_drawings(c, dpr, supports)),
+        ("dimensions", lambda c: cross_dimensions(c, dpr, supports)),
+        ("geo", lambda c: cross_geo(c, dpr, supports)),
+        ("schedule", lambda c: cross_schedule(c, dpr, supports, sched_info)),
+        ("register", I.check_register),
     ):
         try:
+            n_run += 1
             fn(ctx)
         except Exception as e:
-            print("cross check failed", e)
+            _failed(name, e)
     for f in ctx.findings:
         if f["check"].startswith("register."):
             f["category"] = "Cross-document"
             f["tags"] = ["register"]
-    ctx.findings += [dict(f, scope="cross") for f in []]
     for f in ctx.findings:
         f["scope"] = "cross"
     P("supporting", 0.75, "Checking each supporting document on its own")
@@ -1134,9 +1143,10 @@ def cross_validate(
         c2 = Ctx(profile, [s], {s["id"]: intel[s["id"]]})
         for fn in (DRAWING_CHECKS if cat == "drawings" else SUPPORT_CHECKS):
             try:
+                n_run += 1
                 fn(c2)
             except Exception as e:
-                print("support check failed", fn.__name__, e)
+                _failed(f"{fn.__name__} ({s['name']})", e)
         for f in c2.findings:
             f["scope"] = "supporting"
             f["tags"] = (f.get("tags") or []) + [cat]
@@ -1236,6 +1246,7 @@ def cross_validate(
         "updated": time.strftime("%Y-%m-%d %H:%M"),
         "n_cross": sum(f["scope"] == "cross" for f in out),
         "n_supporting": sum(f["scope"] == "supporting" for f in out),
+        "coverage": {"checks": n_run, "ran": n_run - len(not_checked), "not_checked": not_checked},
         "categories": [
             {"id": k, "label": l, "hint": h, "files": [s["name"] for s, c in supports if c == k]}
             for k, l, h, _ in CATEGORIES

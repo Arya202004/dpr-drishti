@@ -82,9 +82,42 @@ def load_run(rid: str) -> Dict[str, Any]:
     Raises:
         FileNotFoundError: if the run does not exist (mapped to HTTP 404 by the app).
 
-    Reading never writes: an owned copy keeps exactly the content it was made with.
+    Reading never writes: an owned copy keeps exactly the content it was made with. The result is the caller's own
+    object (safe to change and :func:`save_run`); read-only handlers use :func:`load_run_ro`, which skips the parse.
     """
     return json.loads(run_path(rid).read_text(encoding="utf-8"))
+
+
+_RO_CACHE: "collections.OrderedDict[str, Tuple[Tuple[int, int], Dict[str, Any]]]" = collections.OrderedDict()
+_RO_LOCK = threading.Lock()
+#: Parsed reviews kept for read-only use (a review is ~2.4 MB of JSON, ~15 MB parsed).
+RO_CACHE_MAX = 6
+
+
+def load_run_ro(rid: str) -> Dict[str, Any]:
+    """Load a run for reading only: the parsed document is kept per version (file size and modification time).
+
+    Every read request used to parse the ~2.4 MB review again (about 40 of 52 ms). The returned object is shared between
+    requests: callers must not change it; a handler that writes uses :func:`load_run` under :func:`run_lock`. A save
+    changes the file's signature, so the next read parses the new version.
+
+    Raises:
+        FileNotFoundError: if the run does not exist.
+    """
+    path = run_path(rid)
+    st = path.stat()
+    sig = (st.st_mtime_ns, st.st_size)
+    with _RO_LOCK:
+        hit = _RO_CACHE.get(rid)
+        if hit and hit[0] == sig:
+            _RO_CACHE.move_to_end(rid)
+            return hit[1]
+    run = json.loads(path.read_text(encoding="utf-8"))
+    with _RO_LOCK:
+        _RO_CACHE[rid] = (sig, run)
+        while len(_RO_CACHE) > RO_CACHE_MAX:
+            _RO_CACHE.popitem(last=False)
+    return run
 
 
 def public_run(run: Dict[str, Any]) -> Dict[str, Any]:

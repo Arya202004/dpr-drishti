@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import json
 import pathlib
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from .. import config
 
@@ -75,3 +75,42 @@ def install() -> List[str]:
     reviews.init_workflow(run, received=received_at(run))
     config.write_atomic(dest, json.dumps(run, ensure_ascii=False))
     return [run["id"]]
+
+
+def cited_ranges(src: Optional[Dict[str, Any]] = None) -> List[Tuple[str, str, str]]:
+    """Every spreadsheet range the showcase review cites, as distinct ``(doc_id, sheet, range)`` triples."""
+    src = src if src is not None else source()
+    seen: Dict[Tuple[str, str, str], None] = {}
+
+    def walk(o: Any) -> None:
+        if isinstance(o, dict):
+            loc = o.get("locator")
+            if o.get("kind") == "xlsx" and isinstance(loc, dict) and loc.get("sheet") and loc.get("range"):
+                seen[(str(o.get("doc_id")), str(loc["sheet"]), str(loc["range"]))] = None
+            for v in o.values():
+                walk(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk(v)
+
+    walk(src or {})
+    return list(seen)
+
+
+def warm_sources() -> bool:
+    """Prepare the cited spreadsheet views in a background thread (a no-op when the source documents are absent).
+
+    Returns:
+        True when a warm-up thread was started.
+    """
+    import threading
+
+    from .. import dataset
+
+    if dataset.root() is None:
+        return False
+    refs = cited_ranges()
+    if not refs:
+        return False
+    threading.Thread(target=dataset.warm_xlsx, args=(refs,), name="xlsx-warm", daemon=True).start()
+    return True

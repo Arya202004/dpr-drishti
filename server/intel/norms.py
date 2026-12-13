@@ -98,11 +98,7 @@ def extract_rules(doc: Dict[str, Any], outline: Dict[str, Any], limit: int = 500
                 if m:
                     op, opm = o, m
                     break
-            vals = (
-                [(m.group(1), (m.group(2) or "").strip()) for m in VAL.finditer(s[opm.end() :] if op else s)]
-                if True
-                else []
-            )
+            vals = [(m.group(1), (m.group(2) or "").strip()) for m in VAL.finditer(s[opm.end() :] if op else s)]
             vals = [
                 (to_num(a.replace(",", "")), u) for a, u in vals if to_num(a.replace(",", "")) is not None
             ]

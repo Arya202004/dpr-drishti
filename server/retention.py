@@ -101,7 +101,53 @@ def _sweep_unreferenced(keep_ids: Iterable[str]) -> int:
 
 
 #: Sample copies (evaluator and role demonstration copies) kept, newest first, besides ``KEEP_RUNS`` real reviews.
-SAMPLE_COPIES_KEPT = 200
+SAMPLE_COPIES_KEPT = config.SAMPLE_COPIES_KEPT
+
+
+def prune_samples(now: float | None = None) -> int:
+    """Keep the store from growing with every new visitor: remove surplus sample copies (cheap; called on each new copy).
+
+    A sample copy (the evaluator's own, a per-level view or a role's demonstration copy; ~2.4 MB each) is removed when it
+    is archived and older than an hour, idle longer than ``SAMPLE_TTL_HOURS``, beyond ``SAMPLE_COPIES_PER_VISITOR`` for its
+    visitor (oldest first), beyond ``SAMPLE_COPIES_KEPT`` on the server, or when the copies together exceed
+    ``SAMPLE_MAX_MB`` (oldest first). Real reviews and the pinned showcase are never touched; the newest copy of each
+    visitor is the last to go. Reads the cached run metadata, not the run files.
+
+    Returns:
+        The number of copies removed.
+    """
+    from . import access
+
+    now = time.time() if now is None else now
+    rows = []
+    for f in (config.STORE / "runs").glob("*.json"):
+        m = access.meta(f.stem)
+        if m and m["sample_copy"] and not m["showcase"]:
+            try:
+                st = f.stat()
+            except OSError:
+                continue
+            rows.append((st.st_mtime, st.st_size, f, m))
+    rows.sort(key=lambda r: -r[0])  # newest first
+    drop: Set[pathlib.Path] = set()
+    per: Dict[str, int] = {}
+    for mt, _sz, f, m in rows:
+        n = per[m["owner_key"]] = per.get(m["owner_key"], 0) + 1
+        if (m["archived"] and now - mt > 3600) or now - mt > config.SAMPLE_TTL_HOURS * 3600 or n > config.SAMPLE_COPIES_PER_VISITOR:
+            drop.add(f)
+    keep = [r for r in rows if r[2] not in drop]
+    for r in keep[config.SAMPLE_COPIES_KEPT:]:
+        drop.add(r[2])
+    keep = keep[: config.SAMPLE_COPIES_KEPT]
+    budget = config.SAMPLE_MAX_MB * 1048576
+    total = sum(r[1] for r in keep)
+    while keep and total > budget:
+        r = keep.pop()
+        total -= r[1]
+        drop.add(r[2])
+    for f in drop:
+        f.unlink(missing_ok=True)
+    return len(drop)
 
 
 def prune(keep_runs: int | None = None, max_mb: int | None = None) -> Dict[str, Any]:

@@ -30,7 +30,7 @@ from flask import Blueprint, Response, request
 from flask.typing import ResponseReturnValue
 
 from .. import corridor, lens, reviews
-from .state import current_actor, load_run, run_path
+from .state import current_actor, load_run_ro, run_path
 
 bp = Blueprint("corridor_v2", __name__)
 
@@ -43,7 +43,7 @@ _HEADERS = {"Cache-Control": "private, no-cache", "Vary": "Accept-Encoding, Auth
 
 def _body(rid: str) -> Tuple[str, bytes, bytes]:
     """``(etag value, json, gzip)`` of the caller's corridor payload, from the cache when the review and lens are unchanged."""
-    run = load_run(rid)
+    run = load_run_ro(rid)
     actor = current_actor()
     view = reviews.adapt(run)
     block = corridor.stored(view)

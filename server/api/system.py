@@ -10,6 +10,8 @@ Gemini quota state, store size, job queue and configured limits without ever exp
 
 from __future__ import annotations
 
+import time
+
 from typing import Any, Dict, Tuple
 
 from flask.typing import ResponseReturnValue
@@ -21,6 +23,8 @@ from ..llm import allowance, budget
 from .state import allowed_types, llm_from_req
 
 bp = Blueprint("system", __name__)
+_PING: Dict[str, Any] = {}
+_PING_TTL = 300.0
 
 
 @bp.get("/api/health")
@@ -37,10 +41,15 @@ def ping() -> Tuple[Dict[str, Any], int] | Dict[str, Any]:
         return {"ok": True, "mock": True, "model": "offline-demo"}
     if not g.key:
         return {"ok": False, "error": "No key"}, 400
+    hit = _PING.get("last")
+    if hit and time.time() - hit[0] < _PING_TTL:  # one real call per 5 minutes whatever the caller, failures included
+        return hit[1], hit[2]
     try:
-        return {"ok": bool(g.ping()), "model": g.model}
+        out: Tuple[Dict[str, Any], int] = ({"ok": bool(g.ping()), "model": g.model}, 200)
     except Exception as e:
-        return {"ok": False, "error": str(e)[:200]}, 400
+        out = ({"ok": False, "error": str(e)[:200]}, 400)
+    _PING["last"] = (time.time(), out[0], out[1])
+    return out
 
 
 @bp.get("/api/system/status")

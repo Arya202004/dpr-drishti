@@ -146,8 +146,23 @@ class Gemini:
                 return out
         return None
 
+    def _spend(self) -> bool:
+        """Count one HTTP call against this job's budget; False (and a note) when the budget is used up.
+
+        Every request counts - retries, fallback models and the model list - so ``budget`` is a hard ceiling on what
+        one analysis can send, not a count of logical calls.
+        """
+        if self.calls >= self.budget:
+            if "call budget exhausted" not in self.errors:
+                self.errors.append("call budget exhausted")
+            return False
+        self.calls += 1
+        return True
+
     def _discover(self, skip: List[str]) -> List[str]:
         """List up to three flash-class models the key may call, excluding ``skip``."""
+        if not self._spend():
+            return []
         try:
             r = requests.get(
                 "https://generativelanguage.googleapis.com/v1beta/models?pageSize=100",
@@ -179,9 +194,8 @@ class Gemini:
                     self.errors.append("rate limit wait too long")
                     return None
                 ok, _ = self._quota.allow()
-                if not ok:
+                if not ok or not self._spend():
                     return None
-                self.calls += 1
                 self._quota.record_call()
                 try:
                     r = requests.post(

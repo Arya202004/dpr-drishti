@@ -15,6 +15,7 @@ Run exactly **one** worker process: jobs and run locks live in memory (see docs/
 
 from __future__ import annotations
 
+import logging
 import os
 
 from flask import Flask, jsonify, request, send_from_directory
@@ -81,8 +82,14 @@ def create_app() -> Flask:
 
         showcase.install()
         retention.prune()
+        import multiprocessing
+        import sys
+
+        # prepare the cited spreadsheet views once, in the server process only (not in pool workers or under tests)
+        if multiprocessing.current_process().name == "MainProcess" and "pytest" not in sys.modules:
+            showcase.warm_sources()
     except Exception as e:  # housekeeping must never stop the server from starting
-        print("startup housekeeping skipped:", e)
+        logging.getLogger(__name__).warning("startup housekeeping skipped: %s", e)
     return app
 
 
@@ -90,7 +97,7 @@ app = create_app()
 
 if __name__ == "__main__":
     app.run(
-        host="0.0.0.0",
+        host=os.environ.get("HOST", "127.0.0.1"),  # all interfaces only when asked (HOST=0.0.0.0, as the container does)
         port=int(os.environ.get("PORT", 8080)),
         threaded=True,
         use_reloader=os.environ.get("DRISHTI_DEBUG") == "1",  # reloader is a development aid only

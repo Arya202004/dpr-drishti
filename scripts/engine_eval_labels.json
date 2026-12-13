@@ -1,0 +1,20 @@
+{
+  "about": "Judgements on the engine's Critical and Major findings on the NH-753B main report, Schedules A-D and cost workbook. TP true positive, DUP duplicate of a real finding already counted, FP false positive, UNV unverifiable from the documents. Each rule is matched on the check name and a pattern in the title; a finding with no rule is reported as UNLABELLED. Reasons are in the reviewer's own words; no source text is reproduced.",
+  "rules": [
+    {"run": "both", "check": "^xlsx\\.errors$", "verdict": "TP", "analyst": ["F-20", "F-21", "F-27"], "reason": "formula errors exist in the item-abstract sheets and drop items from totals"},
+
+    {"run": "before", "check": "^consistency\\.civil_cost$", "title": "790\\.152 vs 151\\.277", "verdict": "FP", "reason": "second figure is the 18 % GST line printed under the civil cost"},
+    {"run": "before", "check": "^consistency\\.project_cost$", "title": "1252\\.68 vs 1064\\.43", "verdict": "FP", "reason": "1064.43 is a printed sub-total of the same build-up, not a second project cost"},
+    {"run": "before", "check": "^cross\\.fact\\.project_cost$", "verdict": "FP", "reason": "compares the total project cost with the civil cost of the workbook"},
+    {"run": "before", "check": "^chainage\\.length_mismatch$", "title": "166\\+800|169\\+600|170\\+300", "verdict": "FP", "reason": "the row has two length columns (left and right); together they equal the reach"},
+    {"run": "before", "check": "^chainage\\.length_mismatch$", "title": "148\\+250", "verdict": "FP", "reason": "slip road on one side is 1,060 m by design; the reach is longer than the road"},
+    {"run": "before", "check": "^chainage\\.length_mismatch$", "title": "120\\+620|124\\+360", "verdict": "UNV", "reason": "barrier rows list a per-side length shorter than the reach; no source says it must equal the reach"},
+    {"run": "before", "check": "^chainage\\.gap_overlap$", "verdict": "UNV", "reason": "list of separate reaches in a facilities schedule; a gap may be deliberate"},
+    {"run": "before", "check": "^arith\\.column_total$", "title": "Culvert", "verdict": "FP", "reason": "the 'total' in that column is a cost per running metre (a ratio), not a sum"},
+    {"run": "before", "check": "^arith\\.column_total$", "title": "Mes-Drain", "verdict": "UNV", "reason": "the total formula contains a typed deduction, so the total is not the sum of its rows (read from the cell formula); the analyst did not record this sheet, so it is engine-only and a minor typed-override at most, not a Major"},
+    {"run": "before", "check": "^schedule\\.chainage_shift$", "verdict": "FP", "reason": "a flyover with its slip road is listed as a reach in the schedule; the report places the flyover inside that reach"},
+    {"run": "before", "check": "^schedule\\.type_mismatch$", "verdict": "FP", "reason": "compares a culvert of the existing-site Schedule A with a new underpass of the report"},
+    {"run": "before", "check": "^schedule\\.missing$", "verdict": "FP", "reason": "the report lists only the major structures and the schedule set includes the existing-site inventory"},
+    {"run": "before", "check": "^schedule\\.extra$", "verdict": "UNV", "reason": "set difference between two partly read registers; individual rows not confirmed"}
+  ]
+}

@@ -1,2 +1,3 @@
 pytest>=8.0
 black>=24.0
+pymupdf>=1.24       # import tool only: server.corridor readers (python -m server.showcase.import_analysis)

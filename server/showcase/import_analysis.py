@@ -17,6 +17,8 @@ v2 schema (see ``ui/src/README_V2.md`` and :mod:`server.reviews`):
 * ``checked_and_ok`` / ``not_checked`` - coverage, kept apart from defects (GLO-60 .. GLO-64);
 * ``structures``, ``structure_counts``, ``signs``, ``crosswalk`` - the register, with every source normalised to a ref;
 * ``alignment`` - the corridor GeoJSON;
+* ``corridor`` - section bands, section widths, realignments, drawing-sheet coverage, positions and links, read once
+  from the dataset documents by :func:`server.corridor.build` (Corridor and Register screens);
 * ``project`` and ``facts`` - each fact with its refs (R-SRC);
 * ``method`` - "analyst-verified review": who, when, steps and limits. The language model never regenerates it.
 
@@ -33,15 +35,15 @@ import json
 import pathlib
 import re
 import sys
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
-from .. import dataset, fmt, sourceref
+from .. import corridor, dataset, fmt, sourceref
 
 HERE = pathlib.Path(__file__).resolve().parent
 DEFAULT_OUT = HERE / "nh753b.json"
 SHOWCASE_ID = "753b2026a1"
 SCHEMA = "v2"
-VERSION = 1
+VERSION = 2
 
 #: Keywords that place an observation in the environment volume (Joint Advisor scope; ROLES_AND_TRAIL R5).
 _ENV = re.compile(r"\b(forest|wildlife|sanctuary|tree|trees|felling|environment\w*|plantation|CRZ|EC|clearance)\b", re.I)
@@ -207,8 +209,14 @@ def _structures(fa: Dict[str, Any], refs: _Refs) -> List[Dict[str, Any]]:
     return out
 
 
-def build(fa: Dict[str, Any], alignment: Any = None) -> Dict[str, Any]:
-    """Turn FINAL_ANALYSIS.json into the v2 showcase review document (pure function; nothing is written)."""
+def build(fa: Dict[str, Any], alignment: Any = None, root: Optional[pathlib.Path] = None) -> Dict[str, Any]:
+    """Turn FINAL_ANALYSIS.json into the v2 showcase review document (nothing is written).
+
+    Args:
+        fa: FINAL_ANALYSIS.json.
+        alignment: Corridor GeoJSON, or None.
+        root: Dataset folder; when given, the corridor readers read the cited documents once (:mod:`server.corridor`).
+    """
     documents = _documents(fa)
     refs = _Refs({d["id"]: d for d in documents})
     p = fa["project"]
@@ -261,6 +269,7 @@ def build(fa: Dict[str, Any], alignment: Any = None) -> Dict[str, Any]:
         "workflow": None,  # created on install (and on every evaluator copy) by server.reviews.init_workflow
         "trail": [],
     }
+    corridor.build(run, root)
     return run
 
 
@@ -276,7 +285,7 @@ def main(argv: List[str] | None = None) -> int:
     fa = json.loads(src.read_text(encoding="utf-8"))
     al_path = pathlib.Path(a.alignment) if a.alignment else src.with_name("alignment_nh753b.geojson")
     alignment = json.loads(al_path.read_text(encoding="utf-8")) if al_path.exists() else None
-    run = build(fa, alignment)
+    run = build(fa, alignment, dataset.root())
     bad = [r["ref_id"] for r in run["refs"].values() if sourceref.resolvable(r) and r["kind"] != "derived"]
     out = pathlib.Path(a.out)
     out.write_text(json.dumps(run, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

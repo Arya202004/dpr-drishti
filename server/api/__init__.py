@@ -20,6 +20,7 @@ def register_blueprints(app: Flask) -> None:
     from . import (
         alignment,
         approval,
+        corridor,
         demo,
         history,
         insights,
@@ -51,5 +52,6 @@ def register_blueprints(app: Flask) -> None:
         insights,
         alignment,
         structures,
+        corridor,
     ):
         app.register_blueprint(mod.bp)

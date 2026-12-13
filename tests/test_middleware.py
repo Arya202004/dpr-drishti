@@ -167,8 +167,12 @@ def test_page_images_need_sign_in_and_use_the_cache(client, anon_client):
     assert anon_client.post("/api/page/view", json={"docid": "d_boq"}).status_code == 401
 
 
-def test_denials_and_mutations_reach_the_access_log(client):
+def test_denials_and_mutations_reach_the_access_log(client, tmp_path, monkeypatch):
+    from server import config
+
     h = _login(client, "ext-prc")
+    monkeypatch.setattr(config, "STORE", tmp_path / "store")  # own log and own chain from here: no other test's lines or head can leak in
+    audit.reset_head()
     r = client.post("/api/v2/reviews/abcdef1234/observations/OBS-001/decision", headers=h, json={"action": "accept"})
     assert r.status_code == 403
     rid = r.json["request_id"]
@@ -176,6 +180,8 @@ def test_denials_and_mutations_reach_the_access_log(client):
     assert line["outcome"] == "denied" and line["status"] == 403 and line["role_id"] == "ext-prc"
     assert line["route"] == "/api/v2/reviews/<rid>/observations/<oid>/decision" and "abcdef1234" not in str(line["route"])
     assert audit.verify()["ok"]
+    monkeypatch.undo()
+    audit.reset_head()
 
 
 def test_audit_chain_detects_an_edit(client, tmp_path, monkeypatch):

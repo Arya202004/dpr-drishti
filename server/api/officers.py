@@ -70,8 +70,9 @@ def start_session(oid: str, name: str, visitor: str = "", act: Optional[str] = N
     vid = visitor if re.fullmatch(r"[0-9a-f]{16,64}", visitor or "") else secrets.token_hex(16)
     token, exp = auth.issue_token(o["id"], o["name"], vid=vid, act=o.get("act_as") if oid == "evaluator" else None)
     out = {**o, "officer": o, "token": token, "visitor": vid, "expires_at": exp, "expires_in": exp - int(time.time())}
+    from .. import reviews as _rv
+
     if oid == "evaluator":  # each evaluator gets their own copy of the sample automatically (Q-17)
-        from .. import reviews as _rv
         from .reviews import ensure_sample
 
         try:

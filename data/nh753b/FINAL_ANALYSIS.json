@@ -267,10 +267,14 @@
    "NOT_COMPARABLE": 19,
    "ONE_SOURCE": 1
   },
-  "quotes_verified": 343,
-  "evidence_items": 343,
-  "pdf_evidence_with_bbox": 204,
-  "pdf_evidence": 204
+  "quotes_verified": 345,
+  "evidence_items": 345,
+  "pdf_evidence_with_bbox": 206,
+  "pdf_evidence": 206,
+  "evidence_value_basis": {
+   "derived": 19,
+   "page": 28
+  }
  },
  "findings": [
   {
@@ -415,7 +419,9 @@
      "quote": "Approx. 35.3848 Ha of protected forest and 45.2631 Ha of reserved forest land to be diverted for upgradation work.",
      "quote_verified": true,
      "quote_kind": "slide text; \" | \" separates table cells",
-     "value": "80.6479 ha"
+     "value": "80.6479 ha",
+     "value_basis": "derived",
+     "value_note": "35.3848 + 45.2631 = 80.6479 ha (sum of the two quoted figures)"
     },
     {
      "doc_id": "d_boq",
@@ -1035,7 +1041,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 3,
      "value": "8,29,66,000 (recomputed on A: 8,82,44,813)",
-     "from": "RS-09"
+     "from": "RS-09",
+     "value_basis": "derived",
+     "value_note": "Recomputed total on (A) from the BOQ; the printed figure is the quote"
     },
     {
      "doc_id": "d_dpr",
@@ -1182,10 +1190,10 @@
      "quote_verified": true,
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
-      450.1,
+      72.0,
       364.8,
-      526.3,
-      378.1
+      523.4,
+      398.8
      ],
      "page_size": [
       595.3,
@@ -1193,7 +1201,7 @@
      ],
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
-     "bbox_hits_on_page": 2,
+     "bbox_hits_on_page": 1,
      "value": "all existing structures to be rebuilt",
      "from": "RS-15"
     },
@@ -1395,7 +1403,9 @@
      "quote": "C124: Box Culvert; I124: 171210; L124: 1; M124: x; N124: 2; P124: 42.5; U124: Reconstruction; V124: 2816487.79; C125: Box Culvert; I125: 171660; L125: 1; M125: x; N125: 2; P125: 20.61; U125: New Construction; V125: 1973476.18; C126: Box ...",
      "quote_kind": "cell formula -> cached value",
      "quote_verified": true,
-     "value": "95 box rows incl. 172420"
+     "value": "95 box rows incl. 172420",
+     "value_basis": "derived",
+     "value_note": "Count of the box-culvert rows in the range (analyst count)"
     },
     {
      "doc_id": "d_boq",
@@ -1676,7 +1686,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 2,
      "value": "1252.68 Cr",
-     "from": "RS-11"
+     "from": "RS-11",
+     "value_basis": "derived",
+     "value_note": "Rs 12,52,68,32,365 expressed in crore (1252.68 Cr)"
     },
     {
      "doc_id": "d_dpr",
@@ -1896,7 +1908,9 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
-     "value": "R = 230.000 m; e(%) = 5.0"
+     "value": "R = 230.000 m; e(%) = 5.0",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     },
     {
      "doc_id": "d_pnp",
@@ -1944,7 +1958,9 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 2,
-     "value": "diagram 5.00 % over 148+865-149+046"
+     "value": "diagram 5.00 % over 148+865-149+046",
+     "value_basis": "derived",
+     "value_note": "chainage span of the diagram located against the profile axis (analyst)"
     },
     {
      "doc_id": "d_curve",
@@ -2214,7 +2230,7 @@
       "range": "C33:C35"
      },
      "cell_ref": "BOQ - Normative!C33:C35",
-     "quote": "C33: =+COUNTIFS('Summ-Junction'!$R$5:$R$142, \"Minor\", 'Summ-Junction'!$D$5:$D$142, \"+\") -> 33; C34: =+COUNTIFS('Summ-Junction'!$R$5:$R$142, \"Minor\", 'Summ-Junction'!$D$5:$D$142, \"Y\") -> 11; C35: =+COUNTIFS('Summ-Junction'!$R$5:$R$142, \"M...",
+     "quote": "C33: =+COUNTIFS('Summ-Junction'!$R$5:$R$142, \"Minor\", 'Summ-Junction'!$D$5:$D$142, \"+\") -> 33; C34: =+COUNTIFS('Summ-Junction'!$R$5:$R$142, \"Minor\", 'Summ-Junction'!$D$5:$D$142, \"Y\") -> 11; C35: =+COUNTIFS('Summ-Junction'!$R$5:$R$142, \"Minor\", 'Summ-Junction'!$D$5:$D$142, \"T\") -> 77",
      "quote_kind": "cell formula -> cached value",
      "quote_verified": true,
      "value": "33 / 11 / 77"
@@ -2232,7 +2248,9 @@
      "quote": "E5: 2021; E6: 2024; E7: 0.05; E8: =+(E6-E5)*E7 -> 0.15000000000000002",
      "quote_kind": "cell formula -> cached value",
      "quote_verified": true,
-     "value": "2021 / 2024 / 5 % / 15 %"
+     "value": "2021 / 2024 / 5 % / 15 %",
+     "value_basis": "derived",
+     "value_note": "(2024 - 2021) x 5 % = 15 % (computed)"
     },
     {
      "doc_id": "d_ppt",
@@ -2296,7 +2314,9 @@
      "quote": "Total Civil Works | 790.08 | 1269.29 | 479.21",
      "quote_verified": true,
      "quote_kind": "slide text; \" | \" separates table cells",
-     "value": "37.75 % below"
+     "value": "37.75 % below",
+     "value_basis": "derived",
+     "value_note": "1 - 790.08/1269.29 = 37.75 % (computed)"
     },
     {
      "doc_id": "d_ppt",
@@ -2544,10 +2564,10 @@
      "quote_verified": true,
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
-      683.6,
-      331.7,
-      687.7,
-      347.0
+      1105.3,
+      303.8,
+      1114.2,
+      314.3
      ],
      "page_size": [
       1191.0,
@@ -2555,7 +2575,7 @@
      ],
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
-     "bbox_hits_on_page": 11,
+     "bbox_hits_on_page": 5,
      "value": "placeholder"
     },
     {
@@ -2580,7 +2600,7 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
-     "value": "requirement"
+     "value": "detailed minimum number of signages to be given"
     },
     {
      "doc_id": "d_boq",
@@ -2774,7 +2794,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
      "value": "ESZ clearance: 'Will not be required as project length is less than 100 km'",
-     "from": "RS-01"
+     "from": "RS-01",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     },
     {
      "doc_id": "d_dpr",
@@ -2798,7 +2820,7 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
-     "value": "2.76 km inside sanctuary; 6.40 km greenfield realignment proposed",
+     "value": "2.76 km of existing highway inside the sanctuary",
      "from": "RS-01"
     },
     {
@@ -2824,7 +2846,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
      "value": "Row 4 ESZ clearance: 'Proposal under approval of competent authority' (the original attributed the '100 km' remark to this row; it belongs to row 3, Environmental Clearance)",
-     "from": "RS-01"
+     "from": "RS-01",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     },
     {
      "doc_id": "d_schA",
@@ -2849,7 +2873,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 8,
      "value": "Annex IV: EC not required, citing notification F.No. 21-270/2008-IA.III dt 22 Aug 2013; 'forest clearance is required'",
-     "from": "RS-01"
+     "from": "RS-01",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     }
    ],
    "evidence_count": 5,
@@ -3072,7 +3098,7 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
-     "value": "wrong cross-reference",
+     "value": "cites \"Table 12.1 & 12.2\"",
      "from": "RS-13"
     },
     {
@@ -3086,8 +3112,8 @@
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
       88.0,
-      674.7,
-      175.9,
+      666.7,
+      502.9,
       688.0
      ],
      "page_size": [
@@ -3096,11 +3122,13 @@
      ],
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
-     "bbox_hits_on_page": 4,
+     "bbox_hits_on_page": 1,
      "value": "WPI ratio 1.375 (122.00 and 167.50 shown)",
      "quote_as_cited": "Maintenance Cost / 55.79 Cr WPI of March 2019 1.375",
      "quote_repaired": "cited text corrected by the verifier to the verbatim text on the page",
-     "from": "RS-13"
+     "from": "RS-13",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     }
    ],
    "evidence_count": 4,
@@ -3173,10 +3201,10 @@
      "quote_verified": true,
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
-      450.1,
+      72.0,
       364.8,
-      526.3,
-      378.1
+      523.4,
+      398.8
      ],
      "page_size": [
       595.3,
@@ -3184,7 +3212,7 @@
      ],
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
-     "bbox_hits_on_page": 2,
+     "bbox_hits_on_page": 1,
      "value": "main report: all new; Table 6-8 still shows retained items",
      "from": "RS-16"
     }
@@ -3274,7 +3302,9 @@
      "value": "Table 4-2: 137+800 and 172+270",
      "quote_as_cited": "2 172+270 Latitude Longitude HS-1",
      "quote_repaired": "cited text corrected by the verifier to the verbatim text on the page",
-     "from": "RS-19"
+     "from": "RS-19",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     },
     {
      "doc_id": "d_traffic",
@@ -3451,10 +3481,10 @@
      "quote_verified": true,
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
-      511.4,
+      42.5,
       422.6,
-      562.8,
-      435.9
+      559.9,
+      456.8
      ],
      "page_size": [
       595.3,
@@ -3462,7 +3492,7 @@
      ],
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
-     "bbox_hits_on_page": 2,
+     "bbox_hits_on_page": 1,
      "value": "survey carried out while Netrang traffic was diverted",
      "from": "RS-20"
     },
@@ -3761,7 +3791,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
      "value": "Schedule B: subgrade CBR 8% min, 10% max",
-     "from": "RS-29"
+     "from": "RS-29",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     }
    ],
    "evidence_count": 5,
@@ -3834,15 +3866,15 @@
      "doc_label": "Pavement",
      "doc": "NH 753B - Pavement Design Report.pdf",
      "doc_category": "Report - pavement design",
-     "page": 4,
-     "quote": "Table 8-1 Proposed Sections for the Service Road as a Flexible Pavement",
+     "page": 59,
+     "quote": "Table 8-1 Proposed Sections for the Service Road as a Flexible Pavement Sr. No. Chainage Length (m) From To 1. 123+780 124+040 260 2. 134+380 134+760 380 Total Length = 640",
      "quote_verified": true,
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
-      42.6,
-      562.5,
-      371.9,
-      573.6
+      116.7,
+      474.2,
+      535.4,
+      619.7
      ],
      "page_size": [
       595.4,
@@ -3851,7 +3883,7 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
-     "value": "640 m flexible service roads",
+     "value": "640 m flexible service roads (260 + 380)",
      "from": "RS-31"
     },
     {
@@ -3926,7 +3958,7 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
-     "value": "text/Table 9-4: GSB 200",
+     "value": "GSB 200 mm",
      "from": "RS-31"
     }
    ],
@@ -3975,10 +4007,10 @@
      "quote_verified": true,
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
-      552.5,
-      347.2,
-      557.4,
-      363.2
+      48.0,
+      369.7,
+      367.1,
+      385.6
      ],
      "page_size": [
       595.4,
@@ -3986,7 +4018,7 @@
      ],
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
-     "bbox_hits_on_page": 2,
+     "bbox_hits_on_page": 1,
      "value": "pavement report scope includes NH-113 project",
      "from": "RS-32"
     },
@@ -4013,7 +4045,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
      "value": "trial-pit chainage range 180+000 to 265+500",
-     "from": "RS-32"
+     "from": "RS-32",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     },
     {
      "doc_id": "d_pav",
@@ -4153,7 +4187,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
      "value": "existing: 21 box culverts, 21 minor bridges, 71 pipe culverts incl. 2 syphons",
-     "from": "NF-1"
+     "from": "NF-1",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     },
     {
      "doc_id": "d_schA",
@@ -4177,8 +4213,10 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 3,
-     "value": "Schedule A existing inventory: box 21, pipe 69, syphon 2; 21 minor-bridge rows on p7",
-     "from": "NF-1"
+     "value": "Schedule A existing inventory: box culverts 21, pipe culverts 69, syphons 2",
+     "from": "NF-1",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     }
    ],
    "evidence_count": 4,
@@ -4246,7 +4284,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
      "value": "followed directly by 'Sub Estimate No. 8 : Grade Separated Structure'",
-     "from": "NF-3"
+     "from": "NF-3",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     },
     {
      "doc_id": "d_boq",
@@ -4512,7 +4552,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 6,
      "value": "existing vs design chainage of the 6.40 km realignment (offset 2.26 km)",
-     "from": "NF-5"
+     "from": "NF-5",
+     "value_basis": "derived",
+     "value_note": "Offset = 133+560 - 131+300 = 2.26 km (computed)"
     },
     {
      "doc_id": "d_schB",
@@ -4537,7 +4579,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 7,
      "value": "bypass existing vs design chainage (offset 2.30 km)",
-     "from": "NF-5"
+     "from": "NF-5",
+     "value_basis": "derived",
+     "value_note": "Offset = 149+000 - 146+700 = 2.30 km (computed)"
     },
     {
      "doc_id": "d_dpr",
@@ -4564,7 +4608,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 2,
      "value": "Table 4-1 TMC-4, basis of chainage not stated",
-     "from": "NF-5"
+     "from": "NF-5",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     },
     {
      "doc_id": "d_ppt",
@@ -4605,9 +4651,9 @@
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
       76.2,
-      602.1,
-      91.2,
-      615.4
+      594.2,
+      153.1,
+      623.3
      ],
      "page_size": [
       595.3,
@@ -4615,7 +4661,7 @@
      ],
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
-     "bbox_hits_on_page": 3,
+     "bbox_hits_on_page": 1,
      "value": "Existing Ch 150+250"
     },
     {
@@ -4767,7 +4813,9 @@
      "value": "Schedule D stated total 24760 m (14 rows sum to 24756)",
      "quote_as_cited": "138+563 140+579 24760",
      "quote_repaired": "cited text corrected by the verifier to the verbatim text on the page",
-     "from": "RS-18"
+     "from": "RS-18",
+     "value_basis": "derived",
+     "value_note": "sum of the 14 Annex II rows = 24,756 m (computed)"
     },
     {
      "doc_id": "d_dpr",
@@ -4792,7 +4840,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 2,
      "value": "Table 6-2 row 3 (the original quoted it as 'Curve Improvements 80-100 kmph')",
-     "from": "RS-18"
+     "from": "RS-18",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     },
     {
      "doc_id": "d_schD",
@@ -4855,7 +4905,9 @@
      "quote": "M5: 100 km/h; M6: 100 km/h; M7: 100 km/h; M8: 100 km/h; M9: 100 km/h; M10: 100 km/h; M11: 100 km/h; M12: 80 km/h; M13: 80 km/h; M14: 80 km/h; M15: 80 km/h; M16: 80 km/h; M17: 80 km/h; M18: 80 km/h; M19: 80 km/h; M20: 80 km/h; M21: 80 km/...",
      "quote_kind": "cell value",
      "quote_verified": true,
-     "value": "32 alternating sections"
+     "value": "32 alternating sections",
+     "value_basis": "derived",
+     "value_note": "Count of speed-section changes down column M (analyst count)"
     },
     {
      "doc_id": "d_curve",
@@ -5077,7 +5129,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
      "value": "Table 8-2 2026 vehicle total 13796",
-     "from": "RS-22"
+     "from": "RS-22",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     },
     {
      "doc_id": "d_ppt",
@@ -5088,7 +5142,7 @@
       "slide": 7
      },
      "page": 7,
-     "quote": "HS-2 (23.9 km) / 9356 ADT / 6811 PCU/Day / 144 CVPD",
+     "quote": "HS-2 (23.9 km) 9356 ADT 6811 PCU/Day 144 CVPD",
      "quote_verified": true,
      "quote_kind": "slide text; \" | \" separates table cells",
      "value": "9356 / 6811 / 144"
@@ -5197,7 +5251,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
      "value": "9.92 km reserved forest; 20.54 km 'forest area' (Table 2-2)",
-     "from": "RS-02"
+     "from": "RS-02",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     },
     {
      "doc_id": "d_dpr",
@@ -5222,7 +5278,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
      "value": "13 km reserved forest (7.8.2)",
-     "from": "RS-02"
+     "from": "RS-02",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     },
     {
      "doc_id": "d_dpr",
@@ -5246,7 +5304,7 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
-     "value": "20.54 km in Eco-sensitive Zone (7.8.4)",
+     "value": "20.54 km in Eco-sensitive Zone",
      "from": "RS-02"
     },
     {
@@ -5292,7 +5350,7 @@
      "set": "reports_schedules (verified)",
      "id": "RS-41",
      "verdict": "CONFIRMED",
-     "note": "Verified Schedule C p3 'MLFF toll system shall be implemented' and p4 note 4 'All Toll Lanes to be equipped with Hybrid ETC equipment'. Sub-claims (duplicate serial 2, bus-shelter count 21 vs 20, blank lane table) not re-verified.",
+     "note": "G1 correction: the original RS-41 note (Sch C p3 'MLFF toll system', p4 note 4 'Hybrid ETC') concerns toll lanes, not this finding. The bus-shelter sub-claim is evidenced by Sch C p17-18 (21 shelters, 07 bus bays).",
      "original_severity": "Minor"
     },
     {
@@ -5325,15 +5383,15 @@
      "doc_label": "Sch C",
      "doc": "Schedule C (NH-753B).pdf",
      "doc_category": "Technical schedule (contract) - facilities",
-     "page": 3,
-     "quote": "MLFF toll system shall be implemented",
+     "page": 18,
+     "quote": "21 162+250 RHS 1 - Bus Bays shall be provided at 07 locations as mentioned in plan.",
      "quote_verified": true,
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
-      228.8,
-      353.2,
-      389.1,
-      364.2
+      114.6,
+      213.6,
+      449.6,
+      257.3
      ],
      "page_size": [
       595.3,
@@ -5342,23 +5400,22 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
-     "value": "MLFF stated",
-     "from": "RS-41"
+     "value": "21 bus shelters (serial 21 is the last, 1 each); 07 bus bays"
     },
     {
      "doc_id": "d_schC",
      "doc_label": "Sch C",
      "doc": "Schedule C (NH-753B).pdf",
      "doc_category": "Technical schedule (contract) - facilities",
-     "page": 4,
-     "quote": "4. All Toll Lanes to be equipped with Hybrid ETC equipment as per NHAI/Policy",
+     "page": 17,
+     "quote": "5. Truck Lay Byes The Truck Lay-bye shall be provided at below given location and as per the design mentioned in Schedule-D. Sr. No. Design Chainage Side Remarks 1 141+800 LHS 2 144+900 RHS",
      "quote_verified": true,
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
-      114.6,
-      203.5,
-      545.6,
-      216.9
+      72.0,
+      285.2,
+      541.9,
+      406.8
      ],
      "page_size": [
       595.3,
@@ -5366,9 +5423,8 @@
      ],
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
-     "bbox_hits_on_page": 2,
-     "value": "ETC lane equipment note",
-     "from": "RS-41"
+     "bbox_hits_on_page": 1,
+     "value": "2 truck lay-byes: 141+800 LHS, 144+900 RHS"
     },
     {
      "doc_id": "d_boq",
@@ -5437,7 +5493,9 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
-     "value": "RFD label"
+     "value": "one of 21 BUS SHELTER labels (11 RHS, 10 LHS) counted over RFD pp. 7-48",
+     "value_basis": "derived",
+     "value_note": "Count of \"BUS SHELTER\" labels over the RFD sheets (analyst re-count, DAC-48); the cited label is one of them"
     },
     {
      "doc_id": "d_ppt",
@@ -5648,8 +5706,8 @@
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
       117.1,
-      376.2,
-      155.4,
+      369.3,
+      237.1,
       389.5
      ],
      "page_size": [
@@ -5658,7 +5716,7 @@
      ],
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
-     "bbox_hits_on_page": 2,
+     "bbox_hits_on_page": 1,
      "value": "320"
     },
     {
@@ -6281,14 +6339,14 @@
      "doc": "NH 753B TCS -02-09-2026.pdf",
      "doc_category": "Drawing - typical cross sections",
      "page": 11,
-     "quote": "MINIMUM PROW",
+     "quote": "G. L. 42000 MINIMUM PROW TCS-8 (B)",
      "quote_verified": true,
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
-      576.2,
-      59.8,
+      78.7,
+      50.9,
       634.1,
-      67.2
+      546.9
      ],
      "page_size": [
       1191.0,
@@ -6297,7 +6355,7 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
-     "value": "42000"
+     "value": "42000 mm minimum PROW"
     },
     {
      "doc_id": "d_tcs",
@@ -6305,14 +6363,14 @@
      "doc": "NH 753B TCS -02-09-2026.pdf",
      "doc_category": "Drawing - typical cross sections",
      "page": 11,
-     "quote": "SLIP ROAD",
+     "quote": "FOOTPATH CUM DRAIN SEPARATOR 1000 7500 UTILITY CORRIDOR 1500 1000 SLIP ROAD RE WALL",
      "quote_verified": true,
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
-      185.8,
-      334.0,
-      223.4,
-      341.3
+      54.7,
+      325.9,
+      321.1,
+      375.0
      ],
      "page_size": [
       1191.0,
@@ -6320,8 +6378,8 @@
      ],
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
-     "bbox_hits_on_page": 3,
-     "value": "7500 drawn"
+     "bbox_hits_on_page": 2,
+     "value": "7500 mm slip road drawn (1000 separator, 1500 footpath-drain, 1000 utility)"
     },
     {
      "doc_id": "d_schB",
@@ -6432,19 +6490,19 @@
      "quote_verified": true,
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
-      879.5,
-      350.1,
-      921.0,
-      356.4
+      903.8,
+      598.1,
+      1128.1,
+      613.4
      ],
      "page_size": [
       1191.0,
       842.0
      ],
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
-     "bbox_method": "token:CONNECTING (first line of quote)",
+     "bbox_method": "exact",
      "bbox_hits_on_page": 1,
-     "value": "title"
+     "value": "title says \"WITHOUT CONNECTING ROAD\""
     },
     {
      "doc_id": "d_tcss",
@@ -6543,7 +6601,7 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 2,
-     "value": "title"
+     "value": "title says slip road on both sides"
     },
     {
      "doc_id": "d_tcss",
@@ -6591,7 +6649,9 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 6,
-     "value": "10.0 / 7.5"
+     "value": "10.0 / 7.5",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     },
     {
      "doc_id": "d_boq",
@@ -6665,14 +6725,14 @@
      "doc": "NH 753B Draft DPR (Main Report)-R1.pdf",
      "doc_category": "Report - DPR main report",
      "page": 35,
-     "quote": "Following junctions are proposed to be developed as major junctions.",
+     "quote": "1 118+000 X Selamba Chikali No VR 7.0 150 2 142+580 T - Ralda No VR 7.0 150 3 155+730 T - Moskuva No VR 7.0 150",
      "quote_verified": true,
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
-      122.1,
-      469.3,
-      456.0,
-      482.5
+      78.4,
+      612.1,
+      517.1,
+      659.8
      ],
      "page_size": [
       595.3,
@@ -6681,7 +6741,7 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
-     "value": "three major junctions listed; 25 minor + 19 below-GS rows",
+     "value": "three major junctions (118+000, 142+580, 155+730)",
      "from": "RS-17"
     },
     {
@@ -6689,15 +6749,15 @@
      "doc_label": "Sch B",
      "doc": "Schedule B (NH-753B).pdf",
      "doc_category": "Technical schedule (contract) - development",
-     "page": 44,
-     "quote": "7.7 A summary of Culverts, Bridges and Structures shall be presented as follows:",
+     "page": 22,
+     "quote": "26 172+150 Y - Kantipada No VR 3.0 50",
      "quote_verified": true,
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
-      72.0,
-      501.0,
-      497.4,
-      514.5
+      80.3,
+      417.5,
+      531.7,
+      430.8
      ],
      "page_size": [
       595.3,
@@ -6705,8 +6765,8 @@
      ],
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
-     "bbox_hits_on_page": 2,
-     "value": "Schedule B: 26 minor intersections and 23 junctions (pages 21-23)",
+     "bbox_hits_on_page": 1,
+     "value": "26 minor intersections (last serial 26)",
      "from": "RS-17"
     },
     {
@@ -6747,10 +6807,12 @@
       "range": "C10:E17"
      },
      "cell_ref": "BOQ - Mes-Junction!C10:E17",
-     "quote": "C10: T & Y Junctions; D10: 1; E10: 9; C11: T & Y Junctions; D11: 1; E11: 4; C12: T & Y Junctions; D12: 1; E12: 5; C13: T & Y Junctions; D13: 1; E13: 14; C14: T & Y Junctions; D14: 0; E14: 6; C15: X Junctions; D15: 2; E15: 3; C16: X Junct...",
+     "quote": "C10: T & Y Junctions; E10: 9; C11: T & Y Junctions; E11: 4; C12: T & Y Junctions; E12: 5; C13: T & Y Junctions; E13: 14; C14: T & Y Junctions; E14: 6; C15: X Junctions; E15: 3; C16: X Junctions; E16: 1; C17: X Junctions; E17: 7",
      "quote_kind": "cell formula -> cached value",
      "quote_verified": true,
-     "value": "38 + 11"
+     "value": "38 T & Y + 11 X = 49",
+     "value_basis": "derived",
+     "value_note": "Sum of the quoted E10:E14 (38) and E15:E17 (11)"
     },
     {
      "doc_id": "d_dpr",
@@ -6775,9 +6837,33 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 3,
      "value": "49"
+    },
+    {
+     "doc_id": "d_schB",
+     "doc_label": "Sch B",
+     "doc": "Schedule B (NH-753B).pdf",
+     "doc_category": "Technical schedule (contract) - development",
+     "page": 23,
+     "quote": "23 172+900 X Rajpipla Mandvi NH 10.0 -",
+     "quote_verified": true,
+     "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
+     "bbox": [
+      81.7,
+      679.3,
+      496.2,
+      692.6
+     ],
+     "page_size": [
+      595.3,
+      841.9
+     ],
+     "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
+     "bbox_method": "exact",
+     "bbox_hits_on_page": 1,
+     "value": "23 junctions below grade separators (last serial 23)"
     }
    ],
-   "evidence_count": 6,
+   "evidence_count": 7,
    "all_quotes_verified": true
   },
   {
@@ -6897,7 +6983,7 @@
       "range": "J25:AA25"
      },
      "cell_ref": "BOQ - Lane Configuration!J25:AA25",
-     "quote": "J25: 3; K25: 1.5; L25: 7; M25: 0; N25: 0; O25: 0.5; P25: 22.5; Q25: =O25 -> 0.5; R25: =+N25 -> 0; S25: =+M25 -> 0; T25: =+L25 -> 7; U25: =+K25 -> 1.5; V25: =J25 -> 3; W25: =+I25 -> 0; X25: 0; Y25: =+G25 -> 0; Z25: =+F25 -> 0; AA25: =(SUM...",
+     "quote": "J25: 3; K25: 1.5; L25: 7; M25: 0; N25: 0; O25: 0.5; P25: 22.5; Q25: =O25 -> 0.5; R25: =+N25 -> 0; S25: =+M25 -> 0; T25: =+L25 -> 7; U25: =+K25 -> 1.5; V25: =J25 -> 3; W25: =+I25 -> 0; X25: 0; Y25: =+G25 -> 0; Z25: =+F25 -> 0; AA25: =(SUM(F25:Z25)) -> 46.5",
      "quote_kind": "cell formula -> cached value",
      "quote_verified": true,
      "value": "46.5"
@@ -7146,7 +7232,9 @@
      "quote": "Service Road = 6.165 km Slip Road = 23.840 km",
      "quote_verified": true,
      "quote_kind": "slide text; \" | \" separates table cells",
-     "value": "30.005"
+     "value": "30.005",
+     "value_basis": "derived",
+     "value_note": "6.165 + 23.840 = 30.005 km (sum of the quoted figures)"
     },
     {
      "doc_id": "d_ppt",
@@ -7411,7 +7499,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
      "value": "EC / ESZ stated as not required: project length less than 100 km",
-     "from": "RS-07"
+     "from": "RS-07",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     }
    ],
    "evidence_count": 2,
@@ -7522,7 +7612,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 2,
      "value": "B = 9,91,70,36,090",
-     "from": "RS-08"
+     "from": "RS-08",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     }
    ],
    "evidence_count": 3,
@@ -7583,7 +7675,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
      "value": "Rs 42,37,28,814 stated excl. GST",
-     "from": "RS-10"
+     "from": "RS-10",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     },
     {
      "doc_id": "d_dpr",
@@ -7657,14 +7751,14 @@
      "doc": "NH 753B - Pavement Design Report.pdf",
      "doc_category": "Report - pavement design",
      "page": 21,
-     "quote": "Table 5-1 Traffic Projection at Ch. 137+800",
+     "quote": "2028 801 1314 1304 47 17 0.00 0.69 1.30 0.03 0.00 2.03 2.03",
      "quote_verified": true,
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
-      306.6,
-      83.4,
-      527.8,
-      95.7
+      76.7,
+      284.8,
+      739.9,
+      295.9
      ],
      "page_size": [
       841.7,
@@ -7673,7 +7767,7 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
-     "value": "cumulative starts 2.03 in 2028; 67.30 at 2047; 72.72 at 2048",
+     "value": "2028: total 2.03 MSA, cumulative 2.03 (cumulative starts in 2028)",
      "from": "RS-21"
     },
     {
@@ -7699,7 +7793,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 3,
      "value": "72.72 MSA for design life 20 years",
-     "from": "RS-21"
+     "from": "RS-21",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     },
     {
      "doc_id": "d_schB",
@@ -7725,9 +7821,33 @@
      "bbox_hits_on_page": 1,
      "value": "Schedule B minimum 75 MSA",
      "from": "RS-21"
+    },
+    {
+     "doc_id": "d_pav",
+     "doc_label": "Pavement",
+     "doc": "NH 753B - Pavement Design Report.pdf",
+     "doc_category": "Report - pavement design",
+     "page": 22,
+     "quote": "2047 2039 3335 3310 133 56 0.00 1.75 3.30 0.08 0.01 5.16 67.30 2048 2141 3502 3476 140 59 0.00 1.84 3.47 0.09 0.01 5.41 72.72",
+     "quote_verified": true,
+     "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
+     "bbox": [
+      76.7,
+      432.1,
+      742.7,
+      468.4
+     ],
+     "page_size": [
+      841.7,
+      595.4
+     ],
+     "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
+     "bbox_method": "exact",
+     "bbox_hits_on_page": 1,
+     "value": "67.30 MSA cumulative at 2047; 72.72 at 2048"
     }
    ],
-   "evidence_count": 3,
+   "evidence_count": 4,
    "all_quotes_verified": true
   },
   {
@@ -7810,7 +7930,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 2,
      "value": "stated 4.23; recomputed 4.27",
-     "from": "RS-24"
+     "from": "RS-24",
+     "value_basis": "derived",
+     "value_note": "Recomputed weighted VDF 4.27 from the tabulated rows (analyst)"
     }
    ],
    "evidence_count": 2,
@@ -7858,10 +7980,10 @@
      "quote_verified": true,
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
-      482.8,
+      42.5,
       89.7,
-      555.8,
-      101.9
+      553.1,
+      120.8
      ],
      "page_size": [
       595.4,
@@ -7869,9 +7991,11 @@
      ],
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
-     "bbox_hits_on_page": 2,
+     "bbox_hits_on_page": 1,
      "value": "traffic Table 7-2: single axle 0.72, 13.16, 10.05, 10.29, 65.78",
-     "from": "RS-25"
+     "from": "RS-25",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     },
     {
      "doc_id": "d_pav",
@@ -7896,7 +8020,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
      "value": "pavement Table 7-4: single axle 0.24, 1.67, 11.96, 10.05, 10.29, 65.79",
-     "from": "RS-25"
+     "from": "RS-25",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     }
    ],
    "evidence_count": 2,
@@ -8158,7 +8284,7 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
-     "value": "wrong cross-reference",
+     "value": "cites \"Table 4.3\"",
      "from": "RS-33"
     },
     {
@@ -8166,15 +8292,15 @@
      "doc_label": "Pavement",
      "doc": "NH 753B - Pavement Design Report.pdf",
      "doc_category": "Report - pavement design",
-     "page": 2,
-     "quote": "6.2 EXISTING SOIL TEST RESULTS",
+     "page": 30,
+     "quote": "53 172+000 LHS 40 36.9 21.3 15.6 5 23 72 1.738 17.5 4.8 54 173+000 RHS 40 45.3 29.6 15.7 8 13 79 1.75 17.7 4.1",
      "quote_verified": true,
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
-      53.7,
-      309.4,
-      236.4,
-      321.7
+      97.6,
+      458.0,
+      556.3,
+      504.2
      ],
      "page_size": [
       595.4,
@@ -8183,7 +8309,7 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
-     "value": "Table 6-2: 54 samples to 173+000, CBR 1.8 to 24.3",
+     "value": "54 samples, last at 173+000",
      "from": "RS-33"
     }
    ],
@@ -8335,7 +8461,9 @@
      "value": "row 5/6 service road with stray 285 in width column",
      "quote_as_cited": "5 158+600 158+920 320 - 285 285",
      "quote_repaired": "cited text corrected by the verifier to the verbatim text on the page",
-     "from": "RS-36"
+     "from": "RS-36",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     },
     {
      "doc_id": "d_schB",
@@ -8360,7 +8488,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 3,
      "value": "truck lay-bye row 20: RHS 400, total 450",
-     "from": "RS-36"
+     "from": "RS-36",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     },
     {
      "doc_id": "d_schB",
@@ -8432,7 +8562,9 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 8,
-     "value": "1,060 m stated, 1,310 m span"
+     "value": "1,060 m stated, 1,310 m span",
+     "value_basis": "derived",
+     "value_note": "149+560 - 148+250 = 1,310 m (computed)"
     }
    ],
    "evidence_count": 5,
@@ -8801,10 +8933,10 @@
      "quote_verified": true,
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
-      486.5,
+      117.0,
       428.0,
-      516.7,
-      441.2
+      513.7,
+      456.1
      ],
      "page_size": [
       595.6,
@@ -8812,7 +8944,7 @@
      ],
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
-     "bbox_hits_on_page": 2,
+     "bbox_hits_on_page": 1,
      "value": "SP:84-2019 four-laning",
      "from": "RS-42"
     }
@@ -8882,7 +9014,9 @@
      "bbox_method": "exact",
      "bbox_hits_on_page": 2,
      "value": "259.9149 ha / 56.355 km = 46.1 m average",
-     "from": "NF-4"
+     "from": "NF-4",
+     "value_basis": "derived",
+     "value_note": "259.9149 ha / 56.355 km = 46.1 m (computed)"
     },
     {
      "doc_id": "d_schB",
@@ -8929,14 +9063,14 @@
      "doc": "NH 753B TCS -02-09-2026.pdf",
      "doc_category": "Drawing - typical cross sections",
      "page": 11,
-     "quote": "MINIMUM PROW",
+     "quote": "G. L. 42000 MINIMUM PROW TCS-8 (B)",
      "quote_verified": true,
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
-      576.2,
-      59.8,
+      78.7,
+      50.9,
       634.1,
-      67.2
+      546.9
      ],
      "page_size": [
       1191.0,
@@ -8945,7 +9079,7 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
-     "value": "42,000 mm (TCS-8B); 30,000-45,000 mm on other sheets"
+     "value": "42,000 mm minimum PROW (TCS-8B)"
     }
    ],
    "evidence_count": 4,
@@ -8997,7 +9131,9 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 5,
-     "value": "existing 146+900, nearest proposed culvert 233 m (see structures[] X- entries for all 13)"
+     "value": "existing 146+900, nearest proposed culvert 233 m (see structures[] X- entries for all 13)",
+     "value_basis": "derived",
+     "value_note": "Distance from the existing structure to the nearest proposed culvert (analyst)"
     },
     {
      "doc_id": "d_schA",
@@ -9045,7 +9181,7 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
-     "value": "conversion rule"
+     "value": "existing pipe culverts to be converted into box culverts"
     }
    ],
    "evidence_count": 3,
@@ -9096,14 +9232,14 @@
      "doc": "NH 753B Draft DPR (Main Report)-R1.pdf",
      "doc_category": "Report - DPR main report",
      "page": 1,
-     "quote": "DRAFT DPR (MAIN REPORT)",
+     "quote": "DRAFT DPR (MAIN REPORT) AUGUST 2026",
      "quote_verified": true,
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
       153.3,
       420.0,
       441.7,
-      442.2
+      480.0
      ],
      "page_size": [
       595.3,
@@ -9112,7 +9248,7 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
-     "value": "August 2026 draft R1",
+     "value": "August 2026 draft",
      "from": "RS-43"
     },
     {
@@ -9162,7 +9298,9 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
-     "value": "R0"
+     "value": "R0",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     },
     {
      "doc_id": "d_pnp",
@@ -9186,7 +9324,9 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
-     "value": "R7"
+     "value": "R7",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     },
     {
      "doc_id": "d_tcs",
@@ -9210,7 +9350,9 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
-     "value": "R1"
+     "value": "R1",
+     "value_basis": "page",
+     "value_note": "Value is printed on the same page, outside the quoted words"
     },
     {
      "doc_id": "d_ppt",
@@ -9235,7 +9377,7 @@
       "slide": 1
      },
      "page": 1,
-     "quote": "PATSC Presentation",
+     "quote": "PATSC Presentation AUGUST 2026",
      "quote_verified": true,
      "quote_kind": "slide text; \" | \" separates table cells",
      "value": "AUGUST 2026"
@@ -9325,10 +9467,10 @@
      "quote_verified": true,
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
-      489.5,
+      108.0,
       323.4,
-      526.4,
-      336.7
+      523.4,
+      357.5
      ],
      "page_size": [
       595.3,
@@ -9336,7 +9478,7 @@
      ],
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
-     "bbox_hits_on_page": 2,
+     "bbox_hits_on_page": 1,
      "value": "square-span rule"
     },
     {
@@ -9560,8 +9702,8 @@
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
       1082.0,
-      822.0,
-      1098.2,
+      820.1,
+      1118.3,
       825.5
      ],
      "page_size": [
@@ -9570,7 +9712,7 @@
      ],
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
-     "bbox_hits_on_page": 2,
+     "bbox_hits_on_page": 1,
      "value": "1:3000"
     },
     {
@@ -10311,7 +10453,9 @@
      "quote": "P9: 0.61",
      "quote_kind": "cell formula -> cached value",
      "quote_verified": true,
-     "value": "0.61 + 2 x 0.5"
+     "value": "0.61 + 2 x 0.5",
+     "value_basis": "derived",
+     "value_note": "0.61 + 2 x 0.5 = 1.61 m (computed)"
     }
    ],
    "evidence_count": 2,
@@ -10473,14 +10617,14 @@
      "doc": "NH 753B Draft DPR (Main Report)-R1.pdf",
      "doc_category": "Report - DPR main report",
      "page": 35,
-     "quote": "Following junctions are proposed to be developed as major junctions.",
+     "quote": "1 118+000 X Selamba Chikali No VR 7.0 150 2 142+580 T - Ralda No VR 7.0 150 3 155+730 T - Moskuva No VR 7.0 150",
      "quote_verified": true,
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
-      122.1,
-      469.3,
-      456.0,
-      482.5
+      78.4,
+      612.1,
+      517.1,
+      659.8
      ],
      "page_size": [
       595.3,
@@ -10564,11 +10708,11 @@
      "doc": "NH 753B Draft DPR (Main Report)-R1.pdf",
      "doc_category": "Report - DPR main report",
      "page": 53,
-     "quote": "MoRT&H Fifth revision",
+     "quote": "Clause 305.2.1.5 of MoRT&H Fifth revision",
      "quote_verified": true,
      "quote_kind": "PDF text (line and cell breaks rendered as single spaces)",
      "bbox": [
-      271.2,
+      172.4,
       246.2,
       390.9,
       259.4
@@ -10580,7 +10724,7 @@
      "bbox_space": "PyMuPDF display coordinates in points (page rotation applied), origin top-left",
      "bbox_method": "exact",
      "bbox_hits_on_page": 1,
-     "value": "main report cites 5th Revision clause 305.2.1.5",
+     "value": "Fifth revision, clause 305.2.1.5",
      "from": "NF-2"
     }
    ],
@@ -59310,7 +59454,8 @@
    "Re-computed the Curve Report (HCR 343 rows, HCR Data, VCR 132 PVIs): superelevation, side friction, speed sections, tangents, spirals, gradients; compared with Schedule D Annex II.",
    "Built the structure register (840 source claims from Schedule A, Schedule B, BOQ, P&P, DPR tables, PPT) with 1:1 chainage matching per class family (windows: bridges/grade separators/FOB 50 m, culverts min(25 m, 0.4 x neighbour spacing), second pass 100 m for one-source items), existing facet via the derived crosswalk.",
    "Built sign quantity comparisons (Schedule C vs BOQ Sign Boards) and RFD token location.",
-   "Merged both finding sets, de-duplicated, added cross-document findings, graded every finding with SEVERITY_FRAMEWORK s2.3-2.5 (target gate Appraisal, PM 1 % of civil cost), and attached doc/page/cell/slide, verbatim quote, value and PDF bounding boxes."
+   "Merged both finding sets, de-duplicated, added cross-document findings, graded every finding with SEVERITY_FRAMEWORK s2.3-2.5 (target gate Appraisal, PM 1 % of civil cost), and attached doc/page/cell/slide, verbatim quote, value and PDF bounding boxes.",
+   "Gate 1 re-check (2026-12-13): every evidence value was tested against its own quote and its page text by script; every PDF quote re-tested for verbatim text, bounding box and box content. Wrong or unsupported evidence was corrected from the source page (F-18 bus shelters, F-31, F-35, F-71, F-77, F-79, F-81 and others); values that are computed or printed elsewhere on the page are marked value_basis derived / page. Ledger: analysis/CORRECTIONS_G1.md."
   ],
   "limits": [
    "Standards: only standards_catalog.json; it holds IRC:SP:84-2014 while the project cites the 2019 edition, so standard-based findings are marked edition mismatch and mostly Advisory.",

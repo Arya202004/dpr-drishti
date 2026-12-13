@@ -119,6 +119,9 @@ def make(raw: Dict[str, Any], docs: Dict[str, Dict[str, Any]], ref_id: str) -> D
     }
     if raw.get("quote_as_cited"):
         ref["quote_as_cited"] = raw["quote_as_cited"]
+    if raw.get("value_basis"):  # "derived" (computed from the quote) or "page" (printed on the page outside the quote)
+        ref["value_basis"] = raw["value_basis"]
+        ref["value_note"] = raw.get("value_note", "")
     ref.update(label_for(ref))
     return ref
 

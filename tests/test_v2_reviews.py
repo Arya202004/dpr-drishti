@@ -74,7 +74,7 @@ def test_shipped_showcase_matches_the_importer(fa):
     al = json.loads((FA_PATH.parent / "alignment_nh753b.geojson").read_text(encoding="utf-8"))
     rebuilt = import_analysis.build(fa, al)
     assert [o["id"] for o in shipped["observations"]] == [o["id"] for o in rebuilt["observations"]]
-    assert len(shipped["refs"]) == len(rebuilt["refs"]) and shipped["alignment"]["features"]
+    assert {k for k in shipped["refs"] if k.startswith("r_")} == set(rebuilt["refs"]) and shipped["alignment"]["features"]
     assert "counts" not in shipped and "summary" not in shipped  # counts are computed, never stored
 
 

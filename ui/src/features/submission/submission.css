@@ -1,0 +1,26 @@
+/*
+ * @module   features/submission/submission
+ * @layer    ui
+ * @stability stable
+ *
+ * Receipt form and check progress (B14). Blocks: sub (screen), sub__form / __grid / __drop / __files / __bar /
+ * __stages. The progress bar and the stage list reserve their height, so nothing shifts while checks run.
+ */
+.sub { max-width: 960px; }
+.sub__form { display: grid; gap: var(--s-4); }
+.sub__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--s-3) var(--s-4); }
+.sub__window { margin: 0; min-height: 24px; font-size: var(--fs-14); color: var(--ink-2); }
+.sub__drop { display: flex; align-items: center; justify-content: center; gap: var(--s-2); min-height: 72px; border: 1px dashed var(--control); border-radius: var(--radius); background: var(--surface); color: var(--ink-2); }
+.sub__notes { margin: 0; padding-left: var(--s-5); color: var(--danger); font-size: var(--fs-14); }
+.sub__files select { height: 28px; font-size: var(--fs-13); }
+.sub__bar { height: 8px; border-radius: 4px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+.sub__bar span { display: block; height: 100%; background: var(--accent); transition: width var(--t-base) var(--ease); }
+.sub__act { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.sub__line { min-height: 24px; margin: var(--s-3) 0; }
+.sub__stages { margin: 0 0 var(--s-4); padding: 0; list-style: none; display: grid; gap: var(--s-2); min-height: 150px; }
+.sub__stage { display: flex; align-items: center; gap: var(--s-2); color: var(--muted); }
+.sub__stage--current { color: var(--ink); font-weight: var(--w-strong); }
+.sub__stage--done { color: var(--ink-2); }
+.sub__stage--done svg { color: var(--ok); }
+.sub__list { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s-2); }
+.sub__recent { margin-top: var(--s-5); }

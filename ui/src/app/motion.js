@@ -12,6 +12,7 @@
  *   useReducedMotion()                 - React hook of the same
  *   flyTo(fromEl, toEl)                - shared-selection continuity: a ghost of the selected row flies to its
  *                                        counterpart in the next view (Register row -> Corridor glyph, list -> detail)
+ *   tween(from, to, step)              - eased value for drawn views (strip scroll, 3D camera move)
  *   reorder(container, mutate)         - FLIP list reorder (sorting a table): rows slide to their new place
  *   pulse(el)                          - one short highlight on an element that just changed (saved decision)
  *
@@ -65,6 +66,25 @@ export function reorder(container, mutate) {
     });
   });
   return out;
+}
+
+/**
+ * Move a value from `from` to `to` with the standard easing (spatial continuity in drawn views: a strip scrolling to
+ * a selection, a 3D camera moving along the road). `step(v)` runs once per frame and once with `to` at the end; under
+ * reduced motion only the final step runs. Returns a function that stops the motion where it is.
+ */
+export function tween(from, to, step, { duration = DUR.slow } = {}) {
+  if (reducedMotion() || from === to || typeof requestAnimationFrame === "undefined") { step(to); return () => {}; }
+  const t0 = performance.now();
+  let raf = 0;
+  const ease = t => 1 - (1 - t) ** 3;
+  const frame = now => {
+    const t = Math.min(1, (now - t0) / duration);
+    step(from + (to - from) * ease(t));
+    if (t < 1) raf = requestAnimationFrame(frame);
+  };
+  raf = requestAnimationFrame(frame);
+  return () => cancelAnimationFrame(raf);
 }
 
 /** One short background pulse on an element that just changed (feedback, not decoration). */

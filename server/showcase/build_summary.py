@@ -34,7 +34,7 @@ ROOT = HERE.parent.parent
 SOURCE = HERE / "nh753b.json"
 SUMMARY = HERE / "evaluator_summary.json"
 GENERATED = ROOT / "docs" / "_generated" / "counts.md"
-BLOCK_FILES = (ROOT / "README.md", ROOT / "docs" / "REVIEWER_GUIDE.md")
+BLOCK_FILES = (ROOT / "README.md",) + tuple(ROOT / "docs" / n for n in ("REVIEWER_GUIDE.md", "EVALUATOR_GUIDE.md", "ACCURACY_AND_LIMITATIONS.md", "CONCEPT_NOTE.md", "FAQ_FOR_REVIEWERS.md", "VALIDATION_LOGIC.md"))
 BLOCK = re.compile(r"(<!-- counts:start -->\n).*?(\n<!-- counts:end -->)", re.S)
 SCHEMA = "dpr-drishti/evaluator-summary/1"
 #: Public id of the sample (the store ids are internal).

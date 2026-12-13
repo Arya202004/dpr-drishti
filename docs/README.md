@@ -12,6 +12,7 @@ documentation). Start with the first two rows if you have three minutes.
 | [FAQ_FOR_REVIEWERS.md](FAQ_FOR_REVIEWERS.md) | Twenty likely reviewer questions, each answered with a proof pointer | Judges, AI reviewers | D4 |
 | [VALIDATION_LOGIC.md](VALIDATION_LOGIC.md) | Rule families, cross-document reconciliation, chainage systems, severity framework, materiality, version gate | Engineers, judges | D4 |
 | [ACCURACY_AND_LIMITATIONS.md](ACCURACY_AND_LIMITATIONS.md) | How the 87 observations and 215 structures were verified; what is machine-checked and what is not; standards coverage; false-positive and false-negative risks; what is not done | Judges, engineers | D4 |
+| [ENGINE_VS_ANALYST.md](ENGINE_VS_ANALYST.md) | The upload engine run on the NH-753B files and compared with the analyst review: what it finds, misses and marks for officer check | Judges, engineers | D4 |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Module map, the two paths into one read model, request path, stores, jobs, growth path | Engineers | D4, D5 |
 | [FUTURE_WORK.md](FUTURE_WORK.md) | Potential for further development, in order, each with a first step | Judges, NHAI | D4 |
 | [BENCHMARK.md](BENCHMARK.md) | Synthetic-corpus measurement of the upload engine and its limits (generated) | Judges, engineers | D4 |

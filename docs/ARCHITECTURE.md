@@ -95,9 +95,10 @@ allow-list answers anonymously, and when a role gets a different answer than the
 one JSON error shape, and appends every mutation and every 401 or 403 to the HMAC-chained access log
 (`store/audit/access.jsonl`, `audit.py`). The kinds of policy are `public`, `signed_in`, `action`, `evaluator` and `admin`.
 
-Public pages (`/guide`, `/llms.txt`, `/robots.txt`, `/sitemap.xml`, `/docs`, `/api/v2/evaluator/summary`) serve one precomputed
+Public pages (`/guide`, `/llms.txt`, `/robots.txt`, `/sitemap.xml`, `/api/v2/evaluator/summary`) serve one precomputed
 file, `server/showcase/evaluator_summary.json`, built by `server/showcase/build_summary.py` from the shipped review. They read no
-review, session or store, and give the same bytes to every caller (`tests/test_front_door.py`).
+review, session or store, and give the same bytes to every caller (`tests/test_front_door.py`). `/docs` renders the repository's
+`docs/*.md` and nothing else.
 
 ## 6. The review record, levels and desks
 

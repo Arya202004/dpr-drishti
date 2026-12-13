@@ -109,18 +109,12 @@ engine on real documents can upload them (path `Upload` in the app); the result 
 | Synthetic corpus: 65 documents (47 with one planted defect, 18 clean), 21 defect classes, 48 seeded defects | 46 detected (96 percent recall), 0 false-positive documents, 2 misses (two design-speed and design-life cases worded in a way the lexicon cannot read); the engine at the start of that fix wave found 22 of 48 | `docs/BENCHMARK.md`; reproduce with `python tests/corpus/score.py` | Written by the team that wrote the checks, from the same templates. Optimistic by construction |
 | Bundled sample: 23 planted defects | The 11 original ("core") defects are all found (`tests/test_registry.py`, `test_quality_benchmark_finds_all_planted_defects`); 3 are known misses kept on purpose (a bridge span on the drawing 2 x 25 m against 2 x 30 m in the schedule; "6 pipe culverts" in prose against 7 in the register; a right-of-way of 45 m in one chapter and 60 m in another) | `server/demo/ground_truth.json`, `server/demo/score.py`, `GET /api/runs/<id>/quality` | Same authors; a regression guard, not an accuracy claim |
 | Clean documents | No clean document has a finding in the core families (arithmetic, chainage, consistency, schedule) or a Major or Critical finding; about 16 reference-comparison findings per document remain, all Advisory or Minor and saying only "differs from the reference project" | `docs/BENCHMARK.md` | Reference-comparison findings are noise by design; they are capped |
-| Tests in this repository | On the commit this document was written for, on a clean Windows machine without the NHAI documents: 464 passed, 2 failed, 27 skipped (`python -m pytest tests -rfs`) | A run on this branch | The two failures are code defects outside this documentation; see the note below |
+| Test suite | An independent review (Gate 3B, 13 Dec 2026, on commit `e5ed4c6`, clean machine, no NHAI documents) recorded 411 passed, 33 skipped, 0 failed and 77 percent line coverage of `server`. Re-run it on the commit you are reading: `python -m pytest tests -rs` (the figure moves with every commit) | `reviews/gate3/GATE3B.md` in the team's review notes (not shipped); the command is the proof | Skips depend on the machine (see below); coverage was weakest in the DXF reader, the computer-vision engines and the Office readers |
 
-The 27 skips on a clean machine are: 24 browser tests (they need `DRISHTI_E2E=1`, Playwright and Chrome), 2 tests that read the
-source pages (they need `DRISHTI_DATASET_DIR` and `pymupdf`) and 1 for which the corpus holds no PDF (`python -m pytest tests -rs`
-lists each with its reason).
-[REVIEWER_GUIDE.md](REVIEWER_GUIDE.md) lists each proof that skips and the command that runs it. Line coverage was last measured
-by an independent review at 77 percent of the server's statements, with the DXF reader (untested), the computer-vision engines and the Office readers the
-weakest; it was not re-measured for this document.
-
-*Failures on the branch tip when this was written:* `tests/test_security.py::test_rate_limit_returns_429_with_retry_after`
-fails because `start_session` in `server/api/officers.py` reads `_rv` before it is bound; `tests/test_middleware.py::test_denials_and_mutations_reach_the_access_log`
-failed in the full run and passed when run alone (order dependent). Neither touches the documents.
+What skips on a clean machine, and why (`python -m pytest tests -rs` lists each with its reason): the browser tests need
+`DRISHTI_E2E=1`, Playwright, Chrome and axe-core (`python tests/fetch_axe.py`); with `DRISHTI_E2E=1` and no axe they fail rather than skip;
+the tests that read the source pages need `DRISHTI_DATASET_DIR` and `pymupdf`; one test needs a PDF the corpus does not hold.
+[REVIEWER_GUIDE.md](REVIEWER_GUIDE.md) lists each proof that skips and the command that runs it.
 
 ## 4. Standards coverage
 

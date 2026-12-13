@@ -1,7 +1,7 @@
 # Changelog
 
 All notable changes to DPR Drishti. The version shown in the app footer is kept in step with this file
-(`ui/src/app/version.js`). Dates are release dates.
+(`VERSION` in `server/help.py`). Dates are release dates.
 
 ## [2.0.0] - unreleased (branch v2; the date is set at deployment)
 

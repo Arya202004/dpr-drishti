@@ -31,7 +31,7 @@ Evaluator, on your own copy of the review, at the Overview.
 | 1:00 | Read the grade on F-02 | "Critical" with the reason: consequence class, magnitude (26.16 ha), materiality Rs 7.90 Cr, and "provisional judgement" as the basis | Help, topic "Grades", defines each grade |
 | 1:30 | Open `/evaluate/register` | 215 structures; each row shows what each document says; filter to rows that differ | `/evaluate/corridor?ch=119700` opens the corridor at Km 119+700 with the same data as a line diagram |
 | 2:00 | In the Evaluator bar choose the guided route "Follow this DPR through all four levels" | "Step n of N" (N from the route data); each step opens that role's own copy at that level: PIU, RO, HQ DPR Cell, Technical Division, Appraisal | Skippable at any time; it never blocks |
-| 2:30 | At the Appraisal step open the Decision page | The record check ("verified"), the earlier levels' hand-overs in History, and the sanction recorded as an external outcome | `/evaluate/history` shows the record; an edit to it would fail the check |
+| 2:30 | At the last steps open the Decision page (Member Secretary) | The record check ("verified"); History with the earlier levels' decisions and hand-overs on this copy, marked as demonstration records; the action "Record external outcome". No sanction is recorded in the sample: the page offers the action | `/evaluate/history` shows the record; an edit to it would fail the check |
 | 3:00 | Open `/standards` | 38 documents by availability (in use, held not read, not available) and the version gate for the MoRTH specifications | Help, topic "Known limits" |
 
 AI reviewers can read the same path without a browser: `/guide` is plain text, `/api/v2/evaluator/summary` is JSON with the
@@ -52,6 +52,7 @@ as such.
 | Grades are provisional and use draft rules, not NHAI policy | The grade card, Help, printed footers, [VALIDATION_LOGIC.md](VALIDATION_LOGIC.md) |
 | 24 checks were not run; 37 ran and found nothing; both lists are on the Overview under "Coverage of the checks" | Overview |
 | Sign-in is a demonstration; there is no password | Entry screen, [SECURITY.md](SECURITY.md) |
+| The earlier levels' hand-overs on your copy are demonstration records, created so each level has something to read. What you do yourself is recorded for real, signed and chained | History ("Demonstration record"), [VALIDATION_LOGIC.md](VALIDATION_LOGIC.md) section 6 |
 | The Hindi text is a draft and covers the entry screen and Help only | Help |
 | The NHAI source PDFs are not in the repository | README, [OPERATIONS.md](OPERATIONS.md) |
 | Only 1 of 87 observations is placed on the corridor line, on purpose: an observation is placed only where one design chainage is stated in a source | [VALIDATION_LOGIC.md](VALIDATION_LOGIC.md) section 2.3 |
@@ -60,8 +61,9 @@ as such.
 
 - **Source or nothing.** Open any observation and press each source button; the quote must be on the page. Where a source is
   missing the screen says "not sourced".
-- **The officer decides.** Accept a Critical: a coded reason and text are required. Re-grade an observation down: a reason of at
-  least 20 characters is required and the change is shown as provisional until a later level countersigns.
+- **The officer decides.** Accept a Critical: a coded reason and text are required. Lower a Critical or Major, or change a grade by
+  two steps or more: a reason of at least 20 characters is required (5 for any other change); a lowered Critical or Major is shown as
+  provisional until a later level countersigns.
 - **The record.** After a decision open History: who, when, level, reason; the "record check" is a recomputation of the chain.
 - **A wrong file.** View as the Project Director, open `/reviews/new` and attach a file named `.pdf` that is not a PDF: it is
   refused with a plain sentence, not a stack trace (`tests/test_submissions.py`, `test_a_renamed_file_is_refused`).

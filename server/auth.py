@@ -307,7 +307,7 @@ def install(app: Flask) -> None:
             return e
         codes = {400: "bad_request", 401: "auth_required", 403: "forbidden", 404: "not_found", 405: "method_not_allowed", 413: "too_large", 415: "bad_request"}
         msg = {
-            413: f"That upload is larger than the {config.MAX_UPLOAD_MB} MB limit. Split it or upload fewer files at once.",
+            413: f"This upload is larger than the {config.MAX_UPLOAD_MB} MB limit for one upload. Upload fewer files at once, or ask the Administrator to raise the limit.",
             404: "Not found.",
             405: "That action is not available here.",
         }.get(e.code or 500, e.description or "Request failed.")

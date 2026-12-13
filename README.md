@@ -151,7 +151,7 @@ Regenerate the sample files and their ground truth: `python -m server.demo.make_
 | `AI_SEND_IMAGES` | 0 | `1` lets drawing page images go to Gemini. Default keeps images on the server. |
 | `AI_CALLS_PER_TOKEN_DAY` | 25 | Daily AI calls per visitor (see docs/OPERATIONS.md). |
 | `MAX_JOBS` | 2 | Concurrent analyses; others wait with a visible queue position. |
-| `MAX_UPLOAD_MB` | 3072 | Largest accepted request body. |
+| `MAX_UPLOAD_MB` | 200 | Largest accepted request body. Also `MAX_FILE_MB` (100), `MAX_PDF_PAGES` (1500), `ZIP_MAX_RATIO` (100), `ZIP_MAX_UNPACKED_MB` (1024), `UPLOAD_MB_PER_TOKEN_DAY` (600). |
 | `MAX_PAGES_PER_RUN` | 3000 | Refuses larger DPR sets (split into volumes). |
 | `STORE_MAX_MB` | 4096 | Disk budget; oldest unpinned runs and orphaned uploads are pruned beyond it. |
 | `KEEP_RUNS` | 40 | Recent runs kept (pinned saved analyses are always kept). |

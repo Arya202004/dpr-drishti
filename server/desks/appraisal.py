@@ -75,9 +75,39 @@ def conditions_proposed(c: Ctx) -> List[Dict[str, Any]]:
         status=INTERPRETED, review_ids=rids(c.mine), link=link("decision"))]
 
 
+NOT_YET = "Not yet at this level"
+LEVEL = 4
+
+
+def _at_level(rv) -> bool:
+    """True when the file has reached this desk's level (it is "put up" only from then on)."""
+    return rv.row.get("level") == LEVEL
+
+
+def _put_up_by(rv, c) -> Any:
+    """Who put the file up, or "Not yet at this level" while it is still at a lower level."""
+    if not _at_level(rv):
+        return NOT_YET
+    sb = rv.row.get("sent_by")
+    if not sb:
+        return None
+    who = sb.get("who") or {}
+    return {"text": f"{who.get('name', '')}, {who.get('role_title', '')} - {sb.get('at', '')}".strip(", -")}
+
+
 def _readiness(rv, c) -> str:
-    n = sum(1 for o in rv.snap.obs if gate(o) == "Critical" and code(o) == "accepted")
-    return f"{n} Critical accepted, not complied" if n else "No Critical accepted and not complied"
+    """Critical observations by decision, undecided first; never reads as ready while one is still to decide."""
+    if not _at_level(rv):
+        return NOT_YET
+    crit = collections.Counter(code(o) for o in rv.snap.obs if gate(o) == "Critical")
+    parts = []
+    if crit["to_decide"]:
+        parts.append(f"{crit['to_decide']} Critical to decide")
+    if crit["accepted"]:
+        parts.append(f"{crit['accepted']} Critical accepted, not complied")
+    if crit["referred"]:
+        parts.append(f"{crit['referred']} Critical referred")
+    return "; ".join(parts) if parts else "No Critical observation open"
 
 
 def _outcome(rv, c) -> str:
@@ -88,9 +118,9 @@ def _outcome(rv, c) -> str:
 APPRAISAL = Desk(
     id="appraisal", copy_id="B2.10", question="Which projects are ready for the committee's recommendation?",
     roles=("l4-member", "l4-secy", "l4-fin", "l4-advisor"), note_id="INB-MEM-06",
-    tiles=(Tile("with_you", "INB-MEM-01", "Put up for recommendation", "reviews put up to the PATSC/IAC", lambda rv, c: True),),
+    tiles=(Tile("with_you", "INB-MEM-01", "Put up for recommendation", "reviews put up to the PATSC/IAC", lambda rv, c: _at_level(rv)),),
     columns=(
-        Column("INB-MEM-02", "put_up_by", "Put up by", lambda rv, c: rv.row.get("sent_by")),
+        Column("INB-MEM-02", "put_up_by", "Put up by", _put_up_by),
         Column("INB-MEM-03", "readiness", "Readiness", _readiness),
         Column("INB-MEM-04", "certificates", "Certificates on file", lambda rv, c: {"n": sum(1 for k in FILE_CERTS if k in certs(rv)), "of": len(FILE_CERTS)}),
         Column("INB-MEM-05", "external_outcome", "External outcome", _outcome),

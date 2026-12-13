@@ -134,7 +134,7 @@ def build(run: Dict[str, Any], actor: reviews.Actor, artefact: str, args: Option
         "line3": f"Printed by {actor.name}, {actor.role.get('designation', '')}, {actor.role.get('office', '')} on {trail.fmt_ist(now)}. "
                  f"e-Office file: {sub.get('efile_no') or 'not entered'}.",
         "line4": f"Filters: {_filters(args)}. Rows: {len(obs)} of {total}." if artefact == "observation-list" else "",
-        "footer": FOOTER + " " + PROVISIONAL, "check": _check(rc), "watermark": "DRAFT - NOT SENT" if artefact == "decision-note" and note["draft"] else "",
+        "footer": FOOTER + " " + PROVISIONAL + (" " + DEMO_NOTE if any((e.get("extra") or {}).get("demonstration") for e in trail.events(run)) else ""), "check": _check(rc), "watermark": "DRAFT - NOT SENT" if artefact == "decision-note" and note["draft"] else "",
         "rows": [{"no": o["number"], "grade": o["grade"]["display"] + (" (provisional)" if o["grade"]["provisional"] else ""), "title": o["title"],
                   "chainage": _chainage(o), "sources": _sources(o), "decisions": _decisions(o), "remark": f"{o['remarks']} remark(s) in the record" if o["remarks"] else "-"}
                  for o in obs] if artefact == "observation-list" else [],
@@ -171,6 +171,10 @@ def _note(run: Dict[str, Any], actor: reviews.Actor) -> Dict[str, Any]:
         return {"text": e["extra"]["note"], "draft": False, "meta": trail.sentence(e)}
     d = (run.get("drafts") or {}).get(f"{actor.key}:{actor.role_id}") or {}
     return {"text": d.get("text", ""), "draft": True, "meta": "Draft note, not yet sent." if d.get("text") else "No note has been written yet."}
+
+
+#: Added to the footer of every printout of a review whose record holds demonstration events (movements made up to place a sample at a level).
+DEMO_NOTE = "This record contains demonstration events, marked as such."
 
 
 def render(run: Dict[str, Any], actor: reviews.Actor, artefact: str, args: Optional[Dict[str, str]] = None) -> str:

@@ -94,7 +94,8 @@ export default function Table({ caption, columns, rows, rowKey = r => r.id, dens
           <button type="button" className="btn btn-link" onClick={() => setSel(new Set())}>Cancel selection (Esc)</button>
         </div>
       ) : null}
-      <div className="table-wrap" style={maxHeight ? { "--table-max": maxHeight } : undefined} onKeyDown={onKey}>
+      <div className="table-wrap" style={maxHeight ? { "--table-max": maxHeight } : undefined} onKeyDown={onKey}
+        {...(!onRowClick && typeof caption === "string" ? { tabIndex: 0, role: "region", "aria-label": caption } : {})}>
         <table className={`table${dense ? " compact" : ""}`} aria-busy={loading ? "true" : undefined}>
           {caption ? <caption>{caption}</caption> : null}
           <thead>

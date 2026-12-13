@@ -12,14 +12,8 @@ import { useMemo } from "react";
 import { GradeMark, Link, ObsLink, SourceRefs } from "../../app/components";
 import { t } from "../../app/i18n";
 import { useRoles } from "../../app/useRoles";
-import { observationsUrl as listUrl } from "./model";
-
-/**
- * Critical and Major observations that stand (not dismissed).
- * @param {object[]} observations the review's observations
- * @returns {object[]}
- */
-export const openCriticalMajor = observations => observations.filter(o => ["Critical", "Major"].includes(o.grade.gate) && o.status.code !== "dismissed");
+import { observationsUrl as listUrl, openCriticalMajor } from "./model";
+import "./strings";
 
 /**
  * B3.6 appraisal brief: open Critical and Major observations, who decided what, certificates on file. Shown on the

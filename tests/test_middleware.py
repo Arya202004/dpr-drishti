@@ -87,13 +87,23 @@ ACTION_ENDPOINTS = [
     ("post", "/api/v2/reviews/abcdef1234/remarks", ("remark",)),
     ("post", "/api/v2/reviews/abcdef1234/certificates", ("record_certificate",)),
     ("post", "/api/v2/reviews/abcdef1234/compliance", ("record_receipt",)),
-    ("post", "/api/v2/reviews/abcdef1234/exports", ("export",)),
     ("get", "/api/v2/reviews/abcdef1234/print/decision-note", ("export",)),
     ("get", "/api/v2/reviews/abcdef1234/export/observations.xlsx", ("export",)),
     ("get", "/api/v2/submissions/options", ("record_receipt",)),
     ("post", "/api/library", ("administer",)),
     ("patch", "/api/profiles/baseline", ("administer",)),
     ("patch", "/api/runs/abcdef1234/findings/OBS-001", ("decide", "refer")),
+    # legacy upload, analysis and approval routes carry the same matrix as their v2 counterparts
+    ("post", "/api/verify", ("record_receipt",)),
+    ("post", "/api/demo", ("record_receipt",)),
+    ("post", "/api/runs/abcdef1234/support", ("record_receipt",)),
+    ("delete", "/api/runs/abcdef1234/support/d1", ("record_receipt",)),
+    ("post", "/api/runs/abcdef1234/cross-validate", ("record_receipt",)),
+    ("post", "/api/runs/abcdef1234/explain-top", ("decide", "refer", "propose")),
+    ("post", "/api/runs/abcdef1234/approval", ("put_up", "forward", "return_to_level", "return_for_compliance", "recommend", "record_outcome", "reserved_decision")),
+    ("post", "/api/runs/abcdef1234/approval/forward", ("put_up", "forward")),
+    ("post", "/api/runs/abcdef1234/approval/return", ("return_to_level", "return_for_compliance")),
+    ("post", "/api/runs/abcdef1234/approval/conclude", ("recommend", "record_outcome")),
 ]
 CLOSED = ("evaluator", "admin")
 

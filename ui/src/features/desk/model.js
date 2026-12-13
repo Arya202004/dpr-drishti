@@ -15,6 +15,7 @@
  *   insightLink(insight)                -> URL the insight opens, or null when it names several reviews
  *   statusOf(insight)                   -> "c" | "v" | "i" (computed, verified rule, interpreted by Drishti)
  *   deskCacheKey(ctx, state)            -> key of the per-role desk cache
+ *   briefHeadline(states)               -> the Appraisal brief headline as [{id, what}] from the real decision state
  */
 
 export const VIEWS = ["inbox", "sent", "closed", "all"];
@@ -85,4 +86,23 @@ export function insightLink(insight) {
   const q = new URLSearchParams(Object.entries(link.params || {}).filter(([, v]) => v != null && v !== ""));
   const tail = q.toString() ? `?${q}` : "";
   return link.screen === "decision" ? `/reviews/${ids[0]}/decision` : `/reviews/${ids[0]}/${link.screen}${tail}`;
+}
+
+/** Copy ids of the headline clauses, one per decision state ("to decide" is not "accepted"). */
+const HEADLINE_IDS = { to_decide: "DSK-30t", accepted: "DSK-30a", referred: "DSK-30f" };
+
+/**
+ * The Appraisal brief headline, counted from the decision state of the standing Critical and Major observations
+ * (features/review/model briefStates). One clause per state that has observations, in the order to decide, accepted
+ * (not complied), referred; nothing is called accepted unless an officer accepted it.
+ * @param {{to_decide: {c: number, m: number}, accepted: {c: number, m: number}, referred: {c: number, m: number}, total: number}} states
+ * @returns {{id: string, what: string}[]} copy id of the clause and the counted observations ("3 Critical and 22 Major observations"); `[{id: "DSK-30z", what: ""}]` when none stands
+ */
+export function briefHeadline(states) {
+  const clauses = Object.keys(HEADLINE_IDS).filter(k => states[k].c || states[k].m).map(k => {
+    const { c, m } = states[k];
+    const what = c && m ? `${c} Critical and ${m} Major observations` : c ? `${c} Critical observation${c === 1 ? "" : "s"}` : `${m} Major observation${m === 1 ? "" : "s"}`;
+    return { id: HEADLINE_IDS[k], what };
+  });
+  return clauses.length ? clauses : [{ id: "DSK-30z", what: "" }];
 }

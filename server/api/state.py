@@ -21,12 +21,12 @@ import re
 import shutil
 import threading
 import uuid
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 from flask import abort, request
 from werkzeug.datastructures import FileStorage
 
-from .. import approval, auth, config, officers
+from .. import approval, auth, config, officers, uploadlimits
 from ..ingest import file_id, ingest_file
 from ..llm import allowance
 from ..llm.gemini import Gemini
@@ -115,14 +115,20 @@ def llm_from_req() -> Gemini:
     """
     key, ip = auth.owner_key(), auth.client_ip()
     left = allowance.remaining(key, ip)
-    g = Gemini(api_key=config.GEMINI_KEY or None, model=None, budget=min(config.AI_CALLS_PER_RUN, left))
+    budget = min(config.AI_CALLS_PER_RUN, left)
+    g = Gemini(api_key=config.GEMINI_KEY or None, model=None, budget=budget)
     g.visitor_key, g.visitor_ip = key, ip  # type: ignore[attr-defined]
+    g.allowance_hold = allowance.hold(key, ip, budget)  # type: ignore[attr-defined]  # reserved now, charged for the calls made in settle_ai
     return g
 
 
 def settle_ai(g: Gemini) -> None:
-    """Charge the live Gemini calls ``g`` made to its visitor's daily allowance (cached answers are free)."""
+    """Charge the live Gemini calls ``g`` made to its visitor's daily allowance (cached answers are free) and release
+    the calls :func:`llm_from_req` held for the job."""
     n = int(getattr(g, "calls", 0) or 0) - int(getattr(g, "_settled", 0))
+    if getattr(g, "allowance_hold", ""):
+        allowance.release(g.allowance_hold)
+        g.allowance_hold = ""
     if n > 0:
         allowance.spend(getattr(g, "visitor_key", None), getattr(g, "visitor_ip", None), n)
         g._settled = int(getattr(g, "calls", 0))  # type: ignore[attr-defined]
@@ -163,11 +169,12 @@ def stamp_owner(run: Dict[str, Any], oid: Optional[str], key: Optional[str]) -> 
 
 
 _SAFE_NAME = re.compile(r"[^\w .()\-\[\]]+", re.UNICODE)
-_MAGIC = {".pdf": (b"%PDF",), ".docx": (b"PK",), ".xlsx": (b"PK",), ".xlsm": (b"PK",), ".pptx": (b"PK",), ".kmz": (b"PK",)}
 
 
 class UploadError(ValueError):
-    """A user-correctable upload problem; the message is safe to show verbatim (HTTP 400, ``bad_file``)."""
+    """A user-correctable upload problem; the message is safe to show verbatim (``bad_file``, HTTP 400 or 413)."""
+
+    status = 400
 
 
 def safe_name(name: str) -> str:
@@ -177,36 +184,49 @@ def safe_name(name: str) -> str:
     return base[:150]
 
 
-def check_upload(f: FileStorage, allowed: Tuple[str, ...]) -> None:
-    """Validate an uploaded file by extension and by its first bytes.
+def _upload_error(e: "uploadlimits.UploadRefused") -> UploadError:
+    """The :class:`UploadError` for a refusal (same message, same status)."""
+    err = UploadError(str(e))
+    err.status = e.status
+    return err
+
+
+def check_upload(f: FileStorage, allowed: Tuple[str, ...], label: str = "") -> int:
+    """Validate one uploaded file by size and by content (:mod:`server.uploadlimits`).
 
     Args:
         f: The uploaded file (its stream position is restored).
         allowed: Accepted extensions, lower case with dot.
+        label: What the file is for ("the DPR main report"), used in the wrong-type message.
+
+    Returns:
+        The size of the file in bytes.
 
     Raises:
-        UploadError: with a plain-English reason when the file is empty, of the wrong type, or its content does not
-            match its extension (for example a renamed executable).
+        UploadError: with a plain-English reason (COPY_DECK ERR-10 .. ERR-12) when the file is empty, too large, of the
+            wrong type, does not match its extension, expands too far, has too many pages or needs a password.
     """
     name = f.filename or ""
-    ext = pathlib.Path(name).suffix.lower()
-    if not name:
-        raise UploadError("A file arrived without a name. Please choose the file again.")
-    if ext not in allowed:
-        raise UploadError(
-            f"{name}: this file type ({ext or 'no extension'}) is not accepted here. Accepted: "
-            + ", ".join(e.lstrip(".").upper() for e in allowed) + "."
-        )
-    head = f.stream.read(8)
-    f.stream.seek(0)
-    if not head:
-        raise UploadError(f"{name} is empty. Please check the file and upload it again.")
-    magic = _MAGIC.get(ext)
-    if magic and not any(head.startswith(m) for m in magic):
-        raise UploadError(
-            f"{name} does not look like a real {ext.lstrip('.').upper()} file (it may be damaged or renamed). "
-            "Please open it, save it again as a PDF/Office file and retry."
-        )
+    try:
+        return uploadlimits.check_file(name, pathlib.Path(name).suffix.lower(), f.stream, allowed, label)
+    except uploadlimits.UploadRefused as e:
+        raise _upload_error(e)
+
+
+def check_batch(files: Sequence[Tuple[FileStorage, Tuple[str, ...], str]]) -> None:
+    """Validate every file of a request, then count the request against the visitor's daily upload quota.
+
+    Args:
+        files: ``(file, accepted extensions, label)`` for each file.
+
+    Raises:
+        UploadError: for the first refused file, for a request over the request limit or over the daily quota.
+    """
+    sizes = [check_upload(f, allowed, label) for f, allowed, label in files]
+    try:
+        uploadlimits.charge(auth.owner_key(), auth.client_ip(), sizes)
+    except uploadlimits.UploadRefused as e:
+        raise _upload_error(e)
 
 
 def _unique_tmp(name: str) -> pathlib.Path:

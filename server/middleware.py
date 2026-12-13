@@ -37,6 +37,8 @@ from . import access, audit, auth, ratelimit, roles
 
 PUBLIC, SIGNED_IN, ACTION, EVALUATOR, ADMIN = "public", "signed_in", "action", "evaluator", "admin"
 _REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{8,64}$")
+_RECEIPT = ("record_receipt",)
+_DECIDERS = ("decide", "refer", "propose")
 _MOVES = ("put_up", "forward", "return_to_level", "return_for_compliance", "recommend", "record_outcome", "reserved_decision")
 
 
@@ -123,20 +125,18 @@ POLICY: Dict[Tuple[str, str], Policy] = _declare(
         ("POST", "/api/page", SIGNED_IN),
         ("POST", "/api/page/view", SIGNED_IN),
         # legacy analyses
-        ("POST", "/api/verify", SIGNED_IN),
-        ("POST", "/api/demo", SIGNED_IN),
+        ("POST", "/api/verify", ACTION, _RECEIPT),
+        ("POST", "/api/demo", ACTION, _RECEIPT),
         ("GET", "/api/runs", SIGNED_IN),
         ("GET DELETE", "/api/runs/<rid>", SIGNED_IN),
         ("POST", "/api/runs/<rid>/clone", SIGNED_IN),
-        ("POST", "/api/runs/<rid>/reverify", SIGNED_IN),
-        ("POST", "/api/runs/<rid>/cross-validate", SIGNED_IN),
-        ("POST", "/api/runs/<rid>/drawing-ocr", SIGNED_IN),
-        ("POST", "/api/runs/<rid>/explain-top", SIGNED_IN),
-        ("POST", "/api/runs/<rid>/findings/<fid>/explain", SIGNED_IN),
+        ("POST", "/api/runs/<rid>/cross-validate", ACTION, _RECEIPT),
+        ("POST", "/api/runs/<rid>/explain-top", ACTION, _DECIDERS),
+        ("POST", "/api/runs/<rid>/findings/<fid>/explain", ACTION, _DECIDERS),
         ("PATCH", "/api/runs/<rid>/findings/<fid>", ACTION, ("decide", "refer")),
         ("POST", "/api/runs/<rid>/findings/bulk", ACTION, ("decide", "refer")),
-        ("POST", "/api/runs/<rid>/support", SIGNED_IN),
-        ("DELETE", "/api/runs/<rid>/support/<docid>", SIGNED_IN),
+        ("POST", "/api/runs/<rid>/support", ACTION, _RECEIPT),
+        ("DELETE", "/api/runs/<rid>/support/<docid>", ACTION, _RECEIPT),
         ("GET", "/api/runs/<rid>/alignment", SIGNED_IN),
         ("GET", "/api/runs/<rid>/drawing-pins", SIGNED_IN),
         ("GET", "/api/runs/<rid>/export.<fmt>", SIGNED_IN),
@@ -148,12 +148,12 @@ POLICY: Dict[Tuple[str, str], Policy] = _declare(
         ("GET", "/api/runs/<rid>/structures", SIGNED_IN),
         ("GET", "/api/runs/<rid>/timeline", SIGNED_IN),
         ("GET", "/api/runs/<rid>/approval", SIGNED_IN),
-        ("POST", "/api/runs/<rid>/approval", SIGNED_IN),
+        ("POST", "/api/runs/<rid>/approval", ACTION, _MOVES),
         ("GET", "/api/runs/<rid>/approval/brief", SIGNED_IN),
         ("GET", "/api/runs/<rid>/approval/timeline", SIGNED_IN),
-        ("POST", "/api/runs/<rid>/approval/forward", SIGNED_IN),
-        ("POST", "/api/runs/<rid>/approval/return", SIGNED_IN),
-        ("POST", "/api/runs/<rid>/approval/conclude", SIGNED_IN),
+        ("POST", "/api/runs/<rid>/approval/forward", ACTION, ("put_up", "forward")),
+        ("POST", "/api/runs/<rid>/approval/return", ACTION, ("return_to_level", "return_for_compliance")),
+        ("POST", "/api/runs/<rid>/approval/conclude", ACTION, ("recommend", "record_outcome")),
         # v2 reviews
         ("GET", "/api/v2/roles", PUBLIC),
         ("GET", "/api/v2/me", SIGNED_IN),
@@ -178,7 +178,6 @@ POLICY: Dict[Tuple[str, str], Policy] = _declare(
         ("POST", "/api/v2/reviews/<rid>/pull-back", ACTION, _MOVES),
         ("POST", "/api/v2/reviews/<rid>/certificates", ACTION, ("record_certificate",)),
         ("POST", "/api/v2/reviews/<rid>/compliance", ACTION, ("record_receipt",)),
-        ("POST", "/api/v2/reviews/<rid>/exports", ACTION, ("export",)),
         ("GET", "/api/v2/reviews/<rid>/history", SIGNED_IN),
         ("GET", "/api/v2/reviews/<rid>/corridor", SIGNED_IN),
         ("GET", "/api/v2/reviews/<rid>/refs/<ref_id>", SIGNED_IN),

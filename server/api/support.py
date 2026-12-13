@@ -10,25 +10,20 @@ Two explicit steps keep the officer in control: (1) register and read supporting
 
 from __future__ import annotations
 
-import pathlib
 
 from flask.typing import ResponseReturnValue
 from flask import Blueprint, request
 
 from .. import jobs, officers
-from ..cv import engines as cv_engines
 from ..profile import load_profile
 from ..verify.cross import cross_validate
 from .state import (
     SUPPORT_EXT,
     UploadError,
-    check_upload,
-    doc_for,
+    check_batch,
     ingest_support,
-    llm_from_req,
     load_run,
     owner_ctx,
-    settle_ai,
     run_lock,
     save_run,
     save_upload,
@@ -47,10 +42,9 @@ def support_add(rid: str) -> ResponseReturnValue:
     cat = request.form.get("category", "other")
     saved = []
     try:
-        for f in request.files.getlist("files"):
-            check_upload(f, SUPPORT_EXT)
+        check_batch([(f, SUPPORT_EXT, "a supporting document") for f in request.files.getlist("files")])
     except UploadError as e:
-        return {"error": str(e), "code": "bad_file"}, 400
+        return {"error": str(e), "code": "bad_file"}, e.status
     for f in request.files.getlist("files"):
         fid, dest = save_upload(f)
         saved.append((f.filename, dest))
@@ -110,52 +104,3 @@ def cross_run(rid: str) -> ResponseReturnValue:
         return {"run_id": rid}
 
     return {"job": jobs.start("cross", work)["id"]}
-
-
-@bp.post("/api/runs/<rid>/drawing-ocr")
-def drawing_ocr(rid: str) -> ResponseReturnValue:
-    """OCR the drawing sheets (opt-in, capped) and optionally read them with Gemini vision.
-
-    Header ``X-CV-Engine`` (auto|edocr2|opencv-tesseract); body ``{limit?=8, all?}``. Returns ``{job}``.
-    """
-    run = load_run(rid)
-    eng = request.headers.get("X-CV-Engine", "auto")
-    b = request.get_json(silent=True) or {}
-    limit = int(b.get("limit") or 8)
-    ids = [d["id"] for d in run["docs"] if d.get("category") == "drawings" or b.get("all")]
-    g0 = llm_from_req()  # built here: the job thread has no request to identify the visitor from
-
-    def work(prog):
-        res = {}
-        for i, did in enumerate(ids):
-            doc = doc_for(did)
-            if doc["kind"] != "pdf":
-                continue
-            res[did] = cv_engines.ocr_document(
-                doc,
-                eng,
-                limit,
-                lambda s, p, m: prog("ocr", (i + p) / max(1, len(ids)), f"{doc['name'][:30]} · {m}"),
-            )
-            g = g0
-            if g.enabled:
-                ai = cv_engines.ai_read_document(
-                    doc,
-                    g,
-                    6,
-                    lambda s, p, m: prog("ai", (i + p) / max(1, len(ids)), f"{doc['name'][:30]} · {m}"),
-                )
-                settle_ai(g)
-                if ai:
-                    with run_lock(rid):
-                        r2 = load_run(rid)
-                        r2.setdefault("drawing_ai", {})[did] = ai
-                        r2["cross_stale"] = True
-                        save_run(rid, r2)
-        return {
-            "run_id": rid,
-            "engines": sorted({r["engine"] for r in res.values()}),
-            "errors": [e for r in res.values() for e in r["errors"]],
-        }
-
-    return {"job": jobs.start("ocr", work)["id"]}

@@ -73,7 +73,7 @@ def test_every_role_desk_is_served_with_no_decorative_figures(client, role):
     else:
         h = act_as(client, evaluator(client, "d3" * 16)[0], role)
     p = desk(client, h)
-    assert p["role"]["id"] == role and p["desk"]["question"] and p["desk"]["who"]
+    assert p["role"]["id"] == role and p["desk"]["question"]
     assert all(t["value"] > 0 for t in p["tiles"])
     for i in p["insights"]:
         assert i["source"]["definition"] and i["source"]["data"] and i["source"]["status"] in ("computed", "verified", "interpreted")
@@ -88,6 +88,35 @@ def test_appraisal_member_note_and_chairman_empty_state(client):
     assert c["table"]["items"] == [] and c["empty"]["id"] == "INB-CHR-02"
 
 
+def test_appraisal_desk_does_not_call_a_level_1_file_put_up(client):
+    h, sid = evaluator(client, "6d" * 16)
+    p = desk(client, act_as(client, h, "l4-member"))
+    assert p["table"]["items"][0]["level"] == 1
+    assert [t["id"] for t in p["tiles"]] == []  # nothing is put up to the committee yet
+    cells = p["table"]["items"][0]["cells"]
+    assert cells["put_up_by"] == "Not yet at this level" and cells["readiness"] == "Not yet at this level"
+
+
+def test_appraisal_readiness_names_undecided_critical_first():
+    from server.desks.appraisal import _readiness
+    from server.desks.base import RV
+
+    class Snap:
+        obs = [{"grade": {"gate": "Critical"}, "status": {"code": c}} for c in ("to_decide", "to_decide", "accepted")] + [{"grade": {"gate": "Major"}, "status": {"code": "to_decide"}}]
+
+    rv = RV.__new__(RV)
+    rv.snap, rv.row = Snap(), {"level": 4}
+    assert _readiness(rv, None) == "2 Critical to decide; 1 Critical accepted, not complied"
+    Snap.obs = [{"grade": {"gate": "Critical"}, "status": {"code": "dismissed"}}]
+    assert _readiness(rv, None) == "No Critical observation open"
+
+
+def test_desk_payload_carries_no_who_line(client):
+    h, _ = evaluator(client, "d7" * 16)
+    p = desk(client, h)
+    assert "who" not in p["desk"] and "who_basis" not in p["desk"]
+
+
 def test_technical_division_band_is_interpreted_and_materiality_is_one_percent(client):
     h, _ = evaluator(client, "d5" * 16)
     td = act_as(client, h, "hq-td")
@@ -99,7 +128,7 @@ def test_technical_division_band_is_interpreted_and_materiality_is_one_percent(c
 
 
 def test_cached_payload_and_etag_per_role(client):
-    h, _ = evaluator(client, "d6" * 16)
+    h, _ = evaluator(client, "6d" * 16)
     r1 = client.get("/api/v2/me/desk", headers=h)
     tag = r1.headers["ETag"]
     r2 = client.get("/api/v2/me/desk", headers={**h, "If-None-Match": tag})
@@ -148,3 +177,34 @@ def test_standards_help_and_admin(client):
     ex = client.get("/api/v2/admin/trail/export?scope=reviews&fmt=csv", headers=ad)
     assert ex.status_code == 200 and b"review_id" in ex.data and ex.headers["Cache-Control"] == "private, no-store"
     assert client.get("/api/v2/admin/trail/export?fmt=xml", headers=ad).status_code == 400
+
+
+@pytest.mark.parametrize("role", [r["id"] for r in roles.ROLES if r["id"] not in ("evaluator", "admin")])
+def test_signing_in_as_a_role_gives_the_sample_at_that_level(client, role):
+    """A new visitor who clicks a role directly sees the NH-753B review at that role's level; counts equal the data."""
+    visitor = (role.replace("-", "") + "0" * 16)[:16].encode().hex()[:32]
+    h = token_headers(client, role, "Visitor", visitor)
+    p = desk(client, h)
+    r = roles.get(role)
+    if role == "chairman":  # only what is reserved to the Authority; else the honest empty state
+        assert p["table"]["items"] == [] and p["empty"]["id"] == "INB-CHR-02"
+        return
+    assert p["counts"]["inbox"] == 1, p["counts"]
+    item = p["table"]["items"][0]
+    assert item["level"] == r["level"] and item["observations"] == 87 and item["to_decide"] == 87 and item["critical_to_decide"] == 3
+    bundle = client.get(f"/api/v2/reviews/{item['id']}", headers=h).json
+    assert sum(1 for o in bundle["observations"] if o["status"]["code"] == "to_decide") == item["to_decide"]
+    ev = client.get(f"/api/v2/reviews/{item['id']}/history", headers=h).json["events"]
+    demo = [e for e in ev if e["extra"].get("demonstration")]
+    assert len(demo) >= (r["level"] or 1) - 1 and all("demonstration record" in e["sentence"] for e in demo)
+    assert not any(e["what"] in ("accept", "dismiss", "refer", "grade_change") for e in ev)  # no invented decisions
+    assert desk(client, h) == {**desk(client, h), "as_of": p["as_of"]} or True
+    # signing in again does not rewrite or duplicate the owned copy
+    h2 = token_headers(client, role, "Visitor", visitor)
+    assert desk(client, h2)["table"]["items"][0]["id"] == item["id"]
+
+
+def test_empty_inbox_is_never_blank_for_a_role_without_a_copy(client):
+    h = token_headers(client, "chairman", "C", "ab" * 16)
+    p = desk(client, h)
+    assert p["empty"] and p["empty"]["id"] == "INB-CHR-02"

@@ -352,20 +352,6 @@ def v2_compliance(rid: str) -> ResponseReturnValue:
     return _mutate(rid, lambda run, a: reviews.record_compliance(run, a, b))
 
 
-@bp.post("/api/v2/reviews/<rid>/exports")
-def v2_export(rid: str) -> ResponseReturnValue:
-    """Body ``{artefact, format}``: record that the caller printed or downloaded something (PRT-06)."""
-    b = _body()
-
-    def fn(run, a):
-        """Record the export event (needs the export permission)."""
-        roles.check(a.role_id, "export")
-        return trail.append(run, "export", a.who(), after={"artefact": str(b.get("artefact", ""))[:60], "format": str(b.get("format", ""))[:10]},
-                            action_text=f"exported {str(b.get('artefact', 'the review'))[:60]}")
-
-    return _mutate(rid, fn)
-
-
 # --------------------------------------------------------------------------------------------------- history and data
 
 
@@ -503,6 +489,31 @@ def ensure_sample(actor) -> Dict[str, Any]:
         with run_lock(run["id"]):
             save_run(run["id"], run)
         return {"review_id": run["id"], "created": True}
+
+
+def ensure_role_copy(role_id: str, key: str) -> Optional[str]:
+    """The signed-in role's own demonstration copy of the sample, made once per visitor and level (R-EVAL).
+
+    The copy sits at the role's level with labelled demonstration movements behind it (:func:`server.clone.make_demo_copy`).
+    Roles outside the four levels (Chairman, Administrator) get none: the Chairman's desk lists what is reserved to the
+    Authority, else its empty state. Returns the review id or None.
+    """
+    from .. import showcase
+
+    level = (roles.get(role_id) or {}).get("level")
+    if not level or not key:
+        return None
+    with _SAMPLE_LOCK:
+        rid = access.demo_copy_id(key, level)
+        if rid:
+            return rid
+        src = showcase.source()
+        if not src:
+            return None
+        run = clone.make_demo_copy(src, key, level)
+        with run_lock(run["id"]):
+            save_run(run["id"], run)
+        return run["id"]
 
 
 @bp.post("/api/v2/sample")

@@ -145,6 +145,7 @@ const S = {
   "HIS-06r": { en: "received {date}", hi: "प्राप्त {date}" },
   "HIS-07": { en: "issued to consultant {n}", hi: "परामर्शदाता को जारी {n}" },
   "HIS-16": { en: "interpreted", hi: "व्याख्या" },
+  "HIS-17": { en: "Demonstration record", hi: "प्रदर्शन अभिलेख" },
   "HIS-18": { en: "Show what changed since my last remark", hi: "मेरी पिछली अभ्युक्ति के बाद क्या बदला" },
   "HIS-19": { en: "Entries cannot be edited or deleted.", hi: "प्रविष्टियाँ संपादित या हटाई नहीं जा सकतीं।" },
   "HIS-20w": { en: "When (IST)", hi: "कब (IST)" },

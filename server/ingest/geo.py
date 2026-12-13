@@ -69,6 +69,8 @@ def ingest_kml(
     if str(path).lower().endswith(".kmz"):
         z = zipfile.ZipFile(io.BytesIO(raw))
         k = next(n for n in z.namelist() if n.lower().endswith(".kml"))
+        if z.getinfo(k).file_size > 100 * 1024 * 1024:  # a KMZ's KML part is never this large; refuse a bomb
+            raise ValueError("The KML inside the KMZ is larger than 100 MB.")
         raw = z.read(k)
     root = ET.fromstring(raw.lstrip(b"\xef\xbb\xbf"))
     strip = lambda t: t.split("}")[-1]

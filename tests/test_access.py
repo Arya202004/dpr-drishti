@@ -225,7 +225,7 @@ def test_status_exposes_allowed_upload_types_and_they_match_the_server(client, m
         r = client.post("/api/verify", headers=me, data={"files": (io.BytesIO(b"x"), "a." + ext)}, content_type="multipart/form-data")
         assert "not accepted" not in (r.json.get("error") or ""), ext  # accepted by the type check (may fail later on content)
     r = client.post("/api/verify", headers=me, data={"files": (io.BytesIO(b"PK.."), "deck.pptx")}, content_type="multipart/form-data")
-    assert r.status_code == 400 and "not accepted" in r.json["error"]
+    assert r.status_code == 400 and "cannot be used as" in r.json["error"]
 
 
 def test_privacy_statement_is_exact_and_marks_ai_optional(client, me):

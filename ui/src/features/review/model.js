@@ -19,9 +19,37 @@
  *   refsByPage(obs)                            Map "doc|page" -> [{obs, ref}] (document viewer side list)
  *   historyRows(events)                        events grouped by level, batch decisions collapsed into one row
  *   noteTemplate(ctx)                          the C3 transmittal note filled from the bundle
+ *   openCriticalMajor(obs)                     Critical and Major observations that stand (not dismissed)
+ *   briefStates(obs)                           those observations counted by decision state: to_decide / accepted / referred / other
  */
 
 import { GRADES, gradeRank } from "../../app/grades.js";
+
+/** Grades the appraisal brief tracks. */
+const HIGH = ["Critical", "Major"];
+
+/**
+ * Critical and Major observations that stand (not dismissed).
+ * @param {object[]} observations the review's observations
+ * @returns {object[]}
+ */
+export const openCriticalMajor = observations => observations.filter(o => HIGH.includes(o.grade.gate) && o.status.code !== "dismissed");
+
+/**
+ * The standing Critical and Major observations counted by what has been decided at the file's level. The brief's
+ * headline is built from this, so "accepted" is only ever a count of observations an officer accepted.
+ * @param {object[]} observations the review's observations
+ * @returns {{to_decide: {c: number, m: number}, accepted: {c: number, m: number}, referred: {c: number, m: number}, total: number}}
+ */
+export function briefStates(observations) {
+  const out = { to_decide: { c: 0, m: 0 }, accepted: { c: 0, m: 0 }, referred: { c: 0, m: 0 }, total: 0 };
+  openCriticalMajor(observations).forEach(o => {
+    const state = out[o.status.code === "accepted" ? "accepted" : o.status.code === "referred" ? "referred" : "to_decide"];
+    state[o.grade.gate === "Critical" ? "c" : "m"] += 1;
+    out.total += 1;
+  });
+  return out;
+}
 
 /** Status filter values in COPY_DECK A2.4 order. */
 export const STATUS_KEYS = ["to_decide", "proposed", "accepted", "dismissed", "referred", "regraded", "issued"];

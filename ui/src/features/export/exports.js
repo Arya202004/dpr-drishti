@@ -6,8 +6,8 @@
  * Print and export of a review (COPY_DECK B17; docs/API.md "Print and export"). The server renders each print view as
  * A4 HTML (header lines PRT-10..14, footer PRT-15..17) and each download as a file; both need the bearer token, so
  * the browser fetches them with it. A print view is loaded into a hidden frame and printed from there (the frame is
- * `srcdoc`, which the page's content-security policy allows); a download is saved with the server's file name. Every
- * use records an export event in the review record (POST .../exports).
+ * `srcdoc`, which the page's content-security policy allows); a download is saved with the server's file name. The
+ * server appends the export event (who, what, when, object) to the review record when it serves the file.
  *
  *   PRINTS, DOWNLOADS                     the menu entries (id, words, endpoint)
  *   printPath(rid, id, params)            -> "/api/v2/reviews/<rid>/print/<id>?..."
@@ -42,9 +42,6 @@ export function printPath(rid, id, params = {}) {
 /** URL of a download. */
 export const downloadPath = (rid, id) => `/api/v2/reviews/${rid}/export/${id}`;
 
-/** Record the export in the review record; best effort - printing never waits on it. */
-const record = (rid, artefact, format) => api.post(`/api/v2/reviews/${rid}/exports`, { artefact, format }).catch(() => {});
-
 /**
  * Print a view of the review.
  * @param {string} rid review id
@@ -60,7 +57,6 @@ export async function printArtefact(rid, id, params = {}) {
   frame.setAttribute("aria-hidden", "true");
   frame.tabIndex = -1;
   await new Promise(resolve => { frame.onload = resolve; frame.srcdoc = html; document.body.appendChild(frame); });
-  record(rid, id, "print");
   frame.contentWindow.focus();
   frame.contentWindow.print();
   setTimeout(() => frame.remove(), 60000);
@@ -82,6 +78,5 @@ export async function downloadArtefact(rid, id) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-  record(rid, id, id.split(".").pop());
   return a.download;
 }

@@ -24,7 +24,7 @@ import datetime as _dt
 import threading
 from typing import Any, Dict, List, Optional
 
-from .. import access, catalog, fmt, reviews, roles, trail
+from .. import access, fmt, reviews, roles, trail
 from . import domains, evaluator, registry, snapshot
 from .base import RV, Ctx, Desk
 
@@ -37,19 +37,6 @@ _EMPTY = {"inbox": "EMP-01", "sent": "EMP-02", "closed": "EMP-03"}
 
 class DeskError(ValueError):
     """An unknown ``view``, ``tile`` or ``domain`` in the request (HTTP 400 ``bad_request``)."""
-
-
-def who_line(role: Dict[str, Any]) -> Dict[str, str]:
-    """One line saying who the role is and what it does, from the role catalogue (R-EVAL 3)."""
-    entry = catalog.duties_of(role.get("rid"))
-    if not entry:
-        return {"text": {"admin": "Manages users, roles and rule packs. Has no decision power in a review.",
-                         "evaluator": "Looks at the whole review chain and acts as any role on a copy of the sample."}.get(role["kind"], role["designation"]),
-                "basis": ""}
-    duties = entry.get("duties") or []
-    cite = (entry.get("citations") or [{}])[0]
-    text = f"{role['designation']}. " + "; ".join(duties[:2]).capitalize() + "."
-    return {"text": text, "basis": f"{cite.get('circular', '')}, {cite.get('where', '')}".strip(", ")}
 
 
 def _reviews_of(actor: reviews.Actor, principal: Optional[access.Principal], role: Dict[str, Any], desk: Desk) -> List[RV]:
@@ -142,12 +129,11 @@ def _assemble(actor, role, desk: Desk, rvs: List[RV], today, view, tile, stage, 
         eid = desk.empty_id if (desk.empty_id and view == "inbox" and not (stage or nh or tile)) else ("EMP-04" if (stage or nh or tile) else _EMPTY.get(view, "EMP-01"))
         empty = {"id": eid}
     insights = [i for fn in desk.insights for i in fn(ctx)]
-    who = who_line(role)
     return {
         "request": {"view": view, "tile": tile, "stage": stage, "nh": nh, "domain": dom},
         "role": roles.public_role(role),
         "desk": {
-            "id": desk.id, "copy_id": desk.copy_id, "title": desk.title, "question": desk.question, "who": who["text"], "who_basis": who["basis"],
+            "id": desk.id, "copy_id": desk.copy_id, "title": desk.title, "question": desk.question,
             "primary_action": desk.primary_action if "record_receipt" in role["actions"] else None, "note_id": desk.note_id if "recommend" not in role["actions"] else None,
             "domains": domains.listing() if desk.id == "domain_expert" else None,
         },

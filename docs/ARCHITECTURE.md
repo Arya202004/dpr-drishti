@@ -78,7 +78,7 @@ A run is a single JSON document, so a saved analysis can be reopened with one `G
 
 ## Job model
 
-`POST /api/verify`, `/api/demo`, `/api/runs/<id>/support`, `/cross-validate`, `/reverify` and `/drawing-ocr` queue a
+`POST /api/verify`, `/api/demo`, `/api/runs/<id>/support` and `/cross-validate` queue a
 background job (`jobs.start`) and return `{job}`. The job runs on a daemon thread once a slot is free
 (`MAX_JOBS`, default 2; the rest wait in FIFO order and expose `queue_pos`). The function receives `prog(stage, pct, msg)`;
 the browser polls `GET /api/jobs/<id>`. Jobs are in memory only: results are persisted by the job itself (the run file),

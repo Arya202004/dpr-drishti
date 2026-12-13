@@ -68,7 +68,17 @@ class Submission:
 
 
 _SUBMISSIONS: Dict[str, Submission] = {}
+#: A submission's progress is kept for a day and for at most this many receipts; older ones are dropped (the review is on disk).
+KEEP_SECS, KEEP_MAX = 24 * 3600, 500
 _LOCK = threading.Lock()
+
+
+def _expire(now: float) -> None:
+    """Drop the progress records that are a day old or beyond the newest ``KEEP_MAX`` (caller holds the lock)."""
+    for sid in [k for k, v in _SUBMISSIONS.items() if now - v.started > KEEP_SECS]:
+        del _SUBMISSIONS[sid]
+    for sid in sorted(_SUBMISSIONS, key=lambda k: _SUBMISSIONS[k].started)[:max(0, len(_SUBMISSIONS) - KEEP_MAX)]:
+        del _SUBMISSIONS[sid]
 
 
 def options() -> Dict[str, Any]:
@@ -77,6 +87,9 @@ def options() -> Dict[str, Any]:
         "stages": [{"id": s, "label": s, "windows": {d: roles.REVIEW_WINDOWS.get((s, d)) for d in ("draft", "final")}} for s in STAGES],
         "document_roles": [{"id": k, "label": v[0], "category": v[1]} for k, v in DOCUMENT_ROLES.items()],
         "max_files": MAX_FILES,
+        "max_file_mb": config.MAX_FILE_MB,
+        "max_upload_mb": config.MAX_UPLOAD_MB,
+        "max_pdf_pages": config.MAX_PDF_PAGES,
         "window_basis": roles.WINDOW_BASIS,
     }
 
@@ -130,11 +143,10 @@ def receive(form: Any, files: List[Any], role_ids: List[str], actor: reviews.Act
         raise SubmissionError("bad_request", "Choose the document type of every file.")
     if "dpr_main" not in role_ids:
         raise SubmissionError("dpr_required", "Add the DPR main report.")
-    for f, r in zip(files, role_ids):
-        try:
-            state.check_upload(f, DOCUMENT_ROLES[r][2])
-        except state.UploadError as e:
-            raise SubmissionError("bad_file", str(e))
+    try:
+        state.check_batch([(f, DOCUMENT_ROLES[r][2], f"the {DOCUMENT_ROLES[r][0].lower()}") for f, r in zip(files, role_ids)])
+    except state.UploadError as e:
+        raise SubmissionError("bad_file", str(e), e.status)
     saved = []
     for f, r in zip(files, role_ids):
         _fid, dest = state.save_upload(f)
@@ -150,6 +162,7 @@ def receive(form: Any, files: List[Any], role_ids: List[str], actor: reviews.Act
     sub.job_id = jobs.start("verify", work)["id"]
     with _LOCK:
         _SUBMISSIONS[sub.id] = sub
+        _expire(time.time())
     return {"submission_id": sub.id, "job": sub.job_id, "window": win, "documents": sub.documents,
             "ai": {"enabled": bool(config.GEMINI_KEY) or config.MOCK_LLM, "allowance_left": allowance.remaining(actor.key, state.auth.client_ip())}}
 

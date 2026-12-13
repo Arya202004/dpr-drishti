@@ -96,6 +96,7 @@ def meta_of(run: Dict[str, Any]) -> Dict[str, Any]:
         "seeded": bool(run.get("seeded")),
         "seeded_for": run.get("seeded_for") or "",
         "sample_copy": bool(run.get("sample_copy")),
+        "demo_level": int(run.get("demo_level") or 0),
         "cloned_from": run.get("cloned_from") or "",
         "current": (int(wf["level"]) - 1) if wf.get("level") else int(a.get("current", 0) or 0),
         "forwarded": any(e.get("action") == "approve" for e in log) or bool(wf.get("moved")),
@@ -144,8 +145,12 @@ def can_access(m: Dict[str, Any], p: Optional[Principal]) -> bool:
         return True
     if not p:
         return False
+    if m["sample_copy"] and m["owner_key"] == p.key and bool((p.officer or {}).get("evaluator")) == bool(m["demo_level"]):
+        return False  # an evaluator sees only the evaluator copy, a signed-in role only its demonstration copies
     if is_owner(m, p):
         return True
+    if m["sample_copy"]:
+        return False  # a sample copy belongs to the one visitor who owns it, however far it has moved
     if m["seeded"] or not m["forwarded"] or not p.officer:
         return False
     if p.officer.get("stage_idx") is None:
@@ -203,7 +208,18 @@ def sample_id(key: Optional[str]) -> Optional[str]:
         return None
     for f in sorted((config.STORE / "runs").glob("*.json"), key=lambda p: -p.stat().st_mtime):
         m = meta(f.stem)
-        if m and m["sample_copy"] and m["owner_key"] == key and not m["archived"] and m["schema"] == "v2":
+        if m and m["sample_copy"] and not m["demo_level"] and m["owner_key"] == key and not m["archived"] and m["schema"] == "v2":
+            return f.stem
+    return None
+
+
+def demo_copy_id(key: Optional[str], level: int) -> Optional[str]:
+    """Id of the visitor's demonstration copy at ``level`` (the copy made when they signed in as a role), or None."""
+    if not key:
+        return None
+    for f in sorted((config.STORE / "runs").glob("*.json"), key=lambda p: -p.stat().st_mtime):
+        m = meta(f.stem)
+        if m and m["demo_level"] == level and m["owner_key"] == key and not m["archived"] and m["schema"] == "v2":
             return f.stem
     return None
 

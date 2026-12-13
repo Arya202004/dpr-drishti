@@ -21,6 +21,8 @@ from __future__ import annotations
 import json
 import os
 import threading
+import time
+import uuid
 from typing import Any, Dict, Optional
 
 from .. import config
@@ -28,6 +30,10 @@ from . import budget as _budget
 
 _LOCK = threading.Lock()
 _state: Optional[Dict[str, Any]] = None
+#: Calls promised to jobs that have started but not yet been charged: token -> (key, ip, calls, expires). A hold lapses
+#: after ``HOLD_SECS`` so a job that never settles cannot lock the allowance for the day.
+_HOLDS: Dict[str, Any] = {}
+HOLD_SECS = 1800
 
 
 def _path() -> str:
@@ -69,6 +75,7 @@ def reset() -> None:
     global _state
     with _LOCK:
         _state = None
+        _HOLDS.clear()
         try:
             os.remove(_path())
         except OSError:
@@ -79,6 +86,34 @@ def reserve_blocked() -> bool:
     """True when the server-wide cap is down to the operator reserve (visitors are refused, operators are not)."""
     b = _budget.get_budget()
     return b.used_today() >= max(0, b.daily_cap - config.AI_RESERVE_CALLS)
+
+
+def _held(key: Optional[str], ip: Optional[str]) -> Any:
+    """Calls held by running jobs for ``key`` and for ``ip`` (caller holds the lock); expired holds are dropped."""
+    now = time.time()
+    for t in [t for t, h in _HOLDS.items() if h[3] < now]:
+        del _HOLDS[t]
+    return (sum(h[2] for h in _HOLDS.values() if key and h[0] == key), sum(h[2] for h in _HOLDS.values() if ip and h[1] == ip))
+
+
+def hold(key: Optional[str], ip: Optional[str], calls: int) -> str:
+    """Reserve ``calls`` of the visitor's allowance for a job that is starting (so parallel jobs cannot overspend it).
+
+    Returns the hold token to pass to :func:`release` ("" when ``calls`` is 0).
+    """
+    if calls <= 0:
+        return ""
+    token = uuid.uuid4().hex
+    with _LOCK:
+        _held(key, ip)
+        _HOLDS[token] = (key, ip, calls, time.time() + HOLD_SECS)
+    return token
+
+
+def release(token: str) -> None:
+    """Give a hold back (the calls really made are charged with :func:`spend`)."""
+    with _LOCK:
+        _HOLDS.pop(token, None)
 
 
 def status(key: Optional[str], ip: Optional[str]) -> Dict[str, Any]:
@@ -92,8 +127,9 @@ def status(key: Optional[str], ip: Optional[str]) -> Dict[str, Any]:
         d = _load()
         used = int(d["keys"].get(key or "", 0)) if key else 0
         ip_used = int(d["ips"].get(ip or "", 0)) if ip else 0
-    left = max(0, config.AI_CALLS_PER_TOKEN_DAY - used)
-    ip_left = max(0, config.AI_CALLS_PER_IP_DAY - ip_used)
+        held_key, held_ip = _held(key, ip)
+    left = max(0, config.AI_CALLS_PER_TOKEN_DAY - used - held_key)
+    ip_left = max(0, config.AI_CALLS_PER_IP_DAY - ip_used - held_ip)
     remaining = min(left, ip_left)
     state = "ok"
     if not (config.GEMINI_KEY or config.MOCK_LLM):

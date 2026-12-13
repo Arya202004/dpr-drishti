@@ -91,3 +91,18 @@ def make_sample_copy(src: Dict[str, Any], oid: Optional[str], key: Optional[str]
     run["workflow"] = None
     reviews.init_workflow(run)
     return run
+
+
+def make_demo_copy(src: Dict[str, Any], key: Optional[str], level: int) -> Dict[str, Any]:
+    """An owned copy of the sample for a visitor who signed in as a role, placed at that role's ``level``.
+
+    Like :func:`make_sample_copy` (as at receipt, no decisions) with labelled demonstration movements up to ``level``
+    (:func:`server.reviews.stage_demonstration`). It carries ``demo_level`` so the visitor's evaluator copy and the
+    copies of the other levels stay separate; the visitor acts at the level normally (no level waiver).
+    """
+    from . import reviews
+
+    run = make_sample_copy(src, "demo", key)
+    run["demo_level"] = level
+    reviews.stage_demonstration(run, level)
+    return run

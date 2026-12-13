@@ -88,7 +88,7 @@ def test_library_template_and_profiles(client):
 
 def test_support_upload_rejects_bad_type(client, demo_rid):
     r = client.post(f"/api/runs/{demo_rid}/support", headers=HEADERS_L1, data={"category": "other", "files": (io.BytesIO(b"x"), "evil.exe")}, content_type="multipart/form-data")
-    assert r.status_code == 400 and "not accepted" in r.json["error"] and r.json["code"] == "bad_file"
+    assert r.status_code == 400 and "cannot be used as" in r.json["error"] and r.json["code"] == "bad_file"
 
 
 def test_support_upload_and_cross_validate(client, fresh_rid):

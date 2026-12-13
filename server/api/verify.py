@@ -10,20 +10,18 @@ Flow: ``POST /api/verify`` saves the uploads, queues a background job and return
 
 from __future__ import annotations
 
-import glob
-import pathlib
 
 from flask.typing import ResponseReturnValue
 from flask import Blueprint, abort, request
 
-from .. import config, jobs
+from .. import jobs
 from ..profile import ensure_baseline, load_profile
 from ..verify.engine import verify as run_verify
 from .state import (
     SCHEDULE_EXT,
     DPR_EXT,
     UploadError,
-    check_upload,
+    check_batch,
     after_verify,
     cross_validate_run,
     ingest_support,
@@ -53,12 +51,10 @@ def verify_create() -> ResponseReturnValue:
     prof = load_profile(pid)
     paths, names = [], {}
     try:
-        for f in request.files.getlist("files"):
-            check_upload(f, DPR_EXT)
-        for f in request.files.getlist("schedules"):
-            check_upload(f, SCHEDULE_EXT)
+        check_batch([(f, DPR_EXT, "a DPR file") for f in request.files.getlist("files")]
+                    + [(f, SCHEDULE_EXT, "a technical schedule") for f in request.files.getlist("schedules")])
     except UploadError as e:
-        return {"error": str(e), "code": "bad_file"}, 400
+        return {"error": str(e), "code": "bad_file"}, e.status
     for f in request.files.getlist("files"):
         fid, dest = save_upload(f)
         paths.append(dest)
@@ -107,37 +103,3 @@ def job(jid: str) -> ResponseReturnValue:
     return {
         k: J[k] for k in ("id", "kind", "stage", "pct", "msg", "log", "result", "error", "done", "queue_pos")
     }
-
-
-@bp.post("/api/runs/<rid>/reverify")
-def reverify(rid: str) -> ResponseReturnValue:
-    """Re-run the DPR verification in place (for example after enabling a requirement pack).
-
-    Keeps the run id, supporting documents, approval state and owner. Returns ``{job}``.
-    """
-    old = load_run(rid)
-    prof = load_profile(old["profile_id"])
-    llm = llm_from_req()
-    oid, okey = old.get("owner"), old.get("owner_key") or old.get("owner")
-    dpr = [d for d in old["docs"] if d.get("category", "dpr") == "dpr"]
-    paths = [glob.glob(str(config.STORE / "uploads" / d["id"] / "*"))[0] for d in dpr]
-    names = {p: d["name"] for p, d in zip(paths, dpr)}
-
-    def work(prog):
-        nid = run_verify(prof, paths, llm=llm, progress=prog, names=names)["id"]
-        with run_lock(rid):
-            new = load_run(nid)
-            (config.STORE / "runs" / f"{nid}.json").unlink()
-            new["id"] = rid
-            for k in ("approval", "support", "owner", "owner_key", "pinned", "showcase"):
-                if k in old:
-                    new[k] = old[k]
-            save_run(rid, new)
-            if new.get("support"):
-                from ..verify.cross import cross_validate
-
-                cross_validate(load_run(rid), prof, prog)
-        after_verify(rid, oid, okey, llm)
-        return {"run_id": rid}
-
-    return {"job": jobs.start("verify", work)["id"]}

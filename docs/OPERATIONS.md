@@ -74,7 +74,7 @@ own copy on sign-in ("Reset the sample" archives it and makes a new one).
 | `DRISHTI_TOKEN_TTL_HOURS` | 12 | lifetime of a sign-in token |
 | `RATE_LIMIT_SCALE` | 1.0 | multiplies the per-minute rate limits (see `docs/API.md`) |
 | `MAX_JOBS` | 2 | concurrent analyses; others wait with a visible queue position |
-| `MAX_UPLOAD_MB` | 3072 | largest request body |
+| `MAX_UPLOAD_MB` | 200 | largest request body |
 | `MAX_PAGES_PER_RUN` | 3000 | analysis refuses larger DPR sets (split into volumes) |
 | `STORE_MAX_MB` | 4096 | disk budget; oldest unpinned runs and orphaned uploads/caches are pruned beyond it |
 | `KEEP_RUNS` | 40 | recent runs kept (pinned showcase runs are always kept) |

@@ -102,3 +102,13 @@ def test_export_needs_the_export_permission_and_access(client, sample):
     assert client.get(f"/api/v2/reviews/{sid}/export/zzz.xlsx", headers=h).status_code == 404
     admin = token_headers(client, "admin", "A", "c3" * 16)
     assert client.get(f"/api/v2/reviews/{sid}/export/register.xlsx", headers=admin).status_code == 403
+
+
+def test_every_print_and_download_leaves_a_record_on_the_server(client, sample):
+    h, sid = sample
+    client.get(f"/api/v2/reviews/{sid}/print/decision-record", headers=h)
+    client.get(f"/api/v2/reviews/{sid}/export/observations.xlsx", headers=h)
+    assert client.get(f"/api/v2/reviews/{sid}/print/nope", headers=h).status_code == 404
+    ev = [e for e in client.get(f"/api/v2/reviews/{sid}/history", headers=h).json["events"] if e["what"] == "export"]
+    assert [(e["after"]["artefact"], e["after"]["format"]) for e in ev[-2:]] == [("decision-record", "print"), ("observations.xlsx", "xlsx")]
+    assert all(e["who"]["role_id"] == "piu-pd" and e["at_utc"] and e["on"]["object_type"] == "review" for e in ev)

@@ -61,6 +61,10 @@ def login() -> ResponseReturnValue:
             out["sample"] = ensure_sample(_rv.Actor(role_id=o["act_as"], name="Evaluator", key=vid, evaluator=True))
         except _rv.ReviewError:
             out["sample"] = None
+    else:  # a role signed in directly gets the sample too, placed at that role's level (demonstration copy)
+        from .reviews import ensure_role_copy
+
+        out["sample"] = {"review_id": ensure_role_copy(o["id"], vid)}
     return jsonify(out)
 
 

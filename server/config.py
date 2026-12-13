@@ -18,7 +18,12 @@ Environment variables
 ``GEMINI_DAILY_CALLS``   Daily cap on Gemini calls (default 200, below the free-tier ceiling).
 ``GEMINI_RPM``           Requests per minute (token bucket).
 ``MAX_JOBS``             Concurrent analysis jobs (default 2); the rest wait in a visible queue.
-``MAX_UPLOAD_MB``        Largest accepted request body.
+``MAX_UPLOAD_MB``        Largest accepted request body (default 200).
+``MAX_FILE_MB``          Largest single uploaded file (default 100).
+``MAX_PDF_PAGES``        Most pages in one uploaded PDF (default 1500).
+``ZIP_MAX_RATIO``        Largest unpacked-to-packed size ratio of an Office or KMZ file (default 100).
+``ZIP_MAX_UNPACKED_MB``  Largest total unpacked size of one Office or KMZ file (default 1024).
+``UPLOAD_MB_PER_TOKEN_DAY``  Megabytes one visitor may upload in a day (default 600).
 ``STORE_MAX_MB``         Disk budget for the store; oldest unpinned data is pruned beyond it.
 ``KEEP_RUNS``            Recent runs kept by the retention policy (pinned runs are always kept).
 ``DRISHTI_SECRET``       Server secret for signing bearer tokens and the audit chain (auto-generated and
@@ -86,7 +91,13 @@ OCR_ENABLED = os.environ.get("OCR_ENABLED", "1") == "1"
 WORKERS = int(env("DRISHTI_WORKERS", str(max(1, (os.cpu_count() or 2) - 1))))
 
 MAX_JOBS = max(1, int(os.environ.get("MAX_JOBS", "2")))
-MAX_UPLOAD_MB = int(os.environ.get("MAX_UPLOAD_MB", "3072"))
+MAX_UPLOAD_MB = int(os.environ.get("MAX_UPLOAD_MB", "200"))
+MAX_FILE_MB = int(os.environ.get("MAX_FILE_MB", "100"))
+MAX_PDF_PAGES = int(os.environ.get("MAX_PDF_PAGES", "1500"))
+ZIP_MAX_RATIO = int(os.environ.get("ZIP_MAX_RATIO", "100"))
+ZIP_MAX_UNPACKED_MB = int(os.environ.get("ZIP_MAX_UNPACKED_MB", "1024"))
+ZIP_MAX_MEMBERS = int(os.environ.get("ZIP_MAX_MEMBERS", "20000"))
+UPLOAD_MB_PER_TOKEN_DAY = int(os.environ.get("UPLOAD_MB_PER_TOKEN_DAY", "600"))
 STORE_MAX_MB = int(os.environ.get("STORE_MAX_MB", "4096"))
 KEEP_RUNS = int(os.environ.get("KEEP_RUNS", "40"))
 MAX_PAGES_PER_RUN = int(os.environ.get("MAX_PAGES_PER_RUN", "3000"))

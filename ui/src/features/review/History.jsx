@@ -141,7 +141,7 @@ function Row({ r, review, byId }) {
       <td className="hi__who"><em>{who.name || "-"}</em> <span>{who.role_title}</span></td>
       <td className="hi__ev">{r.label}</td>
       <td>{on}</td>
-      <td className="hi__why">{reason}{text ? <q>{text}</q> : null}{basis}{r.interpreted || r.basis?.status === "INFERRED" ? <span className="hi__tag">{t("HIS-16")}</span> : null}</td>
+      <td className="hi__why">{reason}{text ? <q>{text}</q> : null}{basis}{r.interpreted || r.basis?.status === "INFERRED" ? <span className="hi__tag">{t("HIS-16")}</span> : null}{r.extra?.demonstration ? <span className="hi__tag">{t("HIS-17")}</span> : null}</td>
       <td>{r.to_whom ? <><em>{r.to_whom.role_title}</em>{r.to_whom.office ? <span className="rv-meta">, {r.to_whom.office}</span> : null}</> : null}</td>
     </tr>
   );

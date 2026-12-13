@@ -251,6 +251,41 @@ def init_workflow(run: Dict[str, Any], received: Optional[_dt.datetime] = None, 
     return run["workflow"]
 
 
+#: Movements that bring a demonstration copy to a level: (role, action) for each hop from level 1 upward.
+_DEMO_HOPS = (("piu-pd", "forward"), ("ro-ro", "forward"), ("hq-dprcell", "forward"), ("hq-td", "put_up"))
+
+
+def stage_demonstration(run: Dict[str, Any], level: int) -> None:
+    """Bring a freshly cloned sample to ``level`` with clearly labelled demonstration movements.
+
+    Each hop appends one signed ``forward`` / ``put_up`` event whose ``who`` is the role that would have moved the file,
+    named "Demonstration record", with ``extra.demonstration`` set and the words "- demonstration record" in its
+    sentence. No decision on any observation is recorded and no count is set: observations stay "To decide" and every
+    number is still computed from the data.
+    """
+    wf = init_workflow(run)
+    for role_id, action in _DEMO_HOPS:
+        if wf["level"] >= level:
+            break
+        role = roles.get(role_id) or {}
+        table = roles.FORWARD_TO if action == "forward" else roles.PUT_UP_TO
+        to_role, to_level = table[role_id]
+        prev = {k: wf.get(k) for k in ("level", "holder_role", "status", "since_utc", "clock")}
+        now = trail.now_utc()
+        wf["notes"] = int(wf.get("notes", 0)) + 1
+        wf.update({"level": to_level, "holder_role": to_role, "status": "with_level", "since_utc": trail.iso_utc(now), "opened": None})
+        if to_level != prev["level"]:
+            wf["clock"] = _clock(now, window_days(run))
+            wf["moved"] = True
+        who = {"role_id": role_id, "role_title": role.get("title", ""), "name": "Demonstration record", "office": role.get("office", ""),
+               "level": role.get("level"), "evaluator": False, "login": ""}
+        ev = trail.append(run, action, who, before=prev, after={k: wf.get(k) for k in prev}, to_whom=_to(to_role, to_level),
+                          extra={"note_no": wf["notes"], "note": "", "demonstration": True, "not_decided": []}, clock=wf.get("clock"),
+                          action_text=("forwarded the review" if action == "forward" else "put up the review") + f" (Note {wf['notes']}) - demonstration record")
+        wf["last_move"] = {"seq": ev["seq"], "action": action, "by_key": "", "by_role": role_id, "prev": prev}
+    _sync_legacy(run)
+
+
 def wf_of(run: Dict[str, Any]) -> Dict[str, Any]:
     """The workflow cache for reading: the stored one, or a transient default (no event, nothing written).
 

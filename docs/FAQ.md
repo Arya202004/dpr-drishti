@@ -40,7 +40,7 @@ DPR: PDF, DOCX, XLSX. Schedules and BOQ: XLSX (sheets are read separately; hidde
 DOCX. Drawings: PDF or ASCII DXF. Alignment: KML, KMZ or CSV with chainage markers.
 
 **What are the size limits?**
-The request body is limited by `MAX_UPLOAD_MB` (default 3072) and a run by `MAX_PAGES_PER_RUN` (default 3000 pages;
+The request body is limited by `MAX_UPLOAD_MB` (default 200; one file 100 MB, see README) and a run by `MAX_PAGES_PER_RUN` (default 3000 pages;
 split larger sets into volumes). Time grows with page count; the 16-page sample takes a few seconds. A time for a
 600-page DPR has not been measured for this document and is not claimed here.
 

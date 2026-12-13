@@ -44,12 +44,21 @@ def check(cond, msg):
         failures.append(msg)
 
 
+RAW_ID = "() => (document.body.innerText.match(/\\b[A-Z]{3}-\\d[A-Za-z0-9-]*/g) || [])"
+
+
+def raw_ids(pg):
+    """Copy-deck ids visible as text on the page (a screen whose strings were never loaded prints them)."""
+    return pg.evaluate(RAW_ID)
+
+
 def axe(ctx, path, name, width):
     """Run axe on one URL in a CSP-bypassing context that shares the session; returns serious+critical count."""
     pg = ctx.new_page()
     pg.set_viewport_size({"width": width, "height": 900})
     pg.goto(BASE + path)
     pg.wait_for_timeout(1500)
+    check(not raw_ids(pg), f"no raw copy ids on screen {name} {width}px: {raw_ids(pg)[:5]}")
     pg.add_script_tag(path=AXE)
     res = pg.evaluate("axe.run(document, {runOnly: ['wcag2a','wcag2aa','wcag21a','wcag21aa']}).then(r => r.violations.map(v => ({id: v.id, impact: v.impact, n: v.nodes.length})))")
     bad = [v for v in res if v["impact"] in ("serious", "critical")]
@@ -99,6 +108,12 @@ with sync_playwright() as p:
         pg.wait_for_timeout(500)
         pg.screenshot(path=f"{OUT}/02_desk_{desks[title]['desk']['id']}.png")
         check(pg.locator(".evb").count() == 0, f"{title}: no evaluator bar for an officer login")
+        check(pg.get_by_role("link", name="NH-753B Sagbara-Netrang - Draft DPR R1").count() >= 1, f"{title}: a new visitor's inbox holds the NH-753B review")
+        if desks[title]["desk"]["id"] == "appraisal":
+            pg.locator(".desk__headline").wait_for()
+            head = pg.locator(".desk__headline").inner_text()
+            check("3 Critical and 22 Major observations to decide" in head and "accepted" not in head, f"Appraisal headline follows the decision state: {head!r}")
+        check(not raw_ids(pg), f"{title}: no raw copy ids on the desk: {raw_ids(pg)[:5]}")
         ctx.close()
     ids = [d["desk"]["id"] for d in desks.values()]
     check(len(set(ids)) == 4, f"four levels, four different desks: {ids}")
@@ -189,7 +204,7 @@ with sync_playwright() as p:
     pg3.get_by_role("button", name="Explore as evaluator").click()
     pg3.wait_for_url("**/reviews")
     for w in (1440, 390):
-        for path, name in [("/reviews", "desk"), ("/reviews/new", "receipt"), ("/standards", "standards"), ("/help/flow", "help"), ("/help/shortcuts", "help-keys"), ("/help/grades", "help-grades")]:
+        for path, name in [("/reviews", "desk"), ("/reviews/new", "receipt"), ("/standards", "standards"), ("/help/flow", "help"), ("/help/shortcuts", "help-keys"), ("/help/grades", "help-grades")] + [(f"/reviews/{here}{t}", f"review{t or '-overview'}") for t in ("", "/observations", "/documents", "/history", "/decision", "/corridor", "/register")]:
             axe(ctx3, path, name, w)
     ctx3.close()
     ctx4 = b.new_context(bypass_csp=True)

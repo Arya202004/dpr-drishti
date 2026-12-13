@@ -21,8 +21,8 @@ noted. IDs: run ids are lower-case hex (6-16 chars); finding ids look like `OBS-
   401 (`auth_required`, `token_expired`, `token_invalid`), 403 `forbidden`, 404 `not_found`, 413 `too_large`,
   409 `clone_limit`, 429 `rate_limited` (+ `Retry-After` header and `retry_after`) or `ai_allowance` / `ai_reserve` (AI allowance used), 500 `server_error`.
   An unknown run id is always 404. Unknown `/api/*` paths return 404 JSON (not the HTML shell).
-- **Rate limits** (keyed by token subject + client IP, per minute; the IP is the last `X-Forwarded-For` entry, trusted only from the local proxy): login 20, analysis starts (verify/demo/support/reverify/
-  cross-validate/drawing-ocr) 12, AI routes 10, page images 240, exports 40, decisions 120, seed-sample 6, clone 6. The active values
+- **Rate limits** (keyed by token subject + client IP, per minute; the IP is the last `X-Forwarded-For` entry, trusted only from the local proxy): login 20, analysis starts (verify/demo/support/
+  cross-validate) 12, AI routes 10, page images 240, exports 40, decisions 120, seed-sample 6, clone 6. The active values
   are in `GET /api/system/status` -> `limits.rate`.
 - Long work is a **job**: the POST returns `{"job": "<id>"}`; poll `GET /api/jobs/<id>` until `done`.
 - Severities: `Critical`, `Major`, `Minor`, `Advisory`. Decisions: `accept`, `dismiss`, or `""` (undecided).
@@ -45,7 +45,7 @@ noted. IDs: run ids are lower-case hex (6-16 chars); finding ids look like `OBS-
          "resets_at": "2026-12-13T00:00:00-08:00", "circuit_open": false, "last_error": ""},
   "store": {"runs": 5, "pinned": 2, "mb": 12.4, "max_mb": 4096},
   "jobs": {"running": 1, "queued": 0, "max": 2},
-  "limits": {"max_upload_mb": 3072, "max_jobs": 2, "keep_runs": 40, "store_max_mb": 4096,
+  "limits": {"max_upload_mb": 200, "max_jobs": 2, "keep_runs": 40, "store_max_mb": 4096,
              "max_pages_per_run": 3000, "gemini_rpm": 10},
   "watchdog": {"disk_free_mb": 79409, "ok": true, "memory_mb": 96}
 }
@@ -79,7 +79,6 @@ API reported the daily quota gone. In every state the rule-based review keeps wo
 | POST | `/api/verify` | multipart: `files` (1+ DPR PDF/DOCX), optional `schedules` (XLSX/PDF/DOCX/CSV), `profile`. Returns `{job}`. 400 if no file or a schedule has another type. |
 | POST | `/api/demo` | (token) One-click sample (fictional DPR + technical schedule + BOQ + drawing set + alignment KMZ; 23 planted defects, see `server/demo/ground_truth.json`). Returns `{job}`; 404 if demo files absent. Returns the caller's own editable copy of the saved sample (`sample_copy:true`, idempotent per owner) without re-analysing; send `{"new": true}` to force a fresh analysis. |
 | GET | `/api/jobs/<jid>` | `{id, kind, stage, pct, msg, log[{stage,t}], result, error, done, queue_pos}`. `result.run_id` when a verify/ingest/cross job finishes. `queue_pos` > 0 means the job waits for a free slot (`MAX_JOBS`). 404 unknown. |
-| POST | `/api/runs/<rid>/reverify` | Re-run the DPR verification in place (keeps support, approval, owner, pins). Returns `{job}`. |
 
 ## 4. Runs and observations (`api/runs.py`)
 
@@ -107,7 +106,6 @@ verified}], decision?, note?, decided_by?, decided_name?, decided_at?, escalated
 | POST | `/api/runs/<rid>/support` | multipart `category` (schedules, drawings, boq, alignment, reports, other), `files` (extensions as `limits.allowed_types.support`: PDF, DOCX, XLSX, XLSM, PPTX, KML, KMZ, DXF, CSV). Returns `{job}`; result `{run_id, added[], category}`. 400 for unsupported type / no file. Marks cross-validation stale. |
 | DELETE | `/api/runs/<rid>/support/<docid>` | `{ok}`. |
 | POST | `/api/runs/<rid>/cross-validate` | Compare supporting documents with the schedules and DPR. `{job}`; notifies all officers. |
-| POST | `/api/runs/<rid>/drawing-ocr` | Opt-in, capped OCR (+ optional Gemini vision). Header `X-CV-Engine`; body `{limit?=8, all?}`. `{job}`. |
 
 ## 6. Reports and exports (`api/reports.py`)
 
@@ -228,7 +226,6 @@ record and is never written onto an observation. Every mutating route checks the
 | POST | `/api/v2/reviews/<rid>/pull-back` | recall an unopened hand-off (sender only) |
 | POST | `/api/v2/reviews/<rid>/certificates` | `{kind, date, details, remark}` |
 | POST | `/api/v2/reviews/<rid>/compliance` | Project Director records the consultant's revised documents |
-| POST | `/api/v2/reviews/<rid>/exports` | `{artefact, format}` records an export |
 | GET | `/api/v2/reviews/<rid>/history` | events with filters `observation, role, person, event, level, since, until, decisions_only, mine, order` + `record_check` |
 | GET | `/api/v2/reviews/<rid>/corridor` | corridor and register payload (`server/corridor`): axis, bands, sections, stretches, sheets, structures, counts, signs, refs and `lens` = corridor projection `{id, role, label_id, note_id, tracks, diff_only, structures, observations}`. Weak ETag, `Vary: Accept-Encoding, Authorization`, bodies cached per review version and lens |
 | GET | `/api/v2/reviews/<rid>/refs/<ref_id>` | one SourceRef |
@@ -284,9 +281,8 @@ Query (all optional): `view` = `inbox` (default) | `sent` | `closed` | `all`; `t
   "desk": {
     "id": "pd", "copy_id": "B2.1", "title": "Reviews",
     "question": "Which submission must I accept or return, and by which date?",
-    "who": "Scrutinises deliverables, certifies the 5% test check, forwards the file to the Regional Office (RFP 2017, page 125).",
     "primary_action": {"id": "record_receipt", "label": "Record receipt of a submission", "path": "/reviews/new"},
-    "who_basis": "RFP 2017, page 125", "note_id": null, "domains": null
+    "note_id": null, "domains": null
   },
   "counts": {"inbox": 3, "sent": 2, "closed": 14, "all": 19},
   "filters": {"stages": ["DPR"], "nhs": ["NH-753B"]},
@@ -314,7 +310,7 @@ Query (all optional): `view` = `inbox` (default) | `sent` | `closed` | `all`; `t
 - `insights[]`: a labelled, sourced, computed statement; an insight is returned only when its list is non-empty, so there are no zero-count decoration statements.
   `source.status` is `computed` (counted from this review's record), `verified` (the rule is a verified circular clause, `basis` names it) or `interpreted`
   (Drishti's reading, e.g. the cost-band authority of PC 18.21/2017 and the volume-to-expert map; shown labelled "Interpreted by Drishti").
-- `desk.who_basis` is the circular and page behind `desk.who`; `desk.note_id` is `INB-MEM-06` for committee members who are not the chair (else null); `desk.domains` lists `[{id, label}]` for the DPR Cell domain expert only.
+- The payload carries no "who this role is" line (owner decision: no explanatory text on screens; the role title in the header is enough). `desk.note_id` is `INB-MEM-06` for committee members who are not the chair (else null); `desk.domains` lists `[{id, label}]` for the DPR Cell domain expert only.
 - `empty` is `{id: "EMP-01"|"EMP-02"|"EMP-03"|"EMP-04"|"INB-CHR-02"}` when the table is empty, else null.
 - `evaluator` (evaluator mode only) = `{act_as, sample_id, level, flow: [{level, label, state: "done"|"current"|"next"}]}`.
 - Derived insights are cached per review version and role; the response has a weak ETag per role (`304` on repeat), `Vary: Accept-Encoding, Authorization`.
@@ -348,7 +344,7 @@ observations are separated from `not_checked` rows, every grade carries `grade.b
 and, where the project's civil cost is found in the DPR, `grade.materiality` is a sentence giving 1 percent of civil cost, with `grade.materiality_cr` (number, Rs crore) and `grade.delta_tier` (`Trivial|Small|Material|Gross`, when an amount in doubt is known) (`server/grading.py`, SEVERITY_FRAMEWORK 2.3). Gemini is used only for these uploaded documents,
 inside the caller's daily allowance (`AI_CALLS_PER_TOKEN_DAY`, `AI_CALLS_PER_RUN`); the showcase is never sent to the model.
 
-### Print and export (read only; the interface records the event with `POST /api/v2/reviews/<rid>/exports`)
+### Print and export (each successful response appends an `export` event to the review record and a line to the access log; the read-only samples take the log line only)
 
 | Method | Path | Returns |
 |---|---|---|

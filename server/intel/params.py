@@ -260,6 +260,20 @@ SCALE = {
     "bn": 100.0,
 }
 COST_KEYS = ("project_cost", "civil_cost", "cost_per_km")
+# A cost label that is itself the base of a levy or an add-on ("GST @ 18% on Civil Cost", "Labour Cess @ 1% of
+# civil cost", "Contingencies @ 1% on Project Cost") names the base, not the amount that follows: the figure is
+# the levy. Looked for in the few words in front of the label.
+# "Civil Construction Cost with GST (A+i): Rs ..." is the cost on another basis; comparing it with the plain cost
+# reports the GST as a conflict.
+COST_BASIS = re.compile(
+    r"\b(?:with|incl\w*|plus|excl\w*|net\s+of|before|after)\b[^0-9]{0,12}\b(?:gst|cess|tax|contingenc\w*)"
+    r"|\+\s*[A-Za-z]{4,}",  # "Civil Cost + Utility Shifting + Labour Cess + GST": a sum of components, not the cost
+    re.I,
+)
+COST_LEVY = re.compile(
+    r"\b(?:gst|cess|tax|contingenc\w*|supervision|escalation|interest|idc|per\s*cent)\b|%|@",
+    re.I,
+)
 
 
 def to_crore(v: float, unit: Optional[str]) -> Optional[float]:
@@ -308,6 +322,11 @@ def lex_facts(
                     if v is None:
                         continue
                     if key in COST_KEYS:
+                        if key != "cost_per_km" and (
+                            COST_LEVY.search(t[max(0, m.start() - 28) : m.start()])
+                            or COST_BASIS.search(m.group(0))
+                        ):
+                            continue  # "GST @ 18% on Civil Cost Rs ..." is the GST; "... with GST" is another basis
                         v = to_crore(v, m.group(2))
                         if v is None:
                             continue

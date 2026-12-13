@@ -156,6 +156,7 @@ def add(
     action: str = "",
     conf: float = 0.8,
     tags: Optional[List[str]] = None,
+    weak: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Create a finding, apply severity calibration and officer overrides, and append it to the context.
 
@@ -171,10 +172,20 @@ def add(
         action: Suggested action.
         conf: Confidence 0..1.
         tags: Free tags.
+        weak: When the extraction behind the finding is weak (a table block that may be mis-read, an existing
+            versus proposed register that may be mixed up), the reason in one sentence. The severity is then
+            capped at ``WEAK_CAP``, the confidence is lowered, the finding is tagged ``needs-officer-check`` and
+            the reason is added to the description, so the finding is shown as a question and not as a claim.
 
     Returns:
         The finding that was appended.
     """
+    if weak:
+        if _RANK[severity] < _RANK[WEAK_CAP]:
+            severity = WEAK_CAP
+        conf = min(conf, 0.4)
+        tags = list(tags or []) + ["needs-officer-check"]
+        desc = f"{desc} Needs officer check: {weak}"
     f = {
         "id": f"F{next(_ctr):04d}",
         "check": check,
@@ -207,6 +218,9 @@ def add(
         f["severity"] = ov
     ctx.findings.append(f)
     return f
+
+
+WEAK_CAP = "Minor"  # highest severity a finding with a weak extraction may carry
 
 
 def numclose(a: float, b: float, rel: float = 0.02, abs_: float = 1e-06) -> bool:

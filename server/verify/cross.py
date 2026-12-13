@@ -23,7 +23,7 @@ from ..intel import chainage as CH
 from ..intel.textutil import flat
 from .common import Ctx, ev, add, numclose
 from . import checks_integrity as I, checks_estimate as E
-from .schedule_match import register_items, match_registers
+from .schedule_match import register_items, match_registers, doc_scope, ambiguous_type
 from .evidence import enrich, verify_quotes, attach_reason
 
 log = logging.getLogger(__name__)
@@ -217,6 +217,16 @@ def cross_facts(
             if not sf:
                 continue
             sv, sfact = _top(sf)
+            if key in ("project_cost", "civil_cost"):
+                # a workbook's "total" line can be the civil cost or the project cost; the DPR's civil and project
+                # costs are both candidates for it
+                dvals = dvals | {
+                    round(f["value"], 3)
+                    for k2 in ("project_cost", "civil_cost")
+                    for d2 in dpr
+                    for f in ctx.intel[d2["id"]]["facts"]
+                    if f["key"] == k2
+                }
             ok = any(
                 numclose(sv, x, 0.01) or numclose(sv * 100, x, 0.01) or numclose(sv, x * 100, 0.01)
                 for x in dvals
@@ -724,10 +734,15 @@ def cross_schedule(ctx: Ctx, dpr: List[Dict[str, Any]], supports: List[tuple], i
     if not sch:
         return
     S, per_sched = [], {}
+    existing = [s for s in sch if doc_scope(s) == "existing"]
+    anchor_sch = [s for s in sch if s not in existing] or sch  # only an existing-site schedule: use it, but weakly
+    only_existing = not [s for s in sch if s not in existing]
+    info["existing_schedules"] = [s["name"] for s in existing]
     for s in sch:
         items = [dict(x, doc=s) for x in register_items(s)]
         per_sched[s["id"]] = len(items)
-        S += items
+        if s in anchor_sch:
+            S += items
         if not items and s["kind"] != "kml":
             add(
                 ctx,
@@ -748,12 +763,24 @@ def cross_schedule(ctx: Ctx, dpr: List[Dict[str, Any]], supports: List[tuple], i
     for d, c in others:
         items = register_items(d)
         counts[d["id"]] = _reg_counts(d)
+        if not only_existing:
+            # an inventory of existing structures is not the proposed register; leave it out of the comparison
+            items = [i for i in items if i.get("scope") != "existing"]
         info["docs"].append({"name": d["name"], "category": c, "structures": len(items)})
         if len(items) < 3 or not S:
             continue
         role = "dpr" if c == "dpr" else "support"
         m = match_registers(S, items)
         nm = d["name"][:40]
+        matched = len(m["same"]) + len(m["type"]) + len(m["shift"])
+        coverage = matched / max(1, min(len(S), len(items)))
+        weak_exist = "the schedule lists only the existing site, not the proposed works." if only_existing else None
+        weak_cover = weak_exist or (
+            None
+            if coverage >= 0.8
+            else f"only {matched} of {min(len(S), len(items))} structures could be paired, so one document "
+            "probably lists a different set of structures (or a table was read incompletely)."
+        )
         req = {
             "text": "Every structure in the technical schedule must be carried into the DPR, drawings and BOQ",
             "source": "schedule-anchored cross-validation",
@@ -787,6 +814,7 @@ def cross_schedule(ctx: Ctx, dpr: List[Dict[str, Any]], supports: List[tuple], i
                 action="Confirm whether the structure was dropped or re-chainaged; update the document or the schedule.",
                 conf=0.55,
                 tags=["schedule-anchor"],
+                weak=weak_cover,
             )
         if m["extra"]:
             y = m["extra"][0]
@@ -807,6 +835,7 @@ def cross_schedule(ctx: Ctx, dpr: List[Dict[str, Any]], supports: List[tuple], i
                 action="Add the structure to the schedule or remove it from the other document.",
                 conf=0.55,
                 tags=["schedule-anchor"],
+                weak=weak_cover,
             )
         if m["shift"]:
             s_it, o_it = m["shift"][0]
@@ -825,6 +854,7 @@ def cross_schedule(ctx: Ctx, dpr: List[Dict[str, Any]], supports: List[tuple], i
                 action="Confirm the correct chainage and align the schedule and the document.",
                 conf=0.6,
                 tags=["schedule-anchor"],
+                weak=weak_exist,
             )
         if m["type"]:
             s_it, o_it = m["type"][0]
@@ -841,6 +871,12 @@ def cross_schedule(ctx: Ctx, dpr: List[Dict[str, Any]], supports: List[tuple], i
                 action="Confirm the structure type; quantities and drawings depend on it.",
                 conf=0.6,
                 tags=["schedule-anchor"],
+                weak=weak_exist
+                or (
+                    "the row names more than one structure type or describes a reach, so the type read from it may not be the one meant."
+                    if any(ambiguous_type(a["row"]) or ambiguous_type(b["row"]) or a.get("ch_end") for a, b in m["type"])
+                    else None
+                ),
             )
         if m["span"]:
             s_it, o_it = m["span"][0]

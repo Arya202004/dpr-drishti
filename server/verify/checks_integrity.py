@@ -32,6 +32,48 @@ SUBROW = re.compile(r"\b(sub[\s\-]*total|total|cum|gst|cess|contingenc|tax|say|r
 COSTCTX = re.compile(r"cost|estimate|boq|bill|quantit|abstract|amount|rupees|crore|lakh|rate", re.I)
 
 
+SIDE_ELEMENT = re.compile(
+    r"barrier|guard\s*rail|crash|railing|fenc|kerb|curb|drain|retaining|toe\s*wall|wall|parapet|lighting|"
+    r"avenue|plantation|tree|footpath|sign|marking|delineator",
+    re.I,
+)
+
+
+def _row_numbers(cells: list) -> tuple:
+    """Plain numbers written after the last chainage of a table row, and the raw cells they came from."""
+    last = -1
+    for j, c in enumerate(cells):
+        if CH.CH.search(str(c)):
+            last = j
+    raw = [str(c).strip() for c in cells[last + 1 :]]
+    nums = []
+    for c in raw:
+        if re.fullmatch(r"\d+(?:\.\d+)?", c.replace(",", "")):
+            nums.append(float(c.replace(",", "")))
+    return nums, raw
+
+
+def length_matches(span_m: float, nums: list) -> bool:
+    """True when a row's stated length(s) explain a chainage span of ``span_m`` metres.
+
+    Why: a row often carries one length per side (left, right) or a length and a second dimension. The span is
+    explained by the first figure, by the sum of the first two (or three) figures, in metres or in km.
+
+    Args:
+        span_m: ``To - From`` in metres.
+        nums: Numbers written after the chainages of the row, in column order.
+
+    Returns:
+        True when any of those candidate lengths equals the span within max(6 m, 2 %).
+    """
+    tol = max(6.0, 0.02 * span_m)
+    cands = []
+    for k in (1, 2, 3):
+        if len(nums) >= k:
+            cands.append(sum(nums[:k]))
+    return any(abs(c - span_m) <= tol or abs(c * 1000 - span_m) <= tol for c in cands)
+
+
 def check_arithmetic(ctx: Ctx) -> None:
     """Check: Column totals and arithmetic inside tables (a total that is not the sum of its items).
 
@@ -103,6 +145,17 @@ def check_arithmetic(ctx: Ctx) -> None:
                         sub_rows = bool(SUBROW.search(blk_lbl))
                         diff = abs(s - tv)
                         explained = any(numclose(diff, v, 0.002, 0.6) for v in vals)
+                        tot_lbl = next((c for c in rows[ti] if c), "").strip()
+                        weak = None
+                        if not re.fullmatch(r"(?i)(?:grand\s+total|sub[\s\-]*total|total|sum)\s*[:.\-]?", tot_lbl):
+                            weak = (
+                                f"the total is labelled '{tot_lbl[:40]}', so it may cover only some of the rows above it."
+                            )
+                        elif not 0.5 <= tv / s <= 2.0:
+                            weak = (
+                                f"the stated total is {s / tv:.1f} times smaller than the column sum, which usually means "
+                                "the sum runs over several blocks or mixed units, not that the total is wrong."
+                            )
                         if sub_rows or explained or numclose(s, tv / 2, 0.005, 1) or diff <= 1.0:
                             sev = "Advisory"
                         elif (
@@ -132,6 +185,7 @@ def check_arithmetic(ctx: Ctx) -> None:
                                 ),
                                 ev(d, p["n"], f"Recomputed sum = {s:,.2f}", "other", value=round(s, 2)),
                             ],
+                            weak=weak,
                             requirement={
                                 "text": "Arithmetic integrity of stated totals",
                                 "source": "deterministic recomputation",
@@ -315,11 +369,13 @@ def check_chainage(ctx: Ctx) -> None:
                     L = r["end"] - r["start"]
                     return abs(r["len"] * 1000 - L) <= max(6, 0.02 * L) or abs(r["len"] - L) <= max(
                         6, 0.02 * L
-                    )
+                    ) or length_matches(L, _row_numbers(r["cells"])[0])
 
-                trust_len = any(
-                    _agrees(r) for r in rr
-                )  # a "length" column that never matches chainage difference is some other length (e.g. of a utility line)
+                # A "length" column that rarely matches the chainage difference is some other length (one side,
+                # a utility line, a barrier on part of the reach): trust it only when at least two rows, and two in five, agree with it.
+                with_len = [r for r in rr if r["len"] is not None]
+                n_agree = sum(1 for r in with_len if _agrees(r))
+                trust_len = n_agree >= 2 and n_agree >= 0.4 * len(with_len)
                 for r in rr:
                     if r["end"] < r["start"] - 0.5:
                         add(
@@ -338,7 +394,14 @@ def check_chainage(ctx: Ctx) -> None:
                         v = r["len"]
                         as_km = abs(v * 1000 - L) <= max(6, 0.02 * L)
                         as_m = abs(v - L) <= max(6, 0.02 * L)
-                        if not (as_km or as_m):
+                        nums, raw = _row_numbers(r["cells"])
+                        if not (as_km or as_m or length_matches(L, nums)):
+                            row_txt = " ".join(r["cells"]) + " " + (t.get("caption") or "")
+                            weak = None
+                            if nums.count(v) >= 2 or any(c in ("-", "\u2013", "\u2014") for c in raw[:3]):
+                                weak = "the row carries one length per side (or a repeated total), so one figure need not equal the reach."
+                            elif SIDE_ELEMENT.search(row_txt):
+                                weak = "the row describes an element (barrier, drain, wall, ...) that may cover only part of the reach."
                             add(
                                 ctx,
                                 "chainage.length_mismatch",
@@ -363,12 +426,16 @@ def check_chainage(ctx: Ctx) -> None:
                                 },
                                 action="Correct the length or chainages.",
                                 conf=0.8,
+                                weak=weak,
                             )
                 srt = [r for r in rr if r["end"] >= r["start"]]  # reversed rows are reported on their own
                 if len(srt) < 3 or any(a["start"] > b["start"] for a, b in zip(srt, srt[1:])):
                     continue  # not a run of consecutive reaches (e.g. a list of service roads or habitations)
                 cont = sum(1 for a, b in zip(srt, srt[1:]) if abs(a["end"] - b["start"]) <= 1)
                 if cont >= 0.5 * (len(srt) - 1):
+                    # a single break in an otherwise gapless run is a slip; a list of separate reaches (planting,
+                    # lay-byes, side roads) that merely touches now and then is not a continuous table
+                    gapless = (len(srt) - 1 - cont) <= 1 and len(srt) >= 4
                     for a, b in zip(srt, srt[1:]):
                         gap = b["start"] - a["end"]
                         # a real slip is small next to the reaches it separates; a big jump is just another reach
@@ -386,6 +453,9 @@ def check_chainage(ctx: Ctx) -> None:
                                 ],
                                 action="Check for a missing/overlapping segment.",
                                 conf=0.7,
+                                weak=None
+                                if gapless
+                                else "the table is only partly continuous, so the break may be a deliberate gap between separate reaches.",
                             )
         # outside project extent. Supporting documents (BOQ reach sheets, drawing sheets, schedules) legitimately cover
         # only part of the corridor and their "extent" is a heuristic read of one sheet, so only the DPR is judged here.
@@ -440,6 +510,8 @@ KEYS_SINGLE = (
 )
 
 
+FORMULA_LABEL = re.compile(r"\(\s*[A-Za-z0-9.]{1,4}\s*(?:\+\s*[A-Za-z0-9.]{1,4}\s*){1,}\)")
+
 SLIP_FACTORS = (10, 100, 1e3, 1e5, 1e7)  # million/crore, lakh/crore, thousand, lakh/rupee, crore/rupee
 
 
@@ -485,6 +557,16 @@ def _cost_conflict(ctx: Ctx, key: str, lst: list) -> None:
         "status": "verified comparison",
     }
     slip = next((k for k in SLIP_FACTORS if abs(ratio / k - 1) <= 0.03), None)
+    # Two "total" lines of one printed cost build-up (each labelled with a formula such as "(A+ii+iii)") are
+    # sub-totals of the same sheet, not two different estimates.
+    same_page = base[0]["id"] == other[0]["id"] and abs(base[1]["page"] - other[1]["page"]) <= 1
+    buildup = same_page and all(FORMULA_LABEL.search(x[1].get("quote") or "") for x in (base, other))
+    weak = (
+        "both figures sit on the same cost build-up page and are labelled with a formula, so one of them is "
+        "probably a printed sub-total; check which line is the project total."
+        if buildup
+        else None
+    )
     if slip:
         add(
             ctx,
@@ -498,6 +580,7 @@ def _cost_conflict(ctx: Ctx, key: str, lst: list) -> None:
             requirement=req,
             action="Check the unit (crore, lakh, million, rupees) next to each figure and correct the wrong one.",
             conf=0.7,
+            weak=weak,
         )
     elif ratio > 1.05:
         add(
@@ -512,6 +595,7 @@ def _cost_conflict(ctx: Ctx, key: str, lst: list) -> None:
             requirement=req,
             action="Reconcile the values across chapters/documents and cite one source.",
             conf=0.7 if ratio >= 2 else 0.6,
+            weak=weak,
         )
 
 
@@ -1086,7 +1170,7 @@ def check_office(ctx: Ctx) -> None:
             continue
         vis = [e for e in iss["errors"] if not e["hidden"]]
         if vis:
-            summ = [e for e in vis if re.search(r"recap|summary|abstract|abs", e["sheet"], re.I)]
+            summ = [e for e in vis if re.search(r"recap|summary", e["sheet"], re.I)]
             add(
                 ctx,
                 "xlsx.errors",
@@ -1211,9 +1295,14 @@ def check_register(ctx: Ctx) -> None:
         bydoc[it["doc"]["id"]].append(it)
     if len(bydoc) < 2:
         return
+    from .schedule_match import doc_scope  # late import: schedule_match imports CLASSES from this module
+
     ids = list(bydoc)
+    docs_by_id = {d["id"]: d for d in ctx.docs}
     for i in range(len(ids)):
         for j in range(i + 1, len(ids)):
+            if (doc_scope(docs_by_id[ids[i]]) == "existing") != (doc_scope(docs_by_id[ids[j]]) == "existing"):
+                continue  # an inventory of the existing road is not comparable with a list of proposed works
             A, B = bydoc[ids[i]], bydoc[ids[j]]
             for cls, _ in CLASSES:
                 a = [x for x in A if x["cls"] == cls]

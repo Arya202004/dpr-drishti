@@ -25,6 +25,68 @@ SHIFT_M = 1000.0  # a same-type structure this close but not within SAME_M is re
 SPAN = re.compile(r"(\d+(?:\.\d+)?)\s*[x×*]\s*(\d+(?:\.\d+)?)(?:\s*[x×*]\s*(\d+(?:\.\d+)?))?\s*m?\b", re.I)
 
 
+_SCHED_LETTER = re.compile(r"schedule[\s_\-\u2013\u2014:]*([A-D])(?![A-Za-z])", re.I)
+_EXISTING_HDR = re.compile(r"\bexisting\b|site\s+of\s+the\s+project|inventory", re.I)
+_PROPOSED_HDR = re.compile(
+    r"\bproposed\b|new\s+construction|reconstruct|to\s+be\s+(?:constructed|built)|development\s+of\s+the\s+project", re.I
+)
+
+
+def schedule_letter(doc: Dict[str, Any]) -> Optional[str]:
+    """Letter (A-D) of a contract schedule, read from the file name and, failing that, the first page.
+
+    Args:
+        doc: Ingested document.
+
+    Returns:
+        'A'..'D' or None when the document is not recognisably a schedule.
+    """
+    m = _SCHED_LETTER.search(doc.get("name") or "")
+    if not m and doc.get("pages"):
+        m = _SCHED_LETTER.search((doc["pages"][0].get("text") or "")[:600])
+    return m.group(1).upper() if m else None
+
+
+def doc_scope(doc: Dict[str, Any]) -> str:
+    """Whether a document's structure register describes the existing road or the proposed works.
+
+    Why: in a concession-agreement set Schedule A lists the existing site (existing culverts, existing
+    right of way) and Schedule B the works to be built. Comparing an existing inventory with a proposed list
+    reports every difference between "what is there" and "what will be built" as an inconsistency.
+
+    Args:
+        doc: Ingested document.
+
+    Returns:
+        'existing' (Schedule A), 'proposed' (Schedules B and C), or 'unknown'.
+    """
+    letter = schedule_letter(doc)
+    if letter == "A":
+        return "existing"
+    if letter in ("B", "C"):
+        return "proposed"
+    return "unknown"
+
+
+def table_scope(table: Dict[str, Any]) -> str:
+    """'existing' when a table's caption or header rows describe existing features and not proposed ones.
+
+    Args:
+        table: Table dict (``caption``, ``rows``).
+
+    Returns:
+        'existing', 'proposed' or 'unknown'.
+    """
+    rows = table.get("rows") or []
+    head = (table.get("caption") or "") + " " + " ".join(" ".join(str(c or "") for c in r) for r in rows[:2])
+    ex, pr = bool(_EXISTING_HDR.search(head)), bool(_PROPOSED_HDR.search(head))
+    if ex and not pr:
+        return "existing"
+    if pr and not ex:
+        return "proposed"
+    return "unknown"
+
+
 def class_of(text: str) -> Optional[str]:
     """Structure class named in a text, using the same classes as the register check.
 
@@ -88,9 +150,43 @@ def register_items(doc: Dict[str, Any]) -> List[Dict[str, Any]]:
                 if k in seen:
                     continue
                 seen.add(k)
-                out.append({"cls": cls, "ch": ch, "page": p["n"], "row": row, "table": t.get("caption"),
-                            "span": span_of(row)})
+                out.append({"cls": cls, "ch": ch, "ch_end": _range_end(row, ch), "page": p["n"], "row": row,
+                            "table": t.get("caption"), "span": span_of(row), "scope": table_scope(t)})
     return out
+
+
+def _range_end(row: List[str], start: float) -> Optional[float]:
+    """End chainage of a row that describes a reach (a second chainage 100 m to 3 km further on), else None.
+
+    Why: a flyover with its slip road is listed as ``120+620`` to ``121+800``; the structure itself sits
+    anywhere inside, so another document that places it at ``121+325`` agrees with the row.
+    """
+    vals = [v for v in (CH.parse_ch_cell(c) for c in row) if v is not None]
+    if len(vals) < 2:
+        vals = [CH.parse_ch(m.group(0)) for m in CH.CH.finditer(" ".join(row))]
+    ends = [v for v in vals if 100 <= v - start <= 3000]
+    return min(ends, key=lambda v: v - start) if ends else None
+
+
+def _dist(a: Dict[str, Any], b: Dict[str, Any]) -> float:
+    """Chainage distance between two items; zero when one lies inside the other's reach."""
+    for x, y in ((a, b), (b, a)):
+        e = x.get("ch_end")
+        if e is not None and x["cls"] == y["cls"] and x["ch"] - SAME_M <= y["ch"] <= e + SAME_M:
+            return 0.0
+    return abs(a["ch"] - b["ch"])
+
+
+_ALT_TYPE = re.compile(
+    r"(?:under\s*pass|over\s*pass|fly\s*over|bridge|culvert)\s*/\s*[A-Za-z]|[A-Za-z]\s*/\s*(?:under\s*pass|over\s*pass|fly\s*over|bridge|culvert)",
+    re.I,
+)
+
+
+def ambiguous_type(row: List[str]) -> bool:
+    """True when a row names more than one structure type (``Underpass/Flyover``) or describes a reach."""
+    joined = " ".join(row)
+    return sum(1 for _c, rx in CLASSES if re.search(rx, joined, re.I)) > 1 or bool(_ALT_TYPE.search(joined))
 
 
 def _greedy(pairs: List[Tuple[float, int, int]]) -> List[Tuple[int, int]]:
@@ -119,8 +215,8 @@ def match_registers(sched: List[Dict[str, Any]], other: List[Dict[str, Any]]) ->
         pairs, ``missing`` holds schedule items absent from the other document and ``extra`` holds items of the
         other document absent from the schedule.
     """
-    near = [(abs(s["ch"] - o["ch"]), i, j) for i, s in enumerate(sched) for j, o in enumerate(other)
-            if abs(s["ch"] - o["ch"]) <= SAME_M]
+    near = [(_dist(s, o), i, j) for i, s in enumerate(sched) for j, o in enumerate(other)
+            if _dist(s, o) <= SAME_M]
     pairs = _greedy([(d + (0 if sched[i]["cls"] == other[j]["cls"] else 0.5), i, j) for d, i, j in near])
     same, retyped = [], []
     for i, j in pairs:
@@ -131,7 +227,8 @@ def match_registers(sched: List[Dict[str, Any]], other: List[Dict[str, Any]]) ->
     # type lies within SHIFT_M on each side. In a dense register several neighbours qualify, and calling one of
     # them a shift would hide a genuinely missing or extra structure.
     cand = {(i, j) for i in left for j in right
-            if sched[i]["cls"] == other[j]["cls"] and abs(sched[i]["ch"] - other[j]["ch"]) <= SHIFT_M}
+            if sched[i]["cls"] == other[j]["cls"] and abs(sched[i]["ch"] - other[j]["ch"]) <= SHIFT_M
+            and sched[i].get("ch_end") is None and other[j].get("ch_end") is None}
     moved_pairs = [(i, j) for i, j in cand
                    if sum(1 for a, _ in cand if a == i) == 1 and sum(1 for _, b in cand if b == j) == 1]
     moved = [(sched[i], other[j]) for i, j in moved_pairs]

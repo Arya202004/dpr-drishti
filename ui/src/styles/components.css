@@ -28,7 +28,7 @@
   position: sticky; top: 0; z-index: 30; height: var(--navbar-h); background: var(--surface);
   border-bottom: 1px solid var(--line); display: flex; align-items: stretch; padding: 0 var(--page-pad); gap: var(--s-5);
 }
-.navbar > nav { display: flex; align-items: stretch; }
+.navbar > nav, .navbar-collapse > nav { display: flex; align-items: stretch; }
 .navbar-brand { display: flex; align-items: center; gap: var(--s-2); color: var(--ink); text-decoration: none; font-weight: var(--w-strong); font-size: var(--fs-16); }
 .navbar-nav { display: flex; align-items: stretch; gap: var(--s-1); margin: 0; padding: 0; list-style: none; }
 .nav-link {

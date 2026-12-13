@@ -21,7 +21,7 @@
 .evb__go:hover .evb__l { text-decoration: underline; }
 .evb__go:focus-visible { box-shadow: var(--focus); }
 .evb__view { display: inline-flex; align-items: center; gap: 4px; }
-.evb__select { width: auto; height: 24px; padding: 0 var(--s-5) 0 var(--s-2); font-size: var(--fs-13); border: 0; background-color: transparent; }
+.evb__select { width: 12em; text-overflow: ellipsis; height: 24px; padding: 0 var(--s-5) 0 var(--s-2); font-size: var(--fs-13); border: 0; background-color: transparent; }
 .evb__guide { margin-left: auto; display: inline-flex; align-items: center; gap: var(--s-2); white-space: nowrap; flex: none; }
 .evb__switch { all: unset; display: inline-flex; align-items: center; gap: var(--s-2); cursor: pointer; border-radius: var(--radius-sm); }
 .evb__switch:focus-visible { box-shadow: var(--focus); }

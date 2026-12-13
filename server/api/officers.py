@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import secrets
 import time
+from typing import Any, Dict, Optional
 
 from flask.typing import ResponseReturnValue
 from flask import Blueprint, jsonify, request
@@ -42,15 +43,31 @@ def login() -> ResponseReturnValue:
     if not isinstance(b, dict):
         return {"error": "Send the role and your name.", "code": "bad_login"}, 400
     name = " ".join(str(b.get("name", "")).split())[:80]  # one line, bounded: names are echoed in logs and the UI
-    oid = str(b.get("id", ""))
-    act = str(b.get("act", "")) or None
+    vid = str(b.get("visitor", "")).strip().lower()
     try:
-        o = officers.login(oid, name, act)
+        return jsonify(start_session(str(b.get("id", "")), name, vid, str(b.get("act", "")) or None))
     except ValueError as e:
         return {"error": str(e), "code": "bad_login"}, 400
-    vid = str(b.get("visitor", "")).strip().lower()
-    if not re.fullmatch(r"[0-9a-f]{16,64}", vid):
-        vid = secrets.token_hex(16)
+
+
+def start_session(oid: str, name: str, visitor: str = "", act: Optional[str] = None) -> Dict[str, Any]:
+    """Sign a role in and return the login payload (shared by ``POST /api/login`` and ``GET /evaluate``).
+
+    Args:
+        oid: Role id (``evaluator`` for evaluator mode).
+        name: Display name; empty for the evaluator.
+        visitor: Browser visitor id (16-64 hex characters); a new one is minted when it is not valid.
+        act: Evaluator only: the role to act as.
+
+    Returns:
+        ``{...officer, officer, token, visitor, expires_at, expires_in, sample}``; ``sample`` is the evaluator's own copy
+        ``{review_id, created}``, the role's demonstration copy ``{review_id}``, or None.
+
+    Raises:
+        ValueError: For an unknown role or an empty name.
+    """
+    o = officers.login(oid, name, act)
+    vid = visitor if re.fullmatch(r"[0-9a-f]{16,64}", visitor or "") else secrets.token_hex(16)
     token, exp = auth.issue_token(o["id"], o["name"], vid=vid, act=o.get("act_as") if oid == "evaluator" else None)
     out = {**o, "officer": o, "token": token, "visitor": vid, "expires_at": exp, "expires_in": exp - int(time.time())}
     if oid == "evaluator":  # each evaluator gets their own copy of the sample automatically (Q-17)
@@ -65,7 +82,7 @@ def login() -> ResponseReturnValue:
         from .reviews import ensure_role_copy
 
         out["sample"] = {"review_id": ensure_role_copy(o["id"], vid)}
-    return jsonify(out)
+    return out
 
 
 @bp.post("/api/v2/act-as")

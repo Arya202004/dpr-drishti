@@ -126,9 +126,10 @@ def test_administration_is_for_the_administrator_only(client, path):
     assert client.get(path, headers=_login(client, "admin")).status_code == 200
 
 
-#: The only routes an anonymous caller may reach: the sign-in screen's own data and the Help documentation.
+#: The only routes an anonymous caller may reach: the sign-in screen's own data, the Help documentation and the public
+#: showcase summary (the whitelist tests of that one are in tests/test_front_door.py).
 PUBLIC_ROUTES = {("GET", "/api/health"), ("POST", "/api/login"), ("POST", "/api/logout"), ("GET", "/api/officers"), ("GET", "/api/v2/roles"),
-                 ("GET", "/api/v2/help"), ("GET", "/api/v2/help/<topic>")}
+                 ("GET", "/api/v2/help"), ("GET", "/api/v2/help/<topic>"), ("GET", "/api/v2/evaluator/summary")}
 
 
 def _concrete(rule: str) -> str:

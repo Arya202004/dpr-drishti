@@ -19,7 +19,7 @@ import os
 
 from flask import Flask, jsonify, request, send_from_directory
 
-from . import auth, config, middleware
+from . import auth, config, middleware, public, shell
 from .api import register_blueprints
 from .api.state import UI_DIR
 
@@ -42,8 +42,8 @@ def create_app() -> Flask:
 
     @app.after_request
     def _nocache(r):
-        """The UI shell must never be cached stale; API responses keep default caching headers."""
-        if not request.path.startswith("/api/"):
+        """The UI shell must never be cached stale; API responses and the public pages keep the headers they set."""
+        if not request.path.startswith("/api/") and "Cache-Control" not in r.headers:
             r.headers["Cache-Control"] = "no-store"
         return r
 
@@ -53,18 +53,28 @@ def create_app() -> Flask:
         return jsonify({"error": "That item was not found. It may have been removed.", "code": "not_found"}), 404
 
     register_blueprints(app)
+    app.register_blueprint(public.bp)
+
+    @app.errorhandler(404)
+    def _not_found(_e):
+        """A real 404: JSON for ``/api``, a small page with ways back for everything else."""
+        if request.path.startswith("/api/"):
+            return jsonify({"error": "Not found.", "code": "not_found"}), 404
+        return shell.not_found_page(), 404
 
     @app.get("/", defaults={"path": ""})
     @app.get("/<path:path>")
     def ui(path: str):
-        """Serve the built single-page UI; unknown paths fall back to ``index.html`` (hash router)."""
+        """Serve the built single-page UI: built files as they are, the known app routes as the (titled) shell, 404 otherwise."""
         if path.startswith("api/"):  # an unknown API path must not fall back to the HTML shell
             return jsonify({"error": "Not found.", "code": "not_found"}), 404
-        if path and (UI_DIR / path).exists():
+        if path and (UI_DIR / path).is_file():
             return send_from_directory(UI_DIR, path)
-        if (UI_DIR / "index.html").exists():
-            return send_from_directory(UI_DIR, "index.html")
-        return "UI not built – run ui/build.sh", 404
+        if not (UI_DIR / "index.html").exists():
+            return "UI not built - run ui/build.sh", 404
+        if not shell.is_app_route("/" + path):
+            return shell.not_found_page(), 404
+        return shell.render("/" + path)
 
     try:
         from . import retention, showcase

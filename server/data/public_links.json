@@ -1,0 +1,5 @@
+{
+  "_note": "Written once. Replace the two .invalid placeholders at deployment (or set DRISHTI_REPO_URL and DRISHTI_VIDEO_URL); `python -m server.showcase.build_summary --release-check` fails while a placeholder remains.",
+  "repository": "https://repository-url-not-set.invalid/",
+  "video": "https://video-url-not-set.invalid/"
+}

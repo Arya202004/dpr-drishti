@@ -1,0 +1,246 @@
+- link "Skip to main content":
+  - /url: "#main"
+- region "Evaluator":
+  - text: Evaluator
+  - list "Where the sample file is in the review chain":
+    - listitem: Received
+    - listitem:
+      - text: › PIU scrutiny The file is here
+      - combobox "Act as"
+    - listitem:
+      - text: ›
+      - 'button "Level 2 - RO vetting: view as Regional Officer"': RO vetting
+    - listitem:
+      - text: ›
+      - 'button "Level 3 - HQ technical scrutiny: view as Principal DPR Expert"': HQ technical scrutiny
+    - listitem:
+      - text: ›
+      - 'button "Level 4 - Appraisal desk: view as Member (Chair, PATSC/IAC)"': Appraisal desk
+    - listitem: › Sanction (external)
+  - button "Guided route · step 1 of 11"
+  - button "Exit"
+- banner:
+  - link "DPR Drishti":
+    - /url: /reviews
+  - navigation "Main":
+    - list:
+      - listitem:
+        - 'link "Reviews Reviews with you: 1"':
+          - /url: /reviews
+          - text: Reviews 1
+      - listitem:
+        - link "Standards":
+          - /url: /standards
+      - listitem:
+        - link "Help":
+          - /url: /help
+  - search:
+    - text: Search reviews
+    - searchbox "Search reviews"
+  - button "हिन्दी"
+  - group: Signed in as Evaluator - Project Director
+- region "Review header":
+  - heading "NH-753B Sagbara-Netrang - Draft DPR R1" [level=1]
+  - text: Km 116+670 to Km 172+900
+  - 'button "Sch B - page 3: Open Schedule B (NH-753B).pdf, page 3"': Sch B - page 3
+  - text: Day
+  - emphasis: "1"
+  - text: of 30 due
+  - emphasis: 11 Jan 2027
+  - button "Print / export"
+  - button "Forward to Regional Office" [disabled]
+  - 'tooltip "Not available: 3 Critical observations have no decision (F-01, F-02, F-05)."'
+  - navigation "Review sections":
+    - list:
+      - listitem:
+        - link "Overview":
+          - /url: /reviews/1cf65fcdb3/overview
+      - listitem:
+        - link "Observations 87":
+          - /url: /reviews/1cf65fcdb3/observations
+      - listitem:
+        - link "Documents 15":
+          - /url: /reviews/1cf65fcdb3/documents
+      - listitem:
+        - link "Corridor":
+          - /url: /reviews/1cf65fcdb3/corridor
+      - listitem:
+        - link "Register":
+          - /url: /reviews/1cf65fcdb3/register
+      - listitem:
+        - link "History":
+          - /url: /reviews/1cf65fcdb3/history
+- main:
+  - 'region "Not ready to forward: 3 Critical observations have no decision"':
+    - paragraph: Level 1 - PIU scrutiny
+    - 'heading "Not ready to forward: 3 Critical observations have no decision" [level=2]'
+    - paragraph:
+      - link "F-01":
+        - /url: /reviews/1cf65fcdb3/observations/F-01
+      - link "F-02":
+        - /url: /reviews/1cf65fcdb3/observations/F-02
+      - link "F-05":
+        - /url: /reviews/1cf65fcdb3/observations/F-05
+      - text: 0 of 87 decided
+    - button "Decide Critical observations"
+    - table "Your tasks at Level 1 - PIU scrutiny (Project Director)":
+      - caption: Your tasks at Level 1 - PIU scrutiny (Project Director)
+      - rowgroup:
+        - row "Decide Critical 3 Incomplete":
+          - cell "Decide Critical":
+            - link "Decide Critical":
+              - /url: /reviews/1cf65fcdb3/observations?g=Critical&st=to_decide
+          - cell "3":
+            - strong:
+              - emphasis: "3"
+          - cell "Incomplete"
+        - 'row "F-01 Forest area to be diverted is stated four ways: 60.03, 62.95, 80.65 and 106.44 ha; the Rs 35.13 Cr forest cost is priced on the largest DPR p. 40: Open NH 753B Draft DPR (Main Report)-R1.pdf, page 40 DPR p. 43: Open NH 753B Draft DPR (Main Report)-R1.pdf, page 43"':
+          - 'cell "F-01 Forest area to be diverted is stated four ways: 60.03, 62.95, 80.65 and 106.44 ha; the Rs 35.13 Cr forest cost is priced on the largest DPR p. 40: Open NH 753B Draft DPR (Main Report)-R1.pdf, page 40 DPR p. 43: Open NH 753B Draft DPR (Main Report)-R1.pdf, page 43"':
+            - link "F-01":
+              - /url: /reviews/1cf65fcdb3/observations/F-01
+            - text: "Forest area to be diverted is stated four ways: 60.03, 62.95, 80.65 and 106.44 ha; the Rs 35.13 Cr forest cost is priced on the largest"
+            - 'button "DPR p. 40: Open NH 753B Draft DPR (Main Report)-R1.pdf, page 40"': DPR p. 40
+            - 'button "DPR p. 43: Open NH 753B Draft DPR (Main Report)-R1.pdf, page 43"': DPR p. 43
+        - 'row "F-02 Land requirement does not reconcile: total 259.91 ha (main report) vs 291.96 ha (PPT); additional land 163.42 vs 137.26 ha; private land 68.222 / 70.0778 / 70.0826 ha DPR p. 27: Open NH 753B Draft DPR (Main Report)-R1.pdf, page 27 DPR p. 46: Open NH 753B Draft DPR (Main Report)-R1.pdf, page 46"':
+          - 'cell "F-02 Land requirement does not reconcile: total 259.91 ha (main report) vs 291.96 ha (PPT); additional land 163.42 vs 137.26 ha; private land 68.222 / 70.0778 / 70.0826 ha DPR p. 27: Open NH 753B Draft DPR (Main Report)-R1.pdf, page 27 DPR p. 46: Open NH 753B Draft DPR (Main Report)-R1.pdf, page 46"':
+            - link "F-02":
+              - /url: /reviews/1cf65fcdb3/observations/F-02
+            - text: "Land requirement does not reconcile: total 259.91 ha (main report) vs 291.96 ha (PPT); additional land 163.42 vs 137.26 ha; private land 68.222 / 70.0778 / 70.0826 ha"
+            - 'button "DPR p. 27: Open NH 753B Draft DPR (Main Report)-R1.pdf, page 27"': DPR p. 27
+            - 'button "DPR p. 46: Open NH 753B Draft DPR (Main Report)-R1.pdf, page 46"': DPR p. 46
+        - 'row "F-05 Bituminous concrete 40 mm in the pavement report, main report, TCS drawings and estimate, against the 50 mm minimum in Schedule B (about Rs 9.9 Cr in doubt) Pavement p. 88: Open NH 753B - Pavement Design Report.pdf, page 88 Sch B p. 25: Open Schedule B (NH-753B).pdf, page 25"':
+          - 'cell "F-05 Bituminous concrete 40 mm in the pavement report, main report, TCS drawings and estimate, against the 50 mm minimum in Schedule B (about Rs 9.9 Cr in doubt) Pavement p. 88: Open NH 753B - Pavement Design Report.pdf, page 88 Sch B p. 25: Open Schedule B (NH-753B).pdf, page 25"':
+            - link "F-05":
+              - /url: /reviews/1cf65fcdb3/observations/F-05
+            - text: Bituminous concrete 40 mm in the pavement report, main report, TCS drawings and estimate, against the 50 mm minimum in Schedule B (about Rs 9.9 Cr in doubt)
+            - 'button "Pavement p. 88: Open NH 753B - Pavement Design Report.pdf, page 88"': Pavement p. 88
+            - 'button "Sch B p. 25: Open Schedule B (NH-753B).pdf, page 25"': Sch B p. 25
+        - row "Decide Major, Minor, Advisory 84 Incomplete":
+          - cell "Decide Major, Minor, Advisory":
+            - link "Decide Major, Minor, Advisory":
+              - /url: /reviews/1cf65fcdb3/observations?g=Major%2CMinor%2CAdvisory&st=to_decide
+          - cell "84":
+            - strong:
+              - emphasis: "84"
+          - cell "Incomplete"
+        - row "5% test-check certificate Incomplete":
+          - cell "5% test-check certificate":
+            - link "5% test-check certificate":
+              - /url: /reviews/1cf65fcdb3/decision#cert_test_check_5pct
+          - cell
+          - cell "Incomplete"
+        - row "Inspection report Incomplete":
+          - cell "Inspection report":
+            - link "Inspection report":
+              - /url: /reviews/1cf65fcdb3/decision#cert_inspection_report
+          - cell
+          - cell "Incomplete"
+        - row "Note for file Incomplete":
+          - cell "Note for file":
+            - link "Note for file":
+              - /url: /reviews/1cf65fcdb3/decision#note_written
+          - cell
+          - cell "Incomplete"
+  - region "Observations by grade":
+    - heading "Observations by grade" [level=2]
+    - text: as of 13 Dec 2026, 18:03 IST
+    - table "All 87 observations on this review (all documents), by grade and decision at the current level.":
+      - caption: All 87 observations on this review (all documents), by grade and decision at the current level.
+      - rowgroup:
+        - row "Grade To decide Accepted Dismissed Total":
+          - columnheader "Grade"
+          - columnheader "To decide"
+          - columnheader "Accepted"
+          - columnheader "Dismissed"
+          - columnheader "Total"
+      - rowgroup:
+        - row "Critical 3 0 0 3":
+          - cell "Critical"
+          - cell "3":
+            - link "3":
+              - /url: /reviews/1cf65fcdb3/observations?g=Critical&st=to_decide
+          - cell "0"
+          - cell "0"
+          - cell "3":
+            - strong: "3"
+        - row "Major 22 0 0 22":
+          - cell "Major"
+          - cell "22":
+            - link "22":
+              - /url: /reviews/1cf65fcdb3/observations?g=Major&st=to_decide
+          - cell "0"
+          - cell "0"
+          - cell "22":
+            - strong: "22"
+        - row "Minor 42 0 0 42":
+          - cell "Minor"
+          - cell "42":
+            - link "42":
+              - /url: /reviews/1cf65fcdb3/observations?g=Minor&st=to_decide
+          - cell "0"
+          - cell "0"
+          - cell "42":
+            - strong: "42"
+        - row "Advisory 20 0 0 20":
+          - cell "Advisory"
+          - cell "20":
+            - link "20":
+              - /url: /reviews/1cf65fcdb3/observations?g=Advisory&st=to_decide
+          - cell "0"
+          - cell "0"
+          - cell "20":
+            - strong: "20"
+        - row "Total 87 0 0 87":
+          - cell "Total"
+          - cell "87":
+            - link "87":
+              - /url: /reviews/1cf65fcdb3/observations?st=to_decide
+          - cell "0"
+          - cell "0"
+          - cell "87"
+    - paragraph: Grades are computed by Drishti's draft grading rules for the Appraisal stage, not NHAI policy.
+  - region "Along the corridor":
+    - heading "Along the corridor" [level=2]
+    - text: 1 of 87 placed at a design chainage their evidence states; 86 not placed
+    - link "Line Diagram":
+      - /url: /reviews/1cf65fcdb3/corridor
+    - list "Observations by design chainage":
+      - listitem "F-82, Minor, at Km 119+200 to Km 119+570":
+        - text: F-82
+        - img "Minor"
+  - region "Project facts":
+    - heading "Project facts" [level=2]
+    - text: as stated in the submission
+    - term: Design chainage
+    - definition:
+      - text: Km 116+670 to Km 172+900
+      - 'button "Sch B - page 3: Open Schedule B (NH-753B).pdf, page 3"': Sch B - page 3
+    - term: Existing chainage
+    - definition:
+      - text: Km 118+745 to Km 175+100 (existing)
+      - 'button "Sch A - page 2: Open Schedule A (NH-753B).pdf, page 2"': Sch A - page 2
+    - term: Length (design)
+    - definition:
+      - text: 56.230 km
+      - 'button "PPT - slide 15: Open PATSC PPT (NH-753B) Netrang-Sagbara (R02).pptx, slide 15"': PPT - slide 15
+    - term: Civil construction cost
+    - definition:
+      - text: Rs 790.08 crore
+      - 'button "BOQ - sheet RECAP (HAM), cell C21: Open Cost Estimate - Road works (R4) (15.09.2026).xlsx, sheet RECAP (HAM), cell C21"': BOQ - sheet RECAP (HAM), cell C21
+    - term: Total project cost
+    - definition:
+      - text: Rs 1,252.58 crore
+      - 'button "BOQ - sheet RECAP (HAM), cell C45: Open Cost Estimate - Road works (R4) (15.09.2026).xlsx, sheet RECAP (HAM), cell C45"': BOQ - sheet RECAP (HAM), cell C45
+    - term: Materiality level
+    - definition:
+      - text: Rs 7.90 crore (1% of civil construction cost)
+      - 'button "Derived from BOQ - sheet RECAP (HAM), cell C21: Open the inputs of this value"': Derived from BOQ - sheet RECAP (HAM), cell C21
+  - region "Coverage of the checks":
+    - heading "Coverage of the checks" [level=2]
+    - group:
+      - text: ▶ Checked, no observation
+      - strong: "37"
+    - group:
+      - text: ▶ Not checked
+      - strong: "24"
+- status

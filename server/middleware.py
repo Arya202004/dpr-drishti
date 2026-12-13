@@ -30,8 +30,9 @@ import uuid
 from dataclasses import dataclass
 from typing import Any, Dict, Optional, Tuple
 
-from flask import Flask, g, has_request_context, jsonify, request
+from flask import Flask, current_app, g, has_request_context, jsonify, request
 from flask import Response
+from werkzeug.exceptions import HTTPException
 
 from . import access, audit, auth, ratelimit, roles
 
@@ -193,6 +194,7 @@ POLICY: Dict[Tuple[str, str], Policy] = _declare(
         ("GET", "/api/v2/evaluator/route", EVALUATOR),
         ("GET", "/api/v2/standards", SIGNED_IN),
         ("GET", "/api/v2/standards/<sid>", SIGNED_IN),
+        ("GET", "/api/v2/evaluator/summary", PUBLIC),  # the public showcase summary: a precomputed file, no store, session or query (server/public.py)
         ("GET", "/api/v2/help", PUBLIC),  # static documentation (topic ids, grade definitions, version): no review data
         ("GET", "/api/v2/help/<topic>", PUBLIC),
         ("GET", "/api/v2/admin/roles", ADMIN),
@@ -203,6 +205,10 @@ POLICY: Dict[Tuple[str, str], Policy] = _declare(
 
 #: Rules of the single-page UI (non-API); the middleware ignores them.
 _UI_RULES = {"/", "/<path:path>"}
+#: Public, GET-only pages outside ``/api`` (:mod:`server.public`): the plain-text guide, crawler files, documentation and
+#: the ``/evaluate`` entry. They read the public showcase only; ``tests/test_front_door.py`` fails when a non-API route is
+#: added here or elsewhere without being listed.
+PUBLIC_PAGES = {"/guide", "/evaluate-text", "/llms.txt", "/robots.txt", "/sitemap.xml", "/docs", "/docs/<name>", "/evaluate", "/evaluate/<path:screen>"}
 
 
 def declared(method: str, rule: str) -> bool:
@@ -247,6 +253,15 @@ def _refuse_for_policy(pol: Policy, p: Optional[access.Principal], role_id: str)
     return None
 
 
+def _get_route_exists(path: str) -> bool:
+    """True when ``path`` is a real (non-UI) route that only answers GET: the caller used another method (405, not 404)."""
+    try:
+        matched, _ = current_app.url_map.bind("localhost").match(path, method="GET", return_rule=True)
+    except HTTPException:
+        return False
+    return matched.rule not in _UI_RULES
+
+
 def gate() -> Optional[Response]:
     """The ``before_request`` hook: see the module docstring for the order of work."""
     rid = _mint(request.headers.get("X-Request-Id", ""))
@@ -255,6 +270,8 @@ def gate() -> Optional[Response]:
     g.ctx = Context(rid, None, "", None, rule, "")
     if not path.startswith("/api/") or request.method == "OPTIONS":
         return None
+    if not rule and _get_route_exists(path):
+        return _deny(405, "method_not_allowed", "This method is not allowed here.")
     if not rule or rule in _UI_RULES:
         return _deny(404, "not_found", "Not found.")
     pol = POLICY.get(("GET" if request.method == "HEAD" else request.method, rule))

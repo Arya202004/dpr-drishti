@@ -1,0 +1,116 @@
+- banner:
+  - link "DPR Drishti":
+    - /url: /
+  - navigation "Reviewer links":
+    - link "Plain-text guide":
+      - /url: /guide
+    - button "हिन्दी"
+- main:
+  - heading "DPR Drishti" [level=1]
+  - paragraph: Detailed Project Report review for National Highways
+  - region "Sample review":
+    - paragraph: Sample review
+    - paragraph:
+      - strong: NH-753B Sagbara-Netrang
+      - text: ":"
+      - strong: "87"
+      - text: observations,
+      - strong: "3"
+      - text: Critical, from
+      - strong: "15"
+      - text: documents
+    - paragraph:
+      - text: Example
+      - link "F-02":
+        - /url: /evaluate/observations/F-02
+      - text: "Land requirement does not reconcile: total 259.91 ha (main report) vs 291.96 ha (PPT); additional land 163.42 vs 137.26 ha; private land 68.222 / 70.0778 / 70.0826 ha"
+      - link "DPR p. 27":
+        - /url: /evaluate/observations/F-02?src=r_0011
+      - link "DPR p. 46":
+        - /url: /evaluate/observations/F-02?src=r_0013
+    - link "Open the NH-753B review":
+      - /url: /evaluate
+    - text: No sign-in needed
+  - region "Levels":
+    - heading "Levels" [level=2]
+    - text: Demonstration sign-in
+    - list "Review levels, from submission to sanction":
+      - listitem: Submission received
+      - listitem:
+        - region "PIU scrutiny":
+          - heading "PIU scrutiny" [level=3]
+          - paragraph: Sign in as
+          - list:
+            - listitem:
+              - button "Sign in as Project Director, PIU scrutiny": Project Director
+            - listitem:
+              - button "Sign in as PIU Technical Officer, PIU scrutiny": PIU Technical Officer
+      - listitem:
+        - region "RO vetting":
+          - heading "RO vetting" [level=3]
+          - paragraph: Sign in as
+          - list:
+            - listitem:
+              - button "Sign in as Regional Officer, RO vetting": Regional Officer
+            - listitem:
+              - button "Sign in as GM/DGM (RO), RO vetting": GM/DGM (RO)
+            - listitem:
+              - button "Sign in as Joint Advisor (Environment and Plantation), RO vetting": Joint Advisor (Environment and Plantation)
+      - listitem:
+        - region "HQ technical scrutiny":
+          - heading "HQ technical scrutiny" [level=3]
+          - paragraph: Sign in as
+          - list:
+            - listitem:
+              - button "Sign in as Principal DPR Expert, HQ technical scrutiny": Principal DPR Expert
+            - listitem:
+              - button "Sign in as Domain Expert (DPR Cell), HQ technical scrutiny": Domain Expert (DPR Cell)
+            - listitem:
+              - button "Sign in as CGM/GM (DPR Cell), HQ technical scrutiny": CGM/GM (DPR Cell)
+            - listitem:
+              - button "Sign in as CGM(T)/GM(T), Technical Division, HQ technical scrutiny": CGM(T)/GM(T), Technical Division
+            - listitem:
+              - button "Sign in as Peer Review Consultant, HQ technical scrutiny": Peer Review Consultant
+            - listitem:
+              - button "Sign in as Road Safety Consultant, HQ technical scrutiny": Road Safety Consultant
+      - listitem:
+        - region "Appraisal desk":
+          - heading "Appraisal desk" [level=3]
+          - paragraph: Sign in as
+          - list:
+            - listitem:
+              - button "Sign in as Member (Chair, PATSC/IAC), Appraisal desk": Member (Chair, PATSC/IAC)
+            - listitem:
+              - button "Sign in as Member Secretary, Appraisal desk": Member Secretary
+            - listitem:
+              - button "Sign in as CGM (Finance), Appraisal desk": CGM (Finance)
+            - listitem:
+              - button "Sign in as Advisor (Tech), Appraisal desk": Advisor (Tech)
+      - listitem: Sanction (external)
+    - text: Other roles
+    - list "Other roles":
+      - listitem:
+        - button "Sign in as Chairman, NHAI, demonstration": Chairman, NHAI
+      - listitem:
+        - button "Sign in as Administrator, demonstration": Administrator
+- contentinfo:
+  - navigation "Reviewer links and help":
+    - link "Help":
+      - /url: /help
+    - text: ·
+    - link "Privacy":
+      - /url: /help/privacy
+    - text: ·
+    - link "Plain-text guide":
+      - /url: /guide
+    - text: ·
+    - link "Documentation":
+      - /url: /docs
+    - text: ·
+    - link "Source code":
+      - /url: https://repository-url-not-set.invalid/
+    - text: ·
+    - link "Demo video":
+      - /url: https://video-url-not-set.invalid/
+    - text: · Version 2.0.0
+- status

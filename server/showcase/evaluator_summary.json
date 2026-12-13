@@ -1,0 +1,184 @@
+{
+  "schema": "dpr-drishti/evaluator-summary/1",
+  "generated_from": "server/showcase/nh753b.json",
+  "data_build": "2026-12-13",
+  "product": {
+    "name": "DPR Drishti",
+    "version": "2.0.0",
+    "purpose": "Detailed Project Report review for National Highways"
+  },
+  "sample": {
+    "id": "nh753b-dpr-r1",
+    "title": "NH-753B Sagbara-Netrang - Draft DPR R1",
+    "extent": "116+670 to 172+900",
+    "length_km": 56.23,
+    "total_project_cost_cr": 1252.58
+  },
+  "counts": {
+    "observations": 87,
+    "by_grade": {
+      "Critical": 3,
+      "Major": 22,
+      "Minor": 42,
+      "Advisory": 20
+    },
+    "by_category": {
+      "Consistency": 25,
+      "Cross-document": 22,
+      "Technical validation": 13,
+      "Arithmetic": 12,
+      "Compliance": 9,
+      "Completeness": 6
+    },
+    "documents": 15,
+    "structures": 215,
+    "quotes_verified": 345,
+    "checked_no_observation": 37,
+    "not_checked": 24
+  },
+  "levels": [
+    {
+      "n": 1,
+      "name": "PIU scrutiny",
+      "duty": "checks the file and forwards it",
+      "roles": [
+        "Project Director",
+        "PIU Technical Officer"
+      ],
+      "url": "/evaluate?as=pd"
+    },
+    {
+      "n": 2,
+      "name": "RO vetting",
+      "duty": "vets it, then forwards or returns it",
+      "roles": [
+        "Regional Officer",
+        "GM/DGM (RO)",
+        "Joint Advisor (Environment and Plantation)"
+      ],
+      "url": "/evaluate?as=ro"
+    },
+    {
+      "n": 3,
+      "name": "HQ technical scrutiny",
+      "duty": "scrutinises it as experts",
+      "roles": [
+        "Principal DPR Expert",
+        "Domain Expert (DPR Cell)",
+        "CGM/GM (DPR Cell)",
+        "CGM(T)/GM(T), Technical Division",
+        "Peer Review Consultant",
+        "Road Safety Consultant"
+      ],
+      "url": "/evaluate?as=hq"
+    },
+    {
+      "n": 4,
+      "name": "Appraisal desk",
+      "duty": "appraises it and records the recommendation",
+      "roles": [
+        "Member (Chair, PATSC/IAC)",
+        "Member Secretary",
+        "CGM (Finance)",
+        "Advisor (Tech)"
+      ],
+      "url": "/evaluate?as=appraisal"
+    },
+    {
+      "n": 5,
+      "name": "Sanction (external outcome)",
+      "duty": "is decided outside Drishti and recorded as an outcome",
+      "roles": [],
+      "url": null
+    }
+  ],
+  "guided_route_steps": 11,
+  "critical_observations": [
+    {
+      "id": "F-01",
+      "title": "Forest area to be diverted is stated four ways: 60.03, 62.95, 80.65 and 106.44 ha; the Rs 35.13 Cr forest cost is priced on the largest",
+      "in_doubt": "Rs 8.5-15.3 Cr in doubt = 1.1-1.9 x PM",
+      "sources": [
+        {
+          "document": "DPR",
+          "page": 40,
+          "label": "DPR p. 40",
+          "url": "/evaluate/observations/F-01?src=r_0001"
+        },
+        {
+          "document": "DPR",
+          "page": 43,
+          "label": "DPR p. 43",
+          "url": "/evaluate/observations/F-01?src=r_0002"
+        }
+      ],
+      "url": "/evaluate/observations/F-01"
+    },
+    {
+      "id": "F-02",
+      "title": "Land requirement does not reconcile: total 259.91 ha (main report) vs 291.96 ha (PPT); additional land 163.42 vs 137.26 ha; private land 68.222 / 70.0778 / 70.0826 ha",
+      "in_doubt": "26.16 ha (163.42-137.26) at about Rs 0.33-0.77 Cr/ha",
+      "sources": [
+        {
+          "document": "DPR",
+          "page": 27,
+          "label": "DPR p. 27",
+          "url": "/evaluate/observations/F-02?src=r_0011"
+        },
+        {
+          "document": "DPR",
+          "page": 46,
+          "label": "DPR p. 46",
+          "url": "/evaluate/observations/F-02?src=r_0013"
+        }
+      ],
+      "url": "/evaluate/observations/F-02"
+    },
+    {
+      "id": "F-05",
+      "title": "Bituminous concrete 40 mm in the pavement report, main report, TCS drawings and estimate, against the 50 mm minimum in Schedule B (about Rs 9.9 Cr in doubt)",
+      "in_doubt": "Rs 9.87 Cr = 1.25 x PM",
+      "sources": [
+        {
+          "document": "Pavement",
+          "page": 88,
+          "label": "Pavement p. 88",
+          "url": "/evaluate/observations/F-05?src=r_0019"
+        },
+        {
+          "document": "Sch B",
+          "page": 25,
+          "label": "Sch B p. 25",
+          "url": "/evaluate/observations/F-05?src=r_0020"
+        }
+      ],
+      "url": "/evaluate/observations/F-05"
+    }
+  ],
+  "example_observation": {
+    "id": "F-02"
+  },
+  "deep_links": {
+    "entry": "/evaluate",
+    "overview": "/evaluate/overview",
+    "observation_example": "/evaluate/observations/F-02",
+    "corridor_example": "/evaluate/corridor?ch=119700",
+    "register": "/evaluate/register",
+    "history": "/evaluate/history",
+    "decision": "/evaluate/decision",
+    "text_guide": "/guide",
+    "llms_txt": "/llms.txt"
+  },
+  "how_to_verify": [
+    "Open an observation.",
+    "Select a reference that reads \"Document, page N\".",
+    "Compare the highlighted quote on that page with the observation."
+  ],
+  "limits": [
+    "24 checks were not run; the list is in Help, Known limits.",
+    "Grades are indicative; the officer decides.",
+    "Sign-in is a demonstration; it checks no password.",
+    "The NH-753B analysis is analyst-verified and saved; AI is used live only for uploaded files.",
+    "Sanction is not decided in Drishti; it is recorded as an external outcome."
+  ]
+}

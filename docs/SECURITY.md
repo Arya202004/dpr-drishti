@@ -40,6 +40,7 @@ or an independent security assessment.
 - `GET /api/health`
 - `GET /api/officers`
 - `POST /api/login`
+- `POST /api/v2/enter` (the same sign-in as the evaluator, with the first screens in the answer; same rate limit as `/api/login`)
 - `POST /api/logout`
 - `GET /api/v2/roles`
 - `GET /api/v2/evaluator/summary`

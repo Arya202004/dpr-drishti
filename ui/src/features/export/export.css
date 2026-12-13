@@ -1,0 +1,15 @@
+/*
+ * @module   features/export/export
+ * @layer    ui
+ * @stability stable
+ *
+ * Print / export menu (exm) and the hidden print frame. The menu opens under its button, on click only.
+ */
+.exm { position: relative; display: inline-block; }
+.exm__btn { font-size: var(--fs-13); color: var(--ink-2); display: inline-flex; align-items: center; gap: 4px; }
+.exm__menu { position: absolute; right: 0; top: 100%; z-index: 50; min-width: 280px; padding: var(--s-2) 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-float); animation: fade-in var(--t-fast) var(--ease); }
+.exm__h { padding: var(--s-1) var(--s-3); font-size: var(--fs-12); font-weight: var(--w-strong); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.exm__item { all: unset; display: block; box-sizing: border-box; width: 100%; padding: 6px var(--s-3); font-size: var(--fs-14); cursor: pointer; }
+.exm__item:hover, .exm__item:focus-visible { background: var(--accent-tint); }
+.print-frame { position: fixed; width: 0; height: 0; border: 0; right: 0; bottom: 0; }
+.expiry { margin: var(--s-2) var(--page-pad) 0; justify-content: space-between; align-items: center; }

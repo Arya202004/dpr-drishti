@@ -21,11 +21,15 @@
  */
 import { useSyncExternalStore } from "react";
 
+/** Motion durations in ms (OWNER_DECISIONS animation rule: 120-240 ms). */
 export const DUR = { fast: 120, base: 180, slow: 240 };
+/** The one easing curve (standard easing). */
 export const EASE = "cubic-bezier(.2, 0, .38, .9)";
 
 const mq = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+/** True when the user asked for reduced motion (read at call time). */
 export const reducedMotion = () => Boolean(mq && mq.matches);
+/** The reduced-motion preference as React state (re-renders when it changes). */
 export const useReducedMotion = () =>
   useSyncExternalStore(cb => (mq ? (mq.addEventListener("change", cb), () => mq.removeEventListener("change", cb)) : () => {}), reducedMotion);
 

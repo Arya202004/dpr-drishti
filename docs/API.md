@@ -257,6 +257,9 @@ One `before_request` layer (`server/middleware.py`) runs in a fixed order: **req
 
 - **Deny by default.** Every route must be declared in the policy table (`middleware.POLICY`). A route that exists but is not declared answers
   `403 {code:"route_not_declared"}`; a path that does not exist answers `404 {code:"not_found"}`. A test fails when a new route has no policy.
+- **Public allow-list** (the only routes without sign-in): `GET /api/health`, `POST /api/login`, `POST /api/logout`, `GET /api/officers`, `GET /api/v2/roles`,
+  and the static interface files. Everything else answers `401 auth_required` without a token (`tests/test_middleware.py` generates this check from `app.url_map`).
+  `POST /api/page` and `POST /api/page/view` (page images) keep their paths: they are signed in, widths snap to 600/900/1200/1800, renders are cached and limited to 240 a minute per token.
 - **Policy kinds**: `public` (no sign-in), `signed_in`, `action:<name>` (the role must hold that action in the matrix; the finer level and
   scope checks stay in `server/reviews.py`), `evaluator`, `admin`.
 - **Request id**: every response carries `X-Request-Id` (a client-sent `X-Request-Id` of 8-64 safe characters is kept, else one is minted).
@@ -282,7 +285,8 @@ Query (all optional): `view` = `inbox` (default) | `sent` | `closed` | `all`; `t
     "id": "pd", "copy_id": "B2.1", "title": "Reviews",
     "question": "Which submission must I accept or return, and by which date?",
     "who": "Scrutinises deliverables, certifies the 5% test check, forwards the file to the Regional Office (RFP 2017, page 125).",
-    "primary_action": {"id": "record_receipt", "label": "Record receipt of a submission", "path": "/reviews/new"}
+    "primary_action": {"id": "record_receipt", "label": "Record receipt of a submission", "path": "/reviews/new"},
+    "who_basis": "RFP 2017, page 125", "note_id": null, "domains": null
   },
   "counts": {"inbox": 3, "sent": 2, "closed": 14, "all": 19},
   "filters": {"stages": ["DPR"], "nhs": ["NH-753B"]},
@@ -310,7 +314,8 @@ Query (all optional): `view` = `inbox` (default) | `sent` | `closed` | `all`; `t
 - `insights[]`: a labelled, sourced, computed statement; an insight is returned only when its list is non-empty, so there are no zero-count decoration statements.
   `source.status` is `computed` (counted from this review's record), `verified` (the rule is a verified circular clause, `basis` names it) or `interpreted`
   (Drishti's reading, e.g. the cost-band authority of PC 18.21/2017 and the volume-to-expert map; shown labelled "Interpreted by Drishti").
-- `empty` is `{id: "EMP-01"|"EMP-02"|"EMP-03"|"EMP-04"|"INB-CHR-02", title_id}` when the table is empty, else null.
+- `desk.who_basis` is the circular and page behind `desk.who`; `desk.note_id` is `INB-MEM-06` for committee members who are not the chair (else null); `desk.domains` lists `[{id, label}]` for the DPR Cell domain expert only.
+- `empty` is `{id: "EMP-01"|"EMP-02"|"EMP-03"|"EMP-04"|"INB-CHR-02"}` when the table is empty, else null.
 - `evaluator` (evaluator mode only) = `{act_as, sample_id, level, flow: [{level, label, state: "done"|"current"|"next"}]}`.
 - Derived insights are cached per review version and role; the response has a weak ETag per role (`304` on repeat), `Vary: Accept-Encoding, Authorization`.
 - Roles: 400 `bad_request` for an unknown `view`/`tile`/`domain`; 401 `auth_required`.
@@ -340,7 +345,7 @@ Progress response:
 
 `review_id` is set when `state` is `done`; the review is then in the Project Director's Inbox. The review is in the v2 shape of `GET /api/v2/reviews/<id>`:
 observations are separated from `not_checked` rows, every grade carries `grade.basis` = `"Rule-based check"`, `grade.provisional_basis: true` ("Provisional" appears only in Why-this-grade, Help and the print footer, Q-08),
-and, where the project's civil cost is found in the DPR, `grade.materiality` = 1 percent of civil cost in Rs crore with the delta tier (`server/grading.py`, SEVERITY_FRAMEWORK 2.3). Gemini is used only for these uploaded documents,
+and, where the project's civil cost is found in the DPR, `grade.materiality` is a sentence giving 1 percent of civil cost, with `grade.materiality_cr` (number, Rs crore) and `grade.delta_tier` (`Trivial|Small|Material|Gross`, when an amount in doubt is known) (`server/grading.py`, SEVERITY_FRAMEWORK 2.3). Gemini is used only for these uploaded documents,
 inside the caller's daily allowance (`AI_CALLS_PER_TOKEN_DAY`, `AI_CALLS_PER_RUN`); the showcase is never sent to the model.
 
 ### Print and export (read only; the interface records the event with `POST /api/v2/reviews/<rid>/exports`)
@@ -364,5 +369,5 @@ Needs the `export` permission. Binary responses have `Cache-Control: private, no
 | GET | `/api/v2/help` | `{topics[{id, copy_id}], ai{state}, version, materiality{pct, civil_cost_cr, materiality_cr, source}, grades[{grade, definition, example{review_id, observation_id}|null}], limits[{id}]}` (words stay in the copy deck; this carries ids and computed values). |
 | GET | `/api/v2/help/<topic>` | One topic's ids and values; 404 `not_found`. |
 | GET | `/api/v2/admin/roles` | Administrator only. `{roles[], matrix[], read_only: true}`. |
-| GET | `/api/v2/admin/status` | Administrator only. `{ai{...}, jobs{...}, reviews_kept, last_check, record_check{reviews, checked_at, altered[{review_id, broken_at}]}}` (ADM-07, ADM-08). |
+| GET | `/api/v2/admin/status` | Administrator only. `{ai{...}, jobs{...}, reviews_kept, store{...}, record_check{reviews, checked_at_utc, checked_at, altered[{review_id, broken_at}]}}` (ADM-07, ADM-08). |
 | GET | `/api/v2/admin/trail/export?fmt=jsonl\|csv&scope=access\|reviews` | Administrator only. The access log (default) or every review's record; the export itself is logged. |

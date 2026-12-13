@@ -11,3 +11,9 @@ testdata/
 *.map
 vendor/edocr2/
 models/
+# NHAI source documents are never committed; they are read from DRISHTI_DATASET_DIR (docs/OPERATIONS.md)
+data/nh753b/*.pdf
+data/nh753b/*.xlsx
+data/nh753b/*.pptx
+data/nh753b/*.kmz
+NH753B Sagbara Netrang*/

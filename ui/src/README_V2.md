@@ -18,6 +18,7 @@ designer's mockups in `redesign/mockups/` and the single token file `styles/toke
 | `app/i18n.js` | `t(id, vars)` by COPY_DECK row id, `useLang()`, `setLang()`, `register(table)` |
 | `app/format.js` | officer formats (Indian grouping, Rs crore/lakh, chainage, IST dates, plurals) |
 | `app/motion.js` | `DUR`, `EASE`, `flyTo`, `reorder`, `pulse`, `useReducedMotion` |
+| `app/pageImage.js` | `pageUrl({rid, docId, page, width, hl})` cached page images (GET .../pages/<doc>/<n>, ETag), `prefetchPage` |
 | `app/components/` | Button, Link, Badge, GradeTag, StatusTag, AgreementTag, Alert, EmptyState, Skeleton, SummaryList, Breadcrumb, Tabs, Table, Modal, Drawer, ToastProvider/useToast, SourceRef/SourceRefs/SourceView/NotSourced/useSource, Icon |
 | `pages/` | SignIn, Reviews (inbox), Review (frame), Static (Standards, Help, Administration) |
 | `features/` | **stubs** for the next two agents (section 3) |
@@ -46,6 +47,11 @@ Every feature module has `export default function X({ review, route, me, reload 
 * `route` - `{name, params:{rid, tab, item, page}, query}`;
 * `me` - `GET /api/v2/me` (`role.actions` lists what the caller may do; `evaluator`, `act_as`);
 * `reload()` - refetch the bundle after an action (the server is the source of truth).
+* `review.lens` - the caller's role lens (server/lens.py): `mode` decide|propose|remark|read, default list `filter`,
+  Overview lead block `first` tasks|brief|facts, `next_level`, and `insights` (computed sentences with observation ids).
+  Screens adapt to it and to `review.permissions.actions`; they never test role names.
+* A screen with its own source pane registers it with `useSource().setInlinePane(handler)`; SourceRef clicks then go
+  to that pane instead of the drawer (the Observation detail does this).
 
 ### Agent A - review workspace
 

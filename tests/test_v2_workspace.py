@@ -109,9 +109,12 @@ def test_page_route_ignores_refs_from_other_pages(client):
 # ------------------------------------------------------------------ JSON: ETag, 304, gzip
 def test_bundle_is_conditional_and_compressed(client):
     h, rid = evaluator(client)
-    r = client.get(f"/api/v2/reviews/{rid}", headers=h)
-    assert r.status_code == 200 and r.headers.get("ETag") and r.headers["Cache-Control"] == "private, no-cache"
-    again = client.get(f"/api/v2/reviews/{rid}", headers={**h, "If-None-Match": r.headers["ETag"]})
+    for _attempt in range(2):  # the bundle states the record-check time to the minute; a minute boundary changes the ETag
+        r = client.get(f"/api/v2/reviews/{rid}", headers=h)
+        assert r.status_code == 200 and r.headers.get("ETag") and r.headers["Cache-Control"] == "private, no-cache"
+        again = client.get(f"/api/v2/reviews/{rid}", headers={**h, "If-None-Match": r.headers["ETag"]})
+        if again.status_code == 304:
+            break
     assert again.status_code == 304
     z = client.get(f"/api/v2/reviews/{rid}", headers={**h, "Accept-Encoding": "gzip"})
     assert z.headers["Content-Encoding"] == "gzip"

@@ -9,7 +9,7 @@
  * box. Spreadsheet, slide and KMZ sources use the shared viewer (app/components SourceView).
  *
  *   <SourcePane review refs index onIndex onClose onShown />   right-hand pane (desktop)
- *   <SourceCrop review ref_ />                                 a crop of the page around the quote (mobile, 13)
+ *   <SourceCrop review ref_ onShown />                         a crop of the page around the quote (mobile, 13)
  *
  * Data in: SourceRefs of one observation; page images from app/pageImage (cached per doc/page, ETag on the server).
  * Side effects: `onShown(ref)` once the page or view of a ref is on screen (the OBD-24 "source opened" gate);
@@ -113,7 +113,7 @@ export function SourcePane({ review, refs, index, onIndex, onClose, onShown }) {
         {full ? <Link to={full}>{t("SRC-09s")}</Link> : null}
       </div>
       {ref.kind === "pdf" ? (
-        <div className="sp__paper" ref={paper} tabIndex={0} aria-label={`Page ${ref.page} of ${ref.doc_title}`}>
+        <div className="sp__paper" ref={paper} tabIndex={0} role="region" aria-label={`Page ${ref.page} of ${ref.doc_title}`}>
           {error ? (
             <div className="alert alert-warning" role="status" style={{ margin: 12 }}>{t("ERR-06", { n: ref.page, doc: ref.doc_label, reason: error })}</div>
           ) : (
@@ -142,9 +142,9 @@ export function SourcePane({ review, refs, index, onIndex, onClose, onShown }) {
 
 /**
  * Crop of the page around the quote (mobile detail, mockup 13): a fixed-height window on the page image.
- * @param {{review: object, ref_: object}} props
+ * @param {{review: object, ref_: object, onShown?: (ref: object) => void}} props  `onShown` when the crop is on screen
  */
-export function SourceCrop({ review, ref_: ref }) {
+export function SourceCrop({ review, ref_: ref, onShown }) {
   const pdf = ref && ref.kind === "pdf" && ref.bbox && ref.page_size;
   const { url } = usePage(review, pdf ? ref : null, 800);
   if (!pdf) return null;
@@ -153,7 +153,8 @@ export function SourceCrop({ review, ref_: ref }) {
     <div className="sp__crop">
       <div className="sp__crop-h"><span>{ref.label}</span><Link to={`/reviews/${review.id}/documents/${ref.doc_id}/p/${ref.page}?hl=${ref.ref_id}`}>{t("SRC-09s")}</Link></div>
       <div className="sp__crop-win">
-        {url ? <img src={url} alt={`Part of page ${ref.page} of ${ref.doc_title} around the quoted text.`} style={{ transform: `translateY(calc(-${(frac * 100).toFixed(2)}% + 50px))` }} /> : <Skeleton h={160} />}
+        {url ? <img src={url} alt={`Part of page ${ref.page} of ${ref.doc_title} around the quoted text.`} style={{ transform: `translateY(calc(-${(frac * 100).toFixed(2)}% + 50px))` }}
+          onLoad={e => { if (onShown && e.currentTarget.offsetParent) onShown(ref); }} /> : <Skeleton h={160} />}
       </div>
       <p className="sp__foot" style={{ padding: "8px 0 0" }}><span className={ref.quote_verified === false ? "sp__warn" : "sp__ok"}>{ref.quote_verified === false ? t("SRC-06n") : t("SRC-06v")}</span></p>
     </div>

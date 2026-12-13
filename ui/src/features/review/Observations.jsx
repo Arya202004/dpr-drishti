@@ -159,7 +159,7 @@ function ObservationList({ review, list, filter, route, reload, lens }) {
                 <td className="rv-meta">{o.chainage != null ? `${Math.floor(o.chainage / 1000)}+${String(Math.round(o.chainage % 1000)).padStart(3, "0")}` : ""}</td>
                 <td>
                   {o.refs.length ? (
-                    <><button type="button" className="source-ref" aria-label={o.refs[0].aria || o.refs[0].label} title={o.refs[0].doc_title} onClick={() => openSource(o.refs, 0)}>{shortRef(o.refs[0].label)}</button>
+                    <><button type="button" className="source-ref" aria-label={`${shortRef(o.refs[0].label)}: ${o.refs[0].aria || o.refs[0].label}`} title={o.refs[0].doc_title} onClick={() => openSource(o.refs, 0)}>{shortRef(o.refs[0].label)}</button>
                       {o.refs.length > 1 ? <span className="rv-meta"> +{o.refs.length - 1}</span> : null}</>
                   ) : <span className="rv-meta">-</span>}
                 </td>

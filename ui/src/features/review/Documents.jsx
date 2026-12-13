@@ -182,7 +182,7 @@ function PdfPage({ review, doc, page, hl, refs, zoom }) {
   const pct = (v, n) => `${(100 * v) / n}%`;
   return (
     <>
-      <div className="dv__paper" ref={box} tabIndex={0} aria-label={`Page ${page} of ${doc.name}`}>
+      <div className="dv__paper" ref={box} tabIndex={0} role="region" aria-label={`Page ${page} of ${doc.name}`}>
         {state.error ? <div className="alert alert-warning" role="status" style={{ margin: 12 }}>{t("ERR-06", { n: page, doc: doc.label, reason: state.error })}</div> : (
           <div className="sp__page" style={{ "--zoom": ZOOMS[zoom], aspectRatio: ratio ? `${ratio[0]} / ${ratio[1]}` : undefined }}>
             {state.url ? <img src={state.url} alt={`Page ${page} of ${doc.name}. Cited text is boxed.`} onLoad={scroll} /> : <Skeleton h={ratio ? "100%" : 900} />}

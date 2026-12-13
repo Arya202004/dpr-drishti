@@ -213,7 +213,7 @@ record and is never written onto an observation. Every mutating route checks the
 | GET | `/api/v2/me` | caller, role, level, evaluator state, own sample id |
 | POST | `/api/v2/act-as` | evaluator only: `{role}` -> new token acting as that role |
 | GET | `/api/v2/reviews?view=inbox\|sent\|closed\|all` | inbox table, counts per view, filter tiles |
-| GET | `/api/v2/reviews/<rid>` | header, position, counts, permissions, record check, facts, documents, observations |
+| GET | `/api/v2/reviews/<rid>` | header, position, counts, permissions, record check, facts, documents, observations, `lens` (the caller's role lens, `server/lens.py`: `mode`, `filter`, `first`, `next_level`, `referred_ids`, `dismissed_earlier_ids`, `countersign_ids`, `insights`) |
 | GET | `/api/v2/reviews/<rid>/observations[/<oid>]` | list; one observation with its history |
 | POST | `/api/v2/reviews/<rid>/observations` | raise an observation `OF-n` (document, page, quote required) |
 | POST | `/api/v2/reviews/<rid>/observations/<oid>/decision` | `{action: accept\|dismiss\|refer\|clear, reason_code, reason_text}`; dismiss needs DIS code + text |
@@ -233,9 +233,12 @@ record and is never written onto an observation. Every mutating route checks the
 | GET | `/api/v2/reviews/<rid>/register` | structures (per-source refs, agreement), printed counts, signs, crosswalk |
 | GET | `/api/v2/reviews/<rid>/alignment` | corridor GeoJSON |
 | GET | `/api/v2/reviews/<rid>/refs/<ref_id>` | one SourceRef |
+| GET | `/api/v2/reviews/<rid>/pages/<doc_id>/<n>?w=&hl=` | page image (PNG) of a review document; `hl` = comma list of ref ids to box (first solid). Strong ETag (`304` on repeat), `Cache-Control: private, max-age=86400`, server-side LRU of renders (`server/pagecache.py`); 404 for a document outside the review |
 | POST | `/api/v2/sample`, `/api/v2/sample/reset` | evaluator: own copy of the sample; reset archives it (logged) and makes a new one |
 | POST | `/api/page` | `{docid, page, width, boxes}` -> PNG; also serves sample documents from `DRISHTI_DATASET_DIR` |
 | POST | `/api/page/view` | sample documents: `{docid, sheet, range}` cells, `{docid, slide}` slide text, `{docid, chainage}` KMZ points |
+
+JSON responses of `/api/v2` carry an ETag (`If-None-Match` -> `304`, `Cache-Control: private, no-cache`) and are gzip-compressed when the client sends `Accept-Encoding: gzip`.
 
 Legacy changes: `DELETE /api/runs/<id>` now **archives** (owner only, before any forward; logged). Dismissal on
 `PATCH /api/runs/<id>/findings/<fid>` and `/findings/bulk` needs `reason_code` (DIS-01..06) and a note for every grade.

@@ -268,6 +268,7 @@
 /* ------------------------------------------------------------------ Decision page (dp) */
 .dp { display: grid; grid-template-columns: minmax(0, 760px) minmax(0, 1fr); min-height: calc(100vh - var(--rv-top, 100px)); }
 .dp__left { padding: var(--s-5) var(--s-5) var(--s-6); }
+.dp__right .rv-meta, .dv__main .rv-meta { color: var(--ink-2); } /* t3 is never placed on the source surround */
 .dp__right { background: var(--rv-source); border-left: 1px solid var(--line); padding: var(--s-5) var(--s-4) var(--s-6); }
 .dp__head { font-size: var(--fs-24); margin: 4px 0 2px; }
 .dp__sub { font-size: var(--fs-14); color: var(--ink-2); margin-bottom: var(--s-4); }

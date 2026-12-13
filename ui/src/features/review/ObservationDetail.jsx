@@ -203,8 +203,8 @@ export default function ObservationDetail({ review, list, filter, obs, route, re
           <strong>{obs.id}</strong><span className="rv-sep">·</span><GradeMark grade={obs.grade.display} /><span className="rv-sep">·</span><span>{obs.category}</span>
           <span className="od__step">
             {pos >= 0 ? <em>{t("OBD-03", { i: pos + 1, n: list.length })}</em> : null}
-            <button type="button" onClick={() => go(prev)} disabled={!prev} aria-label={t("OBD-28p")}>‹ K</button>
-            <button type="button" onClick={() => go(next)} disabled={!next} aria-label={t("OBD-28n")}>J ›</button>
+            <span aria-hidden="true">‹</span><button type="button" onClick={() => go(prev)} disabled={!prev} aria-label={t("OBD-28p")}>K</button>
+            <button type="button" onClick={() => go(next)} disabled={!next} aria-label={t("OBD-28n")}>J</button><span aria-hidden="true">›</span>
           </span>
         </div>
         <h2 id="od-title" className="od__title">{obs.title.split(": ")[0]}</h2>
@@ -232,13 +232,13 @@ export default function ObservationDetail({ review, list, filter, obs, route, re
               {r.quote_as_cited ? <span className="od__lv-l" title={r.quote || ""}>{r.quote_as_cited}</span> : null}
               <span className={r.quote_as_cited ? "od__lv-v" : "od__lv-v od__lv-v--wide"} title={r.quote_as_cited ? undefined : r.quote || ""}><Evidence value={r.value || r.quote || ""} /></span>
               <span className="od__lv-s">
-                <button type="button" className="source-ref" aria-label={r.aria || r.label} title={r.doc_title} onClick={() => setIndex(i)}>{shortRef(r.label)}</button>
+                <button type="button" className="source-ref" aria-label={`${shortRef(r.label)}: ${r.aria || r.label}`} title={r.doc_title} onClick={() => setIndex(i)}>{shortRef(r.label)}</button>
               </span>
             </div>
           ))}
         </section>
 
-        <SourceCrop review={review} ref_={obs.refs.find(r => r.kind === "pdf" && r.bbox)} />
+        <SourceCrop review={review} ref_={obs.refs.find(r => r.kind === "pdf" && r.bbox)} onShown={onShown} />
 
         <Disclosure head={t("OBD-11", { grade: obs.grade.display })} first={firstSentence(obs.grade.why)}>
           <dl>

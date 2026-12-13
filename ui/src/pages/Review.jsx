@@ -59,8 +59,8 @@ export default function Review({ route, me }) {
 
   useEffect(() => { if (!tab && review) navigate(`/reviews/${rid}/${defaultTab(review)}${window.location.search}`, { replace: true }); }, [rid, tab, review]);
   useEffect(() => {
-    if (review) document.title = `${tab === "decision" ? t("DEC-00") : t(TAB_IDS[tab] || "TAB-01")} - ${review.short_title}`;
-  }, [review, tab]);
+    if (review) document.title = `${tab === "decision" ? t("DEC-00") : tab === "observations" && route.params.item ? t("TAB-02i", { id: route.params.item }) : t(TAB_IDS[tab] || "TAB-01")} - ${review.short_title}`;
+  }, [review, tab, route.params.item]);
   useLayoutEffect(() => {
     const el = head.current;
     if (!el) return undefined;

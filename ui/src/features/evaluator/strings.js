@@ -9,9 +9,8 @@
 import { register } from "../../app/i18n";
 
 register({
-  "EVB-20": { en: "Guided route", hi: "निर्देशित मार्ग" },
-  "EVB-21": { en: "Step {n} of {total}", hi: "{total} में से चरण {n}" },
-  "EVB-21s": { en: "{n} / {total}", hi: "{n} / {total}" },
+  "EVB-20": { en: "Guided route \u00b7 step {n} of {total}", hi: "निर्देशित मार्ग \u00b7 {total} में से चरण {n}" },
+  "EVB-20b": { en: "Guided route", hi: "निर्देशित मार्ग" },
   "EVB-22": { en: "Previous step", hi: "पिछला चरण" },
   "EVB-23": { en: "Next step", hi: "अगला चरण" },
   "EVB-24": { en: "Exit", hi: "बाहर निकलें" },

@@ -4,7 +4,7 @@
 @layer    ui
 @stability stable
 
-Sign-in -> inbox -> open the NH-753B review -> click a SourceRef -> page image with the quote boxed -> Back closes the
+Entry -> "Open the NH-753B review" (Overview) -> Observations -> click a SourceRef -> page image with the quote boxed -> Back closes the
 pane -> a spreadsheet fact on the Overview ("Project facts") opens the cell view. Needs a running server with ui/dist built and the dataset folder:
 
     python tests/smoke_v2_chrome.py <screenshot dir> [base url, default http://localhost:8099]
@@ -22,16 +22,14 @@ with sync_playwright() as p:
     pg.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
     pg.on("pageerror", lambda e: errors.append(str(e)))
     pg.goto(BASE + "/")
-    pg.get_by_role("heading", name="Sign in").wait_for()
+    pg.get_by_role("heading", name="DPR Drishti", level=1).wait_for()
     pg.screenshot(path=OUT + "/01_signin.png")
-    # officer form validation (ERR-01/02), then evaluator route to the sample
-    pg.get_by_role("button", name=re.compile(r"^Sign in as Project Director")).click()  # a role row without a name
-    pg.get_by_text("Enter your name. It is recorded with every decision.").wait_for()
-    pg.get_by_role("button", name="Explore as evaluator").click()
-    pg.wait_for_url("**/reviews")
-    pg.get_by_role("cell", name="NH-753B Sagbara-Netrang - Draft DPR R1").first.wait_for()
-    pg.screenshot(path=OUT + "/02_inbox.png")
-    pg.get_by_role("link", name="NH-753B Sagbara-Netrang - Draft DPR R1").first.click()
+    # the entry's one primary action opens the evaluator's own copy of the sample on its Overview (no name, no inbox)
+    pg.get_by_role("link", name="Open the NH-753B review").click()
+    pg.wait_for_url("**/overview")
+    pg.get_by_role("link", name="F-01", exact=True).first.wait_for()
+    pg.screenshot(path=OUT + "/02_overview.png")
+    pg.get_by_role("link", name=re.compile(r"^Observations")).click()
     pg.wait_for_url("**/observations")
     pg.get_by_role("heading", name="NH-753B Sagbara-Netrang - Draft DPR R1").wait_for()  # short title; full in the tooltip
     pg.screenshot(path=OUT + "/03_review.png")

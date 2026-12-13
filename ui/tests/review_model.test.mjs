@@ -8,7 +8,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  evidenceParts, filterLabel, filterObservations, filterQuery, firstSentence, gradeStatusTable, historyRows,
+  distinctRefs, evidenceParts, filterLabel, filterObservations, filterQuery, firstSentence, gradeStatusTable, historyRows,
   noteTemplate, readFilter, refsByPage, revisionFromName, sortObservations, statusKeys,
 } from "../src/features/review/model.js";
 
@@ -97,4 +97,14 @@ test("noteTemplate fills counts from the bundle", () => {
   assert.match(text, /accepted 1 \(Critical 1, Major 0\)/);
   assert.match(text, /\(a\) F-01 \(Critical\): F-01 title \(DPR - page 3\)\./);
   assert.match(text, /Purpose: Forwarded for necessary action/);
+});
+
+test("an Overview row shows the first two references to different pages", () => {
+  const refs = [
+    { doc_label: "DPR", page: 27, label: "DPR - page 27" }, { doc_label: "DPR", page: 27, label: "DPR - page 27" },
+    { doc_label: "DPR", page: 46, label: "DPR - page 46" }, { doc_label: "PPT", page: null, label: "PPT - slide 12" },
+  ];
+  assert.deepEqual(distinctRefs(refs).map(r => r.label), ["DPR - page 27", "DPR - page 46"]);
+  assert.deepEqual(distinctRefs(refs, 3).map(r => r.label), ["DPR - page 27", "DPR - page 46", "PPT - slide 12"]);
+  assert.deepEqual(distinctRefs(null), []);
 });

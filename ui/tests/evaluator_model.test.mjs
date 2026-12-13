@@ -7,7 +7,7 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { moveGuide, readGuide, roleForLevel, startGuide, stepTarget, stepperItems, writeGuide } from "../src/features/evaluator/model.js";
+import { levelName, moveGuide, readGuide, roleForLevel, startGuide, stepTarget, stepperItems, writeGuide } from "../src/features/evaluator/model.js";
 
 test("stepper marks the level being viewed apart from the level the file is at", () => {
   const flow = [{ level: 1, label: "PIU scrutiny", state: "done" }, { level: 2, label: "RO vetting", state: "current" }, { level: 3, label: "HQ", state: "next" }];
@@ -39,4 +39,11 @@ test("guide state survives storage, garbage reads as off, and steps stay inside 
   assert.equal(moveGuide({ on: true, i: 2 }, 1, 6).i, 3);
   assert.deepEqual(startGuide({ current_step: 3 }), { on: true, i: 3 });
   assert.deepEqual(startGuide(null), { on: true, i: 1 });
+});
+
+test("the stepper names a level without its number prefix (the marker shows the number)", () => {
+  assert.equal(levelName("Level 2 - RO vetting"), "RO vetting");
+  assert.equal(levelName("Level 4 - Appraisal desk"), "Appraisal desk");
+  assert.equal(levelName("Appraisal desk"), "Appraisal desk");
+  assert.equal(levelName(undefined), "");
 });

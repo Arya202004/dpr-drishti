@@ -97,12 +97,13 @@ with sync_playwright() as p:
     for title, _ in LEVELS:
         ctx, pg = new()
         pg.goto(BASE + "/")
-        pg.get_by_role("heading", name="Sign in").wait_for()
-        pg.get_by_role("button", name=sign_in_as(title)).click()
-        pg.get_by_text("Enter your name. It is recorded with every decision.").wait_for()
-        pg.get_by_label("Name").fill("K. Patel")
+        pg.get_by_role("heading", name="DPR Drishti", level=1).wait_for()
+        pg.get_by_role("button", name=sign_in_as(title)).click()  # no name asked: the role's own copy of the sample opens on its Overview
+        pg.wait_for_url("**/overview")
+        pg.get_by_role("link", name="F-01", exact=True).first.wait_for(timeout=15000)
+        check(pg.url.endswith("/overview"), f"{title}: the first click lands on a populated Overview")
         with pg.expect_response(lambda r: "/api/v2/me/desk" in r.url and r.status == 200) as r:
-            pg.get_by_role("button", name=sign_in_as(title)).click()
+            pg.get_by_role("link", name=re.compile(r"^Reviews")).first.click()
         desks[title] = r.value.json()
         pg.get_by_role("heading", name="Reviews", exact=True).wait_for()
         pg.wait_for_timeout(500)
@@ -121,27 +122,28 @@ with sync_playwright() as p:
     # 2. evaluator: stepper, guided route, keyboard map
     ctx, pg = new()
     pg.goto(BASE + "/")
-    pg.get_by_role("button", name="Explore as evaluator").click()
-    pg.wait_for_url("**/reviews")
-    pg.get_by_role("link", name="NH-753B Sagbara-Netrang - Draft DPR R1").first.click()
-    pg.wait_for_url("**/reviews/*/*")
+    pg.get_by_role("link", name="Open the NH-753B review").click()
+    pg.wait_for_url("**/overview")
     here = pg.url.split("/reviews/")[1].split("/")[0]
     tab_before = pg.url
     pg.get_by_role("button", name="RO vetting: view as Regional Officer").click()
     pg.wait_for_function("() => document.querySelector('.evb__select') && document.querySelector('.evb__select').value === 'ro-ro'")
     check(pg.url.split("?")[0].endswith(tab_before.split("?")[0].split("/reviews/")[1].split("/", 1)[1]) or here in pg.url, "stepper switches the role and keeps the review open")
-    pg.get_by_role("switch", name="Guided route").click()
-    pg.wait_for_function("() => document.querySelector('.evb__count')")
-    total = int(pg.locator(".evb__count").inner_text().split("/")[1])
-    n = 1
+    route = pg.locator(".evb__route")
+    m = re.fullmatch(r"Guided route \u00b7 step (\d+) of (\d+)", route.inner_text().strip())
+    check(bool(m) and int(m.group(2)) == 11, f"the guided-route label counts steps from the route data: {route.inner_text()!r}")
+    total = int(m.group(2))
+    route.click()
+    pg.wait_for_function("() => document.querySelector('.evb__route').getAttribute('aria-pressed') === 'true'")
+    n = int(re.search(r"step (\d+)", route.inner_text()).group(1))
     while n < total:
         pg.get_by_role("button", name="Next step").click()
         n += 1
-        pg.wait_for_function("(n) => document.querySelector('.evb__count').innerText.trim().startsWith(n + ' /')", arg=n)
+        pg.wait_for_function("(n) => document.querySelector('.evb__route').innerText.includes('step ' + n + ' of')", arg=n)
         pg.wait_for_timeout(300)
-    check(n == total and pg.get_by_role("button", name="Next step").is_disabled(), f"guided route completes at {total}/{total}")
-    pg.get_by_role("switch", name="Guided route").click()
-    check(pg.locator(".evb__count").count() == 0, "guided route can be switched off")
+    check(n == total and pg.get_by_role("button", name="Next step").is_disabled(), f"guided route completes at step {total} of {total}")
+    route.click()
+    check(pg.get_by_role("button", name="Next step").count() == 0, "guided route can be switched off")
     pg.screenshot(path=f"{OUT}/14_evaluator_mode.png")
     pg.goto(BASE + "/reviews")
     pg.get_by_role("heading", name="Reviews", exact=True).wait_for()
@@ -173,9 +175,9 @@ with sync_playwright() as p:
     # 4. receipt flow as the Project Director
     ctx2, pd = new()
     pd.goto(BASE + "/")
-    pd.get_by_label("Name").fill("K. Patel")
     pd.get_by_role("button", name=sign_in_as("Project Director")).click()
-    pd.wait_for_url("**/reviews")
+    pd.wait_for_url("**/overview")
+    pd.goto(BASE + "/reviews")
     pd.get_by_role("link", name="Record receipt of a submission").click()
     pd.get_by_role("heading", name="Record receipt of a submission").wait_for()
     pd.get_by_label("National Highway", exact=True).fill("NH-753B")
@@ -201,8 +203,8 @@ with sync_playwright() as p:
     # 5. axe on every new screen at 1440 and 390
     ctx3, pg3 = new(bypass=True)
     pg3.goto(BASE + "/")
-    pg3.get_by_role("button", name="Explore as evaluator").click()
-    pg3.wait_for_url("**/reviews")
+    pg3.get_by_role("link", name="Open the NH-753B review").click()
+    pg3.wait_for_url("**/overview")
     for w in (1440, 390):
         for path, name in [("/reviews", "desk"), ("/reviews/new", "receipt"), ("/standards", "standards"), ("/help/flow", "help"), ("/help/shortcuts", "help-keys"), ("/help/grades", "help-grades")] + [(f"/reviews/{here}{t}", f"review{t or '-overview'}") for t in ("", "/observations", "/documents", "/history", "/decision", "/corridor", "/register")]:
             axe(ctx3, path, name, w)
@@ -218,8 +220,7 @@ with sync_playwright() as p:
         res = pg4.evaluate("axe.run(document, {runOnly: ['wcag2a','wcag2aa','wcag21a','wcag21aa']}).then(r => r.violations.filter(v => ['serious','critical'].includes(v.impact)).map(v => v.id))")
         check(not res, f"axe sign-in {w}px: {res}")
     pg4.goto(BASE + "/")
-    pg4.get_by_label("Name").fill("Admin")
-    pg4.get_by_role("button", name="Administrator").click()
+    pg4.get_by_role("button", name=re.compile(r"^Sign in as Administrator")).click()
     pg4.wait_for_url("**/admin")
     for w in (1440, 390):
         for sec in ("users", "trail", "status"):

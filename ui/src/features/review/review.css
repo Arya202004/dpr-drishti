@@ -90,6 +90,11 @@
 .ov__tasks td:nth-child(2) { width: 60px; }
 .ov__tasks td:nth-child(3) { width: 150px; }
 .ov__tasks td { padding-top: 9px; padding-bottom: 9px; }
+.ov__tasks tr.ov__critrow td { padding-top: 0; padding-bottom: 0; }
+.ov__crit-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) max-content; gap: var(--s-4); align-items: start; padding: var(--s-2) 0; border-top: 1px solid var(--line); }
+.ov__crit-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ov__crit-src { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-13); }
+.ov__crit-src > .cluster { flex-direction: column; align-items: flex-start; }
 .ov__insights { margin: 0 0 var(--s-4); padding-left: var(--s-4); font-size: var(--fs-14); color: var(--ink-2); }
 .ov__counts { max-width: 600px; }
 .ov__counts td.num a, .ov__counts td.num em { font-style: italic; }
@@ -306,6 +311,8 @@
   .ov__head { font-size: 18px; }
   .ov__head .ov__crit { display: inline; }
   .ov__tasks td:nth-child(3) { width: auto; }
+  .ov__crit-row { grid-template-columns: 56px minmax(0, 1fr); }
+  .ov__crit-src { grid-column: 2; }
   /* wide tables scroll inside themselves, never the page (M3) */
   .rv-table, .ol__table { display: block; max-width: 100%; overflow-x: auto; }
   .dp__left { padding: var(--s-4); }

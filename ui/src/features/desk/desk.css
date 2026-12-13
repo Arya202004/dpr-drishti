@@ -3,14 +3,29 @@
  * @layer    ui
  * @stability stable
  *
- * Styles of the sign-in diagram (flow, signin) and the role desks (desk, insight). Mockups 01, 02, 12. Rows of the
+ * Styles of the entry screen (signin: title, sample result, primary action, footer), its level diagram (flow) and the
+ * role desks (desk, insight). Mockups E-B2, E-B2-m, 02, 12. Rows of the
  * desk table have a fixed 56 px height so the table can window itself without layout shift.
  */
 .signin { max-width: 1352px; padding-top: var(--s-7); }
+.signin__title { font-size: var(--fs-32); margin: 0; }
+.signin__tag { margin: var(--s-1) 0 var(--s-6); font-size: var(--fs-16); color: var(--ink-2); }
+.navbar > nav.navbar-utility { align-items: center; }
 .signin__head { display: flex; align-items: baseline; gap: var(--s-4); margin-bottom: var(--s-4); }
-.signin__head h1 { font-size: var(--fs-32); margin: 0; }
-.signin__label { font-size: var(--fs-12); font-weight: var(--w-strong); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.signin__field { width: min(100%, 300px); margin-bottom: var(--s-5); }
+.signin__head h2 { font-size: var(--fs-20); margin: 0; }
+.signin__label { font-size: var(--fs-12); font-weight: var(--w-strong); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 0; }
+.signin__sample { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--s-6); padding: var(--s-5) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin-bottom: var(--s-6); }
+.signin__sample-main { min-width: 0; flex: 1; }
+.signin__result { margin: var(--s-1) 0 var(--s-3); font-size: var(--fs-24); line-height: 1.3; }
+.signin__result strong { font-weight: var(--w-strong); }
+.signin__example { display: flex; align-items: baseline; gap: var(--s-3); margin: 0; min-width: 0; font-size: var(--fs-14); }
+.signin__ex-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.signin__obs { font-weight: var(--w-strong); flex: none; }
+.signin__example .source-ref { flex: none; text-decoration: underline; }
+.signin__go { display: flex; flex-direction: column; align-items: flex-end; gap: var(--s-2); flex: none; }
+.signin__go .btn { display: inline-flex; align-items: center; gap: var(--s-2); text-decoration: none; }
+.signin__go .btn[aria-disabled="true"] { opacity: .6; pointer-events: none; }
+.signin__help { font-size: var(--fs-13); color: var(--ink-2); }
 .flow { display: flex; align-items: flex-start; gap: 0; margin: 0; padding: 0; list-style: none; }
 .flow__item { display: flex; align-items: flex-start; }
 .flow__arrow { color: var(--muted); margin: 20px 6px 0; flex: none; }
@@ -19,7 +34,14 @@
 .flow__end--ext { flex-direction: row; width: auto; font-style: italic; color: var(--muted); }
 .flow__end--ext > span { text-align: center; }
 .flow__level { width: 236px; background: var(--surface); border: 1px solid var(--line); }
-.flow__lh { display: flex; align-items: center; gap: var(--s-2); margin: 0; padding: 10px var(--s-3); font-size: var(--fs-16); border-bottom: 1px solid var(--line); }
+.flow__lh { display: flex; align-items: center; gap: var(--s-2); margin: 0; padding: 10px var(--s-3); font-size: var(--fs-16); font-weight: var(--w-strong); border-bottom: 1px solid var(--line); }
+.flow__as { padding: 8px var(--s-3) 2px; }
+.flow__open { display: flex; align-items: center; justify-content: space-between; min-height: 44px; padding: 0 var(--s-3); font-size: var(--fs-14); border-bottom: 1px solid var(--line); }
+summary.flow__lh { cursor: pointer; list-style: none; min-height: 44px; }
+summary.flow__lh::-webkit-details-marker { display: none; }
+summary.flow__lh::after { content: "\25BE"; margin-left: auto; color: var(--muted); }
+details.flow__level { border-left: 3px solid var(--accent); }
+details.flow__level:not([open]) > summary { border-bottom: 0; }
 .flow__n { display: inline-flex; width: 22px; height: 22px; border-radius: 50%; background: var(--ink); color: var(--surface); font-size: var(--fs-12); align-items: center; justify-content: center; flex: none; }
 .flow__roles { margin: 0; padding: 0; list-style: none; }
 .flow__role { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 8px var(--s-3); font-size: var(--fs-14); cursor: pointer; border-bottom: 1px solid var(--line); transition: background-color var(--t-fast) var(--ease); }
@@ -27,8 +49,8 @@
 .flow__role:hover, .flow__role:focus-visible { background: var(--accent); color: var(--on-accent); }
 .flow__role:focus-visible { box-shadow: inset var(--focus); }
 .flow__role[disabled] { opacity: .5; cursor: default; }
-.signin__other { display: flex; gap: var(--s-4); margin: var(--s-4) 0 0; padding: 0; list-style: none; }
-.signin__eval { margin-top: var(--s-6); padding-top: var(--s-5); border-top: 1px solid var(--line); display: flex; align-items: center; gap: var(--s-4); }
+.signin__other { display: flex; align-items: center; gap: var(--s-4); margin: var(--s-5) 0 0; }
+.signin__other ul { display: flex; gap: var(--s-4); margin: 0; padding: 0; list-style: none; }
 .btn-lg { height: 40px; padding: 0 var(--s-4); }
 .signin__foot { margin-top: var(--s-7); padding: var(--s-3); text-align: center; font-size: var(--fs-13); color: var(--ink-2); border-top: 1px solid var(--line); background: var(--surface-2); }
 @media (max-width: 1199px) {
@@ -38,6 +60,22 @@
   .flow__level { width: 100%; }
   .flow__end { width: auto; flex-direction: row; justify-content: center; }
   .flow__end--ext { flex-direction: column; margin: 0 auto; }
+}
+@media (max-width: 767px) {
+  .signin { padding-top: var(--s-5); }
+  .signin__title { font-size: var(--fs-24); }
+  .signin__tag { font-size: var(--fs-16); margin-bottom: var(--s-4); }
+  .signin__sample { flex-direction: column; gap: var(--s-4); }
+  .signin__result { font-size: var(--fs-20); }
+  .signin__example { flex-wrap: wrap; }
+  .signin__ex-title { flex-basis: calc(100% - 4em); white-space: normal; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; }
+  .signin__go { align-self: stretch; align-items: stretch; text-align: center; }
+  .signin__go .btn { justify-content: center; min-height: 48px; }
+  .flow__role { min-height: 44px; }
+  .flow__end { justify-content: flex-start; }
+  .signin__other { flex-direction: column; align-items: flex-start; gap: var(--s-1); }
+  .signin__other ul { flex-direction: column; gap: 0; }
+  .signin__other .btn { min-height: 44px; }
 }
 
 .desk__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); min-height: 40px; margin-bottom: var(--s-3); }

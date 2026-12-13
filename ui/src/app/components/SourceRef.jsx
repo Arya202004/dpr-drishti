@@ -88,33 +88,35 @@ export function SourceProvider({ children }) {
 
 /**
  * "Document - page N" button that opens the source pane at that ref (R-SRC); "Not sourced" when there is no ref.
- * @param {{ref_: object, refs?: object[], index?: number, short?: boolean}} props  `refs` the list the pane steps
- *   through (default: this ref alone); `short` truncates the label for tight places
+ * @param {{ref_: object, refs?: object[], index?: number, short?: boolean, compact?: boolean}} props  `refs` the list the
+ *   pane steps through (default: this ref alone); `short` truncates the label for tight places; `compact` writes
+ *   "DPR p. 27" (Q-02, dense lists) while the accessible name keeps the full form
  * @returns {JSX.Element}
  */
-export function SourceRef({ ref_, refs, index, short = false }) {
+export function SourceRef({ ref_, refs, index, short = false, compact = false }) {
   const { openSource } = useSource();
   if (!ref_) return <NotSourced />;
   const list = refs || [ref_];
   const i = index ?? Math.max(0, list.indexOf(ref_));
+  const shown = compact ? ref_.label.replace(/ - page (\d+)/, " p. $1") : ref_.label; // the accessible name starts with the visible text (WCAG 2.5.3)
   return (
-    <button type="button" className="source-ref" aria-label={ref_.aria ? `${ref_.label}: ${ref_.aria}` : ref_.label} title={ref_.doc_title ? `${ref_.doc_title}${ref_.printed_page && ref_.printed_page !== ref_.page ? ` - PDF page ${ref_.page}; printed page ${ref_.printed_page}` : ""}` : undefined}
+    <button type="button" className="source-ref" aria-label={ref_.aria ? `${shown}: ${ref_.aria}` : shown} title={ref_.doc_title ? `${ref_.doc_title}${ref_.printed_page && ref_.printed_page !== ref_.page ? ` - PDF page ${ref_.page}; printed page ${ref_.printed_page}` : ""}` : undefined}
       onClick={() => openSource(list, i)} data-ref={ref_.ref_id}>
       <Icon name="doc" size={12} />
-      <span style={short ? { maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "inline-block", verticalAlign: "bottom" } : undefined}>{ref_.label}</span>
+      <span style={short ? { maxWidth: 220, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "inline-block", verticalAlign: "bottom" } : undefined}>{shown}</span>
     </button>
   );
 }
 
 /** Several sources: the first, then "+N" that opens the pane on the whole list (REF-08). */
-export function SourceRefs({ refs, max = 1, short = false }) {
+export function SourceRefs({ refs, max = 1, short = false, compact = false }) {
   const { openSource } = useSource();
   if (!refs || !refs.length) return <NotSourced />;
   const shown = refs.slice(0, max);
   const rest = refs.length - shown.length;
   return (
     <span className="cluster" style={{ display: "inline-flex", gap: 6 }}>
-      {shown.map((r, i) => <SourceRef key={r.ref_id || i} ref_={r} refs={refs} index={i} short={short} />)}
+      {shown.map((r, i) => <SourceRef key={r.ref_id || i} ref_={r} refs={refs} index={i} short={short} compact={compact} />)}
       {rest > 0 ? (
         <button type="button" className="source-ref" aria-label={`+${rest} more sources`} onClick={() => openSource(refs, max)}>+{rest}</button>
       ) : null}

@@ -86,8 +86,8 @@ def page(base_url):
         if os.environ.get("AXE_JS"):
             pg.route("**/__axe.js", lambda r: r.fulfill(path=os.environ["AXE_JS"], content_type="application/javascript"))
         pg.goto(base_url + "/")
-        pg.get_by_role("button", name="Explore as evaluator").click()
-        pg.wait_for_url("**/reviews")
+        pg.get_by_role("link", name="Open the NH-753B review").click()
+        pg.wait_for_url("**/overview")
         pg.rid = pg.evaluate("fetch('/api/v2/me',{headers:{Authorization:'Bearer '+localStorage.getItem('drishti.token')}}).then(r=>r.json()).then(j=>j.sample_id)")
         pg.base = base_url
         yield pg

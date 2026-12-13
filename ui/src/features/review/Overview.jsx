@@ -3,9 +3,10 @@
  * @layer    ui
  * @stability stable
  *
- * Review > Overview (COPY_DECK B3; mockup 03). Question: "What must I do at my level, and is this ready to go
- * forward?" Reading order: 1 readiness headline with the first blocking reason, 2 the one primary ("Decide Critical
- * observations"), 3 task list, 4 counts by grade and decision, 5 project facts (each with its source), 6 coverage
+ * Review > Overview (COPY_DECK B3; mockup 03 with variant O4). Question: "What must I do at my level, and is this ready
+ * to go forward?" Reading order: 1 readiness headline with the first blocking reason, 2 the one primary ("Decide Critical
+ * observations"), 3 task list - its first row "Decide Critical" is opened into the Critical observations still to decide,
+ * each with its title and page references (O4) - 4 counts by grade and decision, 5 project facts (each with its source), 6 coverage
  * counts, 7 observations along the corridor.
  *
  * Role lens (review.lens, server/lens.py): `first` decides the lead block - "tasks" for the level holding the review,
@@ -16,17 +17,26 @@
  * Data in: `review` bundle; Decision page checklist (GET .../decision, cached by review version); role catalogue
  * (certificates). Rows: OVR-01..OVR-74 (strings.js).
  */
-import { useMemo } from "react";
+import { Fragment, useMemo } from "react";
 import { GradeMark, Icon, Link, NotSourced, ObsLink, SourceRefs } from "../../app/components";
 import { t, useLang } from "../../app/i18n";
 import { chainageShort } from "../../app/format";
 import { GRADES } from "../../app/grades";
 import { navigate } from "../../app/router";
-import { gradeStatusTable, observationsUrl as listUrl } from "./model";
+import { distinctRefs, gradeStatusTable, observationsUrl as listUrl } from "./model";
 import { useDecisionPage } from "./useReviewData";
 import Brief from "./Brief";
 
 const ACTION_WORDS = { forward: "forward", put_up: "put up", recommend: "record the recommendation", record_outcome: "record the outcome", record_certificate: "submit the report", reserved_decision: "record the decision" };
+
+/**
+ * The Critical observations still to decide, in id order (O4: the first task row "Decide Critical" opens into them, each with its
+ * page references). The ids are the review's own (`counts.critical_to_decide_ids`), never a fixed list.
+ */
+const criticalRows = review => {
+  const ids = new Set(review.counts.critical_to_decide_ids || []);
+  return review.observations.filter(o => ids.has(o.id)).sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));
+};
 const shortLabel = label => label.replace(/\s+(recorded|written)\b.*$/i, "");
 
 /**
@@ -76,7 +86,7 @@ function Readiness({ review, lens, me }) {
   const others = c.to_decide - c.critical_to_decide;
   const tasks = [];
   if (deciding) {
-    tasks.push({ id: "crit", label: t("OVR-04"), n: c.critical_to_decide, done: !c.critical_to_decide, to: listUrl(review, { grade: ["Critical"], status: ["to_decide"] }) });
+    tasks.push({ id: "crit", label: t("OVR-04"), n: c.critical_to_decide, done: !c.critical_to_decide, to: listUrl(review, { grade: ["Critical"], status: ["to_decide"] }), rows: criticalRows(review) });
     tasks.push({ id: "rest", label: t("OVR-05"), n: others, done: !others, to: listUrl(review, { grade: ["Major", "Minor", "Advisory"], status: ["to_decide"] }) });
   }
   (data ? data.checklist : []).filter(r => !["critical_decided", "others_undecided"].includes(r.id) && !(r.id === "record_check" && r.done))
@@ -110,11 +120,24 @@ function Readiness({ review, lens, me }) {
         <caption className="visually-hidden">{t("OVR-03", { level: review.position.level_label })}{me ? ` (${me.role.title})` : ""}</caption>
         <tbody>
           {tasks.map(k => (
-            <tr key={k.id}>
-              <td><Link to={k.to} title={k.title}>{k.label}</Link></td>
-              <td className="num">{k.n ? <strong><em>{k.n}</em></strong> : null}</td>
-              <td><span className={`rv-state rv-state--${k.done ? "done" : "todo"}`}>{k.done ? t("OVR-10c") : t("OVR-10i")}</span></td>
-            </tr>
+            <Fragment key={k.id}>
+              <tr>
+                <td><Link to={k.to} title={k.title}>{k.label}</Link></td>
+                <td className="num">{k.n ? <strong><em>{k.n}</em></strong> : null}</td>
+                <td><span className={`rv-state rv-state--${k.done ? "done" : "todo"}`}>{k.done ? t("OVR-10c") : t("OVR-10i")}</span></td>
+              </tr>
+              {(k.rows || []).map(o => (
+                <tr key={o.id} className="ov__critrow">
+                  <td colSpan={3}>
+                    <div className="ov__crit-row">
+                      <ObsLink rid={review.id} id={o.id} />
+                      <span className="ov__crit-title">{o.title}</span>
+                      <span className="ov__crit-src"><SourceRefs refs={distinctRefs(o.refs)} max={2} compact /></span>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </Fragment>
           ))}
         </tbody>
       </table>

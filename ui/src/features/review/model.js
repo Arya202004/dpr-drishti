@@ -265,3 +265,15 @@ export const observationsUrl = (review, patch, item = "") => {
   const q = new URLSearchParams(Object.entries(filterQuery({ grade: [], status: [], category: [], doc: [], volume: "", ...patch })).filter(([, v]) => v != null));
   return `/reviews/${review.id}/observations${item ? `/${item}` : ""}?${q}`;
 };
+
+/**
+ * The references an Overview row shows: the first `n` that point at different pages (the same page quoted twice is one
+ * reference); spreadsheets and slides, which have no page, count by their label. The observation itself lists them all.
+ * @param {{doc_label: string, page: (number|null), label: string}[]} refs
+ * @param {number} [n=2]
+ * @returns {object[]}
+ */
+export function distinctRefs(refs, n = 2) {
+  const seen = new Set();
+  return (refs || []).filter(r => { const k = `${r.doc_label}|${r.page ?? r.label}`; return seen.has(k) ? false : (seen.add(k), true); }).slice(0, n);
+}

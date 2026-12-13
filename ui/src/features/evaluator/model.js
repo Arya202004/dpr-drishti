@@ -9,6 +9,7 @@
  * at any step).
  *
  *   stepperItems(flow, viewLevel)             levels of the chain with where the file is and what is being viewed
+ *   levelName(label)                          "Level 2 - RO vetting" -> "RO vetting" (the stepper shows the number as its marker)
  *   roleForLevel(roles, level)                the role a level step switches to
  *   stepTarget(step, sampleId)                {role, path} a guided step opens
  *   readGuide(raw) / writeGuide(guide)        {on, i} kept in localStorage as JSON text
@@ -23,6 +24,9 @@
  * @returns {{level: number, label: string, state: string, viewing: boolean}[]}
  */
 export const stepperItems = (flow, viewLevel) => (flow || []).map(f => ({ ...f, viewing: f.level === viewLevel }));
+
+/** A level label without its "Level n - " prefix. */
+export const levelName = label => String(label || "").replace(/^Level \d+ - /, "");
 
 /**
  * The role a level step switches to: the first working role of that level in the catalogue.

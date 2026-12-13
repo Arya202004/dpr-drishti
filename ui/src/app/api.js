@@ -16,7 +16,10 @@
  *   api.upload(path, form, onProgress) -> JSON (multipart POST with upload progress 0..1)
  *
  * Token and visitor id live in localStorage (`drishti.token`, `drishti.visitor`). The visitor id makes the reviews
- * an evaluator or officer creates theirs alone (server/access.py).
+ * an evaluator or officer creates theirs alone (server/access.py). It is mirrored in the `drishti_visitor` cookie so
+ * that the server's `GET /evaluate` finds the same copy again, and `GET /evaluate` hands a new session over in the URL
+ * fragment (`#t=<token>&v=<visitor>`): `adoptHandoff` moves both into storage and clears the address bar before any
+ * other module reads the token.
  */
 
 const TOKEN = "drishti.token";
@@ -31,6 +34,29 @@ export class ApiError extends Error {
     this.blockers = (body && body.blockers) || [];
   }
 }
+
+const VISITOR_COOKIE = "drishti_visitor";
+const HEX = /^[0-9a-f]{16,64}$/;
+
+/** Keep the visitor id in a cookie the server can read (same browser, one year, this site only). */
+const mirrorVisitor = v => { document.cookie = `${VISITOR_COOKIE}=${v}; max-age=31536000; path=/; samesite=lax`; };
+
+/**
+ * Take a session handed over by `GET /evaluate` (`#t=<token>&v=<visitor>`) into storage and remove it from the URL.
+ * Runs when this module loads, before the session reads the token.
+ * @param {string} hash `location.hash`
+ * @returns {boolean} true when a session was adopted
+ */
+export function adoptHandoff(hash) {
+  const p = new URLSearchParams(hash.replace(/^#/, ""));
+  const t = p.get("t"), v = p.get("v");
+  if (!t) return false;
+  localStorage.setItem(TOKEN, t);
+  if (v && HEX.test(v)) { localStorage.setItem(VISITOR, v); mirrorVisitor(v); }
+  window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  return true;
+}
+adoptHandoff(window.location.hash);
 
 export const getToken = () => localStorage.getItem(TOKEN) || "";
 export function setToken(t) {
@@ -50,6 +76,7 @@ export function visitorId() {
     v = Array.from(a, b => b.toString(16).padStart(2, "0")).join("");
     localStorage.setItem(VISITOR, v);
   }
+  if (!document.cookie.includes(`${VISITOR_COOKIE}=${v}`)) mirrorVisitor(v);
   return v;
 }
 

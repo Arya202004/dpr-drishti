@@ -51,7 +51,8 @@ def version(data: Dict[str, Any]) -> str:
 
 def script_tag(data: Dict[str, Any]) -> str:
     """The ``<script type="application/json" id="boot">`` element for a payload (``<`` escaped so the page cannot be broken out of)."""
-    return f'<script type="application/json" id="boot" data-v="{version(data)}">{dumps(data).replace("<", "\\u003c")}</script>'
+    body = dumps(data).replace("<", "\\u003c")  # computed outside the f-string: a backslash inside {} is a SyntaxError before 3.12
+    return f'<script type="application/json" id="boot" data-v="{version(data)}">{body}</script>'
 
 
 def main(argv: list) -> int:

@@ -14,7 +14,7 @@ ranges that the NH-753B review cites, once, into the store's cache folders:
 
 Nothing is committed to git: the source documents are not redistributed, and the prepared files are derived from them
 on the machine that holds them. Run it once after the documents are copied (``deploy/oracle-setup.sh`` does), or let the
-server start it in a separate low-priority process (:func:`spawn_background`; the web worker itself never loads a
+server start it in a separate low-priority process (:func:`start_at_boot`, from the gunicorn start-up hook; the web worker itself never loads a
 workbook or renders ahead). It is safe to repeat: files that exist are skipped, so a second run takes about a second.
 
     python -m server.prepare                  # pages and sheets, progress on stdout
@@ -178,6 +178,25 @@ def spawn_background() -> Optional[subprocess.Popen]:
     flags = 0x00000008 | 0x00000200 if os.name == "nt" else 0  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
     return subprocess.Popen([sys.executable, "-m", "server.prepare", "--background"], cwd=str(root), stdin=subprocess.DEVNULL,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags, close_fds=True)
+
+
+def start_at_boot() -> Optional[subprocess.Popen]:
+    """Start the background preparation from an explicit start-up hook (never from ``import server.app``).
+
+    Called by ``deploy/gunicorn.conf.py`` (``when_ready``, once in the gunicorn master, so not on a ``kill -HUP`` reload and not per
+    worker) and by ``python -m server.app``. Importing the application, as tests, scripts and ``python -c "import server.app"`` do,
+    starts nothing. ``DRISHTI_PREPARE=0`` turns it off; ``server.prepare`` itself holds a lock, so a second start exits at once.
+
+    Returns:
+        The process, or None when disabled, under pytest, or when there is no dataset folder.
+    """
+    if "pytest" in sys.modules:
+        return None
+    try:
+        return spawn_background()
+    except Exception as e:  # preparation is an optimisation: the server must start without it
+        log.warning("background preparation not started: %s", e)
+        return None
 
 
 def _lower_priority() -> None:

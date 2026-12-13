@@ -1,0 +1,24 @@
+# systemd unit template; deploy/oracle-setup.sh fills __VALUES__ and refuses to overwrite an existing unit.
+# Environment file: plain KEY=value lines, NO quotes (older systemd keeps the quotes as part of the value).
+[Unit]
+Description=DPR Drishti (__SERVICE__)
+After=network.target
+
+[Service]
+User=__USER__
+WorkingDirectory=__APP_DIR__
+EnvironmentFile=__ENV_FILE__
+# 127.0.0.1 only: the reverse proxy is the way in. One worker: jobs and locks live in memory (docs/ARCHITECTURE.md).
+ExecStart=__APP_DIR__/.venv/bin/gunicorn -c deploy/gunicorn.conf.py -w 1 --threads 8 -t 300 --keep-alive 75 --graceful-timeout 30 -b 127.0.0.1:__PORT__ server.app:app
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+RestartSec=3
+TimeoutStopSec=45
+# stop ends every process of the unit, the background preparation included (no orphans)
+KillMode=control-group
+# a runaway request kills only this service, not the other one on a 3.8 GB host
+MemoryMax=__MEMORY_MAX__
+MemoryHigh=1300M
+
+[Install]
+WantedBy=multi-user.target

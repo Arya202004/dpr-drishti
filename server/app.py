@@ -8,7 +8,7 @@
 and the
 static single-page UI. The module-level ``app`` keeps ``server.app:app`` importable for gunicorn:
 
-    gunicorn -w 1 --threads 8 -t 300 -b 0.0.0.0:$PORT server.app:app
+    gunicorn -c deploy/gunicorn.conf.py -w 1 --threads 8 -t 300 -b 0.0.0.0:$PORT server.app:app
 
 Run exactly **one** worker process: jobs and run locks live in memory (see docs/ARCHITECTURE.md).
 """
@@ -86,12 +86,8 @@ def create_app() -> Flask:
 
         showcase.install()
         retention.prune()
-        import multiprocessing
-        import sys
-
-        # start the preparation of cited pages and spreadsheet views in a separate process, once (not in pool workers or under tests)
-        if multiprocessing.current_process().name == "MainProcess" and "pytest" not in sys.modules:
-            showcase.warm_sources()
+        # NB: nothing is spawned here. Importing the application must have no side effects beyond its own store: the
+        # background preparation starts from an explicit hook (server.prepare.start_at_boot: deploy/gunicorn.conf.py, python -m server.app).
     except Exception as e:  # housekeeping must never stop the server from starting
         logging.getLogger(__name__).warning("startup housekeeping skipped: %s", e)
     return app
@@ -100,6 +96,10 @@ def create_app() -> Flask:
 app = create_app()
 
 if __name__ == "__main__":
+    if os.environ.get("WERKZEUG_RUN_MAIN") != "true":  # not again in the reloader's child
+        from . import prepare
+
+        prepare.start_at_boot()
     app.run(
         host=os.environ.get("HOST", "127.0.0.1"),  # all interfaces only when asked (HOST=0.0.0.0, as the container does)
         port=int(os.environ.get("PORT", 8080)),

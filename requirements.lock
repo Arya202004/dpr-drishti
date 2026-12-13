@@ -1,4 +1,5 @@
-# Exact versions this release was tested with (Python 3.12, Windows 11). Install: pip install -r requirements.lock
+# Exact versions this release was tested with: PYTHON 3.12 ONLY (Windows 11). Install: pip install -r requirements.lock
+# Python 3.10 / 3.11 (the production host is 3.10): use requirements-py310.lock or requirements.txt; this file does not resolve there (numpy 2.5.4 has no 3.10 build).
 # Regenerate: pip install -r requirements.txt in a clean venv, then pip freeze.
 blinker==1.9.0
 certifi==2026.10.23

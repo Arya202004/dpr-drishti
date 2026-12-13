@@ -1,1 +1,12 @@
+# Line endings that must survive "git archive" and a checkout on Windows (core.autocrlf=true would otherwise write CRLF into
+# scripts that Linux then refuses to run: "bad interpreter" / "\r: command not found").
+*.sh text eol=lf
+run.sh text eol=lf
+Procfile text eol=lf
+Dockerfile text eol=lf
+Caddyfile text eol=lf
+*.service text eol=lf
+deploy/gunicorn.conf.py text eol=lf
+*.bat text eol=crlf
+# built interface files are byte-exact (their pre-compressed copies must match)
 ui/dist/** -text

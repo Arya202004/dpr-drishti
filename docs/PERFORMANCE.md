@@ -74,6 +74,15 @@ Raw outputs: `reviews/gate2/PERF_RESULTS.md` (workspace), `tests/perf_results.js
   throttling does not model TCP/TLS set-up, HTTP/2 or a real tunnel.
 * True copy-on-write sample copies (#9) were not done; the 200-visitor cold-start storm is bounded (serialized, ~65 ms each) rather than removed.
 
+### 3.1 Upload engine on the real NH-753B files
+
+Six of the real files (the main report, schedules A to D and the workbook) were run through the upload engine on one laptop. Wall
+time was about 115 s in the audit (the main report 26 s, the schedules and the workbook 89 s); 85 of 85 checks ran and the run
+produced 92 findings before the precision work. After it, two runs of the same files took 109 s (made while the test suite was
+running) and 70 s (idle machine); the difference is load, not a speed-up. These are single runs on one machine, not medians, and
+the speed budgets of section 1 do not apply to them (they apply to opening a saved review). The findings are compared with the
+reference analysis in [ENGINE_VS_ANALYST.md](ENGINE_VS_ANALYST.md).
+
 ## 4. Measuring again
 
 ```sh

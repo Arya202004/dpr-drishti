@@ -6,6 +6,9 @@ you are evaluating the tool rather than using it, read [EVALUATOR_GUIDE.md](EVAL
 What the tool does, in one sentence: it reads a DPR and its supporting files, lists observations with their evidence,
 and you decide each one. It never approves anything. Limits and responsible use are in [ETHICS.md](ETHICS.md).
 
+> The screenshots in this guide were taken from an earlier build and a constructed sample ("Demo DPR"); the screens, labels and
+> navigation of the current build differ. The text of each task is current; use the live site for the present screens.
+
 ![Home](img/01-home.png)
 
 ## 1. Start

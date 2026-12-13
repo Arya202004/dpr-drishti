@@ -9,6 +9,23 @@ The redesign: one reviewed submission end to end, from the PIU to the Appraisal 
 
 ### Added
 
+- **Provenance labels.** Observations carry a short chip: "Reference analysis, for officer review" for the saved NH-753B analysis,
+  "Machine finding, for officer review" for findings the rule engine raises on uploaded files, and "Needs officer check" (with the
+  reason in the detail pane) for findings drawn from a weak extraction. The observation list has an origin filter. The full
+  sentence appears in Help, `/guide`, `/llms.txt`, the summary JSON (`provenance`), the workbook About sheets, the KMZ and the
+  printout footers.
+- **Engine precision on real files.** Cost lines for levies and sub-totals, side-length rows, existing-against-proposed registers
+  and mixed-block totals are no longer reported as Critical or Major; weak extractions are capped at Minor and marked.
+  `docs/ENGINE_VS_ANALYST.md` states what the engine finds and misses on the NH-753B files.
+- **Brand icon set.** Favicon (simplified mark at small sizes), apple-touch icon, app and maskable icons, web manifest, link-preview
+  image and `og:` / `twitter:` tags on the shell, the guide and the 404 page; the entry screen carries the full mark; the README
+  and the printouts carry the logo.
+- **One public origin.** `PUBLIC_BASE_URL` (and, behind the local proxy only, `DRISHTI_TRUST_PROXY=1` with the forwarded headers)
+  sets every absolute URL, so a site behind a TLS proxy no longer writes `http` addresses.
+- **Documentation set.** Concept note, validation logic, accuracy and limitations, reviewer FAQ, future work, rewritten evaluator
+  guide, architecture and README.
+- **Workbook columns.** `observations.xlsx` adds Origin, Value extracted and Quote.
+
 - **The NH-753B review.** The analyst-verified analysis (`data/nh753b/FINAL_ANALYSIS.json`: observations, structure register,
   checks with no observation, checks not run) is imported as the pinned, read-only sample review by
   `python -m server.showcase.import_analysis`. It is not recomputed by the engine and calls no language model. Each evaluator

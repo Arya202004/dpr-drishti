@@ -9,6 +9,7 @@
  * Routes (first match wins):
  *   /                                       -> redirect to /reviews
  *   /reviews?view=inbox|sent|closed|all     reviews       Reviews inbox (filters in the query)
+ *   /reviews/new[?job=<submission>]         submission    Record receipt of a submission; check progress
  *   /reviews/:rid                           review        redirect to the role's default tab
  *   /reviews/:rid/:tab[/:item[/p/:page]]    review        tabs: overview observations documents corridor register history
  *   /reviews/:rid/decision                  review        tab = "decision" (Decision page)
@@ -28,6 +29,7 @@ export const TABS = ["overview", "observations", "documents", "corridor", "regis
 
 const ROUTES = [
   ["/reviews", "reviews"],
+  ["/reviews/new", "submission"],
   ["/reviews/:rid", "review"],
   ["/reviews/:rid/:tab", "review"],
   ["/reviews/:rid/:tab/:item", "review"],

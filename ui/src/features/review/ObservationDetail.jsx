@@ -34,7 +34,7 @@ import { useRoles } from "../../app/useRoles";
 import { Disclosure, Evidence } from "./parts";
 import { SourceCrop, SourcePane } from "./SourcePane";
 import { prefetchObservation, useObservationDetail } from "./useReviewData";
-import { useWindowed } from "./useWindowed";
+import { useWindowed } from "../../app/useWindowed";
 
 const ROW_H = 37;
 const typing = el => el && el.closest && el.closest("input, textarea, select, [contenteditable='true']");

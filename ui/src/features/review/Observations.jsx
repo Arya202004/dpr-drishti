@@ -30,7 +30,7 @@ import { chainageShort } from "../../app/format";
 import { GRADES } from "../../app/grades";
 import ObservationDetail from "./ObservationDetail";
 import { STATUS_KEYS, filterLabel, filterObservations, filterQuery, readFilter, sortObservations } from "./model";
-import { useWindowed } from "./useWindowed";
+import { useWindowed } from "../../app/useWindowed";
 
 const ROW_H = 32;
 const STATUS_WORDS = { to_decide: "To decide", proposed: "Proposed", accepted: "Accepted", dismissed: "Dismissed", referred: "Referred", regraded: "Re-graded", issued: "Issued" };

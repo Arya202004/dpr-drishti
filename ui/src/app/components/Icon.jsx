@@ -8,7 +8,7 @@
  * Minor circle, Advisory dash.
  *
  *   <Icon name="critical|major|minor|advisory|check|differs|one|dash|doc|close|search|sort|sortUp|sortDown|chevron|
- *               warn|info|clock|lock" size={16} />
+ *               warn|info|clock|lock|eye|arrow|next|prev|upload|circle" size={16} />
  */
 const P = {
   critical: <path d="M8 1.5 14.5 8 8 14.5 1.5 8Z" fill="currentColor" />,
@@ -29,6 +29,12 @@ const P = {
   warn: <path d="M8 2 14.5 13.5H1.5Z M8 6.5v3.2 M8 11.4v.1" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinejoin="round" />,
   info: <path d="M8 14.5A6.5 6.5 0 1 0 8 1.5a6.5 6.5 0 0 0 0 13ZM8 7v4.5M8 4.6v.1" stroke="currentColor" strokeWidth="1.4" fill="none" />,
   clock: <path d="M8 14.5A6.5 6.5 0 1 0 8 1.5a6.5 6.5 0 0 0 0 13ZM8 4.5V8l2.5 1.5" stroke="currentColor" strokeWidth="1.4" fill="none" />,
+  eye: <path d="M1 8c2-3.5 4.5-4.5 7-4.5S13 4.5 15 8c-2 3.5-4.5 4.5-7 4.5S3 11.5 1 8Z M8 10.2a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4Z" stroke="currentColor" strokeWidth="1.4" fill="none" />,
+  arrow: <path d="M2 8h11M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />,
+  next: <path d="M6 3.5 10.5 8 6 12.5" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />,
+  prev: <path d="M10 3.5 5.5 8 10 12.5" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />,
+  upload: <path d="M8 11V2.5M4.5 6 8 2.5 11.5 6M2.5 10.5v3h11v-3" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />,
+  circle: <circle cx="8" cy="8" r="5.5" stroke="currentColor" strokeWidth="1.4" fill="none" />,
   lock: <path d="M4 7.5h8v6.5H4Z M5.8 7.5V5.2a2.2 2.2 0 0 1 4.4 0v2.3" stroke="currentColor" strokeWidth="1.4" fill="none" />,
 };
 

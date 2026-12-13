@@ -1,5 +1,5 @@
 /**
- * @module   features/review/useWindowed
+ * @module   app/useWindowed
  * @layer    ui
  * @stability stable
  *

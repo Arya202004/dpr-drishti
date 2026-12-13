@@ -9,7 +9,7 @@
  * the one primary action - and six tabs in one row. Each tab is a lazily loaded feature module that receives
  * `{review, route, me, reload}`; see ui/src/README_V2.md. The band is a labelled region (axe "region").
  *
- * The primary action opens the Decision page. While the role's checklist has a blocking row the button stays
+ * Print / export (B17) is a menu of the server's print views and downloads (features/export). The primary action opens the Decision page. While the role's checklist has a blocking row the button stays
  * disabled with a lock and the first reason beside it in a tooltip ("Not available: 3 Critical observations have no
  * decision"), the same reason the Overview and the Decision page give. The Decision page has its own header (no tabs,
  * "Open review" link).
@@ -21,11 +21,11 @@
  * /reviews/<rid>/decision is the Decision page behind the primary button.
  */
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef } from "react";
-import { api } from "../app/api";
 import { Alert, EmptyState, Icon, Link, Skeleton, SourceRefs, Tabs } from "../app/components";
 import { t, useLang } from "../app/i18n";
 import { TABS, navigate } from "../app/router";
 import { useReview } from "../app/useReview";
+import ExportMenu from "../features/export/ExportMenu";
 import { useDecisionPage } from "../features/review/useReviewData";
 import "../features/review/strings";
 
@@ -104,7 +104,7 @@ export default function Review({ route, me }) {
           <div className="rh__actions no-print">
             {onDecision ? <Link to={`/reviews/${rid}/${defaultTab(review)}`}>{t("DEC-15")}</Link> : (
               <>
-                <button type="button" className="btn btn-link rh__print" onClick={() => printView(rid)}>{t("DEC-12")}</button>
+                <ExportMenu rid={rid} query={route.query} tab={tab} />
                 {prim ? <PrimaryAction review={review} prim={prim} /> : null}
               </>
             )}
@@ -136,12 +136,6 @@ export default function Review({ route, me }) {
       </main>
     </>
   );
-}
-
-/** Print the current view and record the export (PRT-06); the record entry is best effort. */
-function printView(rid) {
-  api.post(`/api/v2/reviews/${rid}/exports`, { artefact: document.title, format: "print" }).catch(() => {});
-  window.print();
 }
 
 /**

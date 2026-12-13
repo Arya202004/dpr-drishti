@@ -22,15 +22,10 @@ import { t, useLang } from "../../app/i18n";
 import { chainageShort } from "../../app/format";
 import { GRADES } from "../../app/grades";
 import { navigate } from "../../app/router";
-import { filterQuery, gradeStatusTable } from "./model";
-import { useRoles } from "../../app/useRoles";
+import { gradeStatusTable, observationsUrl as listUrl } from "./model";
 import { useDecisionPage } from "./useReviewData";
+import Brief from "./Brief";
 
-/** URL of the Observations list with a filter (optionally opening one observation). */
-const listUrl = (review, patch, item = "") => {
-  const q = new URLSearchParams(Object.entries(filterQuery({ grade: [], status: [], category: [], doc: [], volume: "", ...patch })).filter(([, v]) => v != null));
-  return `/reviews/${review.id}/observations${item ? `/${item}` : ""}?${q}`;
-};
 const ACTION_WORDS = { forward: "forward", put_up: "put up", recommend: "record the recommendation", record_outcome: "record the outcome", record_certificate: "submit the report", reserved_decision: "record the decision" };
 const shortLabel = label => label.replace(/\s+(recorded|written)\b.*$/i, "");
 
@@ -136,55 +131,6 @@ function Status({ review, lens }) {
       <h2 id="ov-status" className="ov__head">{review.position.text}</h2>
       <p className="ov__sub">{t("OVR-01b", { d: c.decided, n: c.observations })}</p>
       <Insights review={review} lens={lens} />
-    </section>
-  );
-}
-
-/** B3.6 appraisal brief: open Critical and Major observations, who decided what, certificates on file. */
-function Brief({ review }) {
-  const roles = useRoles();
-  const open = useMemo(() => review.observations.filter(o => ["Critical", "Major"].includes(o.grade.gate) && o.status.code !== "dismissed"), [review.observations]);
-  const levels = useMemo(() => {
-    const out = {};
-    review.observations.forEach(o => Object.entries(o.decisions || {}).forEach(([lv, d]) => {
-      const row = out[lv] || (out[lv] = { accept: 0, dismiss: 0, refer: 0, who: new Set() });
-      row[d.what] = (row[d.what] || 0) + 1;
-      if (d.by) row.who.add(`${d.by.name}, ${d.by.role_title}`);
-    }));
-    return Object.entries(out).sort();
-  }, [review.observations]);
-  const certs = review.position.certificates || {};
-  const cost = (review.facts || []).filter(f => ["civil_cost", "total_project_cost"].includes(f.key));
-  return (
-    <section className="rv-section" aria-labelledby="ov-brief">
-      <div className="rv-section__h"><h2 id="ov-brief">{t("OVR-70")}</h2></div>
-      {cost.length ? <p className="ov__sub">{cost.map((f, i) => <span key={f.key}>{i ? "; " : ""}{f.label} {f.value} <SourceRefs refs={f.refs} /></span>)}</p> : null}
-      <h3 className="rv-lbl" style={{ margin: "var(--s-3) 0 var(--s-1)" }}>{t("OVR-72")} ({open.length})</h3>
-      <table className="rv-table flush">
-        <thead><tr><th>{t("OBL-10")}</th><th>{t("OBL-03")}</th><th>{t("OBL-12")}</th><th>{t("OBL-04")}</th></tr></thead>
-        <tbody>
-          {open.slice(0, 10).map(o => (
-            <tr key={o.id}><td><ObsLink rid={review.id} id={o.id} /></td><td><GradeMark grade={o.grade.display} /></td><td title={o.title}>{o.title.split(":")[0]}</td><td>{o.status.label}</td></tr>
-          ))}
-        </tbody>
-      </table>
-      {open.length > 10 ? <p className="ov__note"><Link to={listUrl(review, { grade: ["Critical", "Major"] })}>All {open.length}</Link></p> : null}
-      <h3 className="rv-lbl" style={{ margin: "var(--s-4) 0 var(--s-1)" }}>{t("OVR-73")}</h3>
-      {levels.length ? (
-        <table className="rv-table flush">
-          <thead><tr><th>{t("HIS-04l")}</th><th>{t("HIS-04o")}</th><th className="num">{t("OVR-22a")}</th><th className="num">{t("OVR-22d")}</th><th className="num">{t("OVR-22f")}</th></tr></thead>
-          <tbody>{levels.map(([lv, r]) => <tr key={lv}><td>Level {lv}</td><td>{[...r.who].join("; ")}</td><td className="num">{r.accept}</td><td className="num">{r.dismiss}</td><td className="num">{r.refer}</td></tr>)}</tbody>
-        </table>
-      ) : <p className="ov__note">{t("OBD-26n")}</p>}
-      <h3 className="rv-lbl" style={{ margin: "var(--s-4) 0 var(--s-1)" }}>{t("OVR-74")}</h3>
-      <table className="rv-table flush">
-        <tbody>
-          {(roles ? roles.certificates : []).map(c => (
-            <tr key={c.kind}><td>{c.label} <span className="rv-meta">({c.basis})</span></td>
-              <td>{certs[c.kind] ? <span className="rv-state rv-state--done">{certs[c.kind].date || certs[c.kind].by?.name}</span> : <span className="rv-state rv-state--todo">{t("OVR-74n")}</span>}</td></tr>
-          ))}
-        </tbody>
-      </table>
     </section>
   );
 }

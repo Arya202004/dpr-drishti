@@ -225,3 +225,15 @@ export function noteTemplate({ review, decision, me, now }) {
   ];
   return lines.filter(l => l != null).join("\n");
 }
+
+/**
+ * URL of the Observations list with a filter, optionally opening one observation.
+ * @param {{id: string}} review the review bundle
+ * @param {object} patch filter fields (grade, status, category, doc, volume) overriding the empty filter
+ * @param {string} [item] observation id to open
+ * @returns {string}
+ */
+export const observationsUrl = (review, patch, item = "") => {
+  const q = new URLSearchParams(Object.entries(filterQuery({ grade: [], status: [], category: [], doc: [], volume: "", ...patch })).filter(([, v]) => v != null));
+  return `/reviews/${review.id}/observations${item ? `/${item}` : ""}?${q}`;
+};
